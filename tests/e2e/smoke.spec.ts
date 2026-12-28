@@ -45,6 +45,9 @@ test.describe('S1 首页 + 健康检查', () => {
     expect(html).not.toMatch(/hx-on[:a-z-]*\s*=/i);
     expect(html).not.toMatch(/\sstyle\s*=\s*"/i);
 
+    // Referrer-Policy: same-origin —— 同源写请求携带真实 Origin（CSRF Origin 严格匹配前提），跨源不泄露来源路径
+    expect(response?.headers()['referrer-policy']).toBe('same-origin');
+
     // /api/health 契约
     const health = await request.get('/api/health');
     expect(health.status()).toBe(200);

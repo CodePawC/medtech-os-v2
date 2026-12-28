@@ -29,7 +29,7 @@ export async function start(): Promise<RunningServer> {
       { role: session.role, dbRole: dbRoleOf(env.DATABASE_URL), statementTimeout: session.statementTimeout, lockTimeout: session.lockTimeout },
       'database pool ready (app role only)',
     );
-    app = await buildApp({ env, logger, eventBus });
+    app = await buildApp({ env, logger, eventBus, pool });
     app.decorate('pg', pool);
     if (env.OUTBOX_WORKER_ENABLED) {
       worker = new OutboxWorker({

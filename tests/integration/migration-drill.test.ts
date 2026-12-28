@@ -8,17 +8,18 @@ const adminUrl = process.env.DATABASE_URL_ADMIN;
 const dbName = process.env.APP_DB_NAME;
 
 describe('migration drill (owner up→down→up + app smoke + DDL denied 42501 + timeouts)', () => {
-  it('完整演练通过（s1-gates §2 第 1–3 步）', async () => {
+  it('完整演练通过（s1-gates §2 第 1–3 步 + S2 0002 迁移）', async () => {
     const result = await runDrill(ownerUrl, appUrl, adminUrl, dbName);
     const steps = result.steps.join('\n');
-    expect(steps).toContain('owner up: tables + pgmigrations ledger OK');
-    expect(steps).toContain('owner down: all S1 tables dropped + ledger empty OK');
+    expect(steps).toContain('owner up: S1+S2 tables + pgmigrations ledger (2) + schema_versions (0001,0002) + seed counts OK');
+    expect(steps).toContain('owner down 1 (0002_auth_rbac): S2 tables dropped + S1 tables kept + ledger has 0001 only OK');
+    expect(steps).toContain('owner down: all S1+S2 tables dropped + ledger empty OK');
     expect(steps).toContain('owner up (again): OK');
     expect(steps).toContain('app timeouts: statement_timeout=10s, idle_in_transaction_session_timeout=30s, lock_timeout=3s OK');
     for (const label of ['CREATE TABLE', 'ALTER TABLE', 'DROP TABLE', 'CREATE INDEX']) {
       expect(steps).toContain(`app DDL denied: ${label} -> SQLSTATE 42501 OK`);
     }
-  }, 120000);
+  }, 180000);
 
   it('约束断言：每表有 PK、无 payload 列、均有 created_at/updated_at（s1-gates §2 / 蓝图 §2.3）', async () => {
     const { Client } = await import('pg');
@@ -29,8 +30,18 @@ describe('migration drill (owner up→down→up + app smoke + DDL denied 42501 +
         `SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name`,
       );
       const names = tables.rows.map((r) => r.table_name);
-      for (const t of ['pgmigrations', 'schema_versions', 'idempotency_keys', 'outbox_events', 'audit_logs']) {
+      for (const t of ['pgmigrations', 'schema_versions', 'idempotency_keys', 'outbox_events', 'audit_logs', 'users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings']) {
         expect(names).toContain(t);
+      }
+      // S2 业务关联列必须有 FK（蓝图 §2.3 第 6 条：业务关联列有 FK）
+      const fkCols = await c.query<{ table_name: string; column_name: string }>(
+        `SELECT tc.table_name, kcu.column_name FROM information_schema.table_constraints tc
+           JOIN information_schema.key_column_usage kcu ON tc.constraint_name = kcu.constraint_name AND tc.table_schema = kcu.table_schema
+          WHERE tc.table_schema='public' AND tc.constraint_type='FOREIGN KEY'`,
+      );
+      const fkSet = new Set(fkCols.rows.map((r) => `${r.table_name}.${r.column_name}`));
+      for (const fk of ['role_permissions.role_code', 'role_permissions.permission_key', 'user_roles.user_id', 'user_roles.role_code', 'auth_sessions.user_id', 'auth_sessions.rotated_from']) {
+        expect(fkSet.has(fk), `缺少外键 ${fk}`).toBe(true);
       }
       for (const t of names) {
         const pk = await c.query(
@@ -54,11 +65,22 @@ describe('migration drill (owner up→down→up + app smoke + DDL denied 42501 +
           expect(row?.data_type, `${t}.${col} 应为 timestamp with time zone`).toBe('timestamp with time zone');
         }
       }
-      // CHECK 约束存在（S1 表约束下沉）
+      // CHECK 约束存在（S1 + S2 表约束下沉）
       const checks = await c.query<{ c: string }>(
-        `SELECT count(*)::text AS c FROM information_schema.table_constraints WHERE table_schema='public' AND constraint_type='CHECK' AND table_name IN ('idempotency_keys','outbox_events','audit_logs','schema_versions')`,
+        `SELECT count(*)::text AS c FROM information_schema.table_constraints WHERE table_schema='public' AND constraint_type='CHECK' AND table_name IN ('idempotency_keys','outbox_events','audit_logs','schema_versions','users','roles','permissions','auth_sessions','dictionaries','site_settings')`,
       );
-      expect(Number(checks.rows[0]?.c)).toBeGreaterThanOrEqual(10);
+      expect(Number(checks.rows[0]?.c)).toBeGreaterThanOrEqual(30);
+      // S2 种子与目录一致（角色/权限点/默认管理员/字典/站点设置）
+      const counts = await c.query<{ roles: number; perms: number; role_perms: number; admin: number; dicts: number; settings: number }>(
+        `SELECT (SELECT count(*)::int FROM roles) AS roles, (SELECT count(*)::int FROM permissions) AS perms,
+                (SELECT count(*)::int FROM role_permissions) AS role_perms,
+                (SELECT count(*)::int FROM users WHERE id='USR-0001' AND username='admin' AND must_change_password) AS admin,
+                (SELECT count(*)::int FROM dictionaries) AS dicts, (SELECT count(*)::int FROM site_settings) AS settings`,
+      );
+      expect(counts.rows[0]).toEqual({ roles: 4, perms: 18, role_perms: 51, admin: 1, dicts: 5, settings: 3 });
+      // 默认管理员哈希为规范 scrypt 参数
+      const hash = await c.query<{ password_hash: string }>(`SELECT password_hash FROM users WHERE id='USR-0001'`);
+      expect(hash.rows[0]?.password_hash.startsWith('scrypt$N=32768,r=8,p=1$')).toBe(true);
     } finally {
       await c.end();
     }

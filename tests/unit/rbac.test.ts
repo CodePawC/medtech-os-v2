@@ -1,0 +1,76 @@
+import { describe, it, expect } from 'vitest';
+import {
+  PERMISSIONS,
+  PERMISSION_CATALOG,
+  ROLE_CATALOG,
+  ROLE_CODES,
+  ROLE_PERMISSION_SEED,
+  PUBLIC_PERMISSION,
+  ANONYMOUS,
+  hasPermission,
+  requirePermission,
+  assertPermission,
+  can,
+  permissionsForRoles,
+} from '../../server/shared/rbac.js';
+import { ERROR_CODES } from '../../server/shared/errors.js';
+
+describe('shared/rbac 权限点目录与角色映射', () => {
+  it('权限点 key 全局唯一，格式为 module:action（或 module:sub:action）', () => {
+    const keys = PERMISSION_CATALOG.map((p) => p.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys.length).toBe(18);
+    for (const k of keys) expect(k).toMatch(/^[a-z][a-z0-9_-]*(:[a-z][a-z0-9_-]*)+$/);
+    for (const p of PERMISSION_CATALOG) expect(p.description.length).toBeGreaterThan(0);
+  });
+
+  it('角色目录：admin/auditor/engineer/viewer；admin 拥有全部权限点', () => {
+    expect(ROLE_CATALOG.map((r) => r.code)).toEqual(['admin', 'auditor', 'engineer', 'viewer']);
+    expect(ROLE_CODES).toEqual({ ADMIN: 'admin', AUDITOR: 'auditor', ENGINEER: 'engineer', VIEWER: 'viewer' });
+    expect([...ROLE_PERMISSION_SEED.admin].sort()).toEqual(PERMISSION_CATALOG.map((p) => p.key).sort());
+    for (const role of ROLE_CATALOG) {
+      const perms = ROLE_PERMISSION_SEED[role.code];
+      expect(perms.length, `${role.code} 应有权限点`).toBeGreaterThan(0);
+      for (const p of perms) expect(PERMISSION_CATALOG.map((x) => x.key)).toContain(p);
+    }
+  });
+
+  it('角色权限边界：auditor 只读（含 audit:read/users:read），engineer 有 workorder:dispatch 无 users:write，viewer 只读业务', () => {
+    expect(ROLE_PERMISSION_SEED.auditor).toContain(PERMISSIONS.AUDIT_READ);
+    expect(ROLE_PERMISSION_SEED.auditor).not.toContain(PERMISSIONS.USERS_WRITE);
+    expect(ROLE_PERMISSION_SEED.auditor).not.toContain(PERMISSIONS.WORKORDER_DISPATCH);
+    expect(ROLE_PERMISSION_SEED.engineer).toContain(PERMISSIONS.WORKORDER_DISPATCH);
+    expect(ROLE_PERMISSION_SEED.engineer).not.toContain(PERMISSIONS.USERS_WRITE);
+    expect(ROLE_PERMISSION_SEED.viewer).toContain(PERMISSIONS.EQUIPMENT_READ);
+    expect(ROLE_PERMISSION_SEED.viewer).not.toContain(PERMISSIONS.EQUIPMENT_WRITE);
+    expect(ROLE_PERMISSION_SEED.viewer).not.toContain(PERMISSIONS.ROLES_WRITE);
+  });
+
+  it('hasPermission / requirePermission / assertPermission / can：匿名 401、缺权限 403', () => {
+    const viewer = { userId: 'u1', role: 'viewer', permissions: ROLE_PERMISSION_SEED.viewer };
+    expect(hasPermission(viewer, PERMISSIONS.EQUIPMENT_READ)).toBe(true);
+    expect(hasPermission(viewer, PERMISSIONS.EQUIPMENT_WRITE)).toBe(false);
+    expect(hasPermission(ANONYMOUS, PERMISSIONS.EQUIPMENT_READ)).toBe(false);
+    expect(can(viewer, PERMISSIONS.EQUIPMENT_READ)).toBe(true);
+    expect(can(viewer, PERMISSIONS.EQUIPMENT_WRITE)).toBe(false);
+    expect(assertPermission(viewer, PERMISSIONS.EQUIPMENT_READ)).toBe(true);
+    expect(() => requirePermission(ANONYMOUS, PERMISSIONS.EQUIPMENT_READ)).toThrowError(
+      expect.objectContaining({ code: ERROR_CODES.UNAUTHORIZED, status: 401 }),
+    );
+    expect(() => requirePermission(viewer, PERMISSIONS.EQUIPMENT_WRITE)).toThrowError(
+      expect.objectContaining({ code: ERROR_CODES.FORBIDDEN, status: 403 }),
+    );
+  });
+
+  it('permissionsForRoles 合并多角色权限并去重；未知角色忽略', () => {
+    const merged = permissionsForRoles(['viewer', 'engineer', 'viewer', 'nope']);
+    expect(new Set(merged).size).toBe(merged.length);
+    expect(merged).toEqual(expect.arrayContaining([PERMISSIONS.EQUIPMENT_WRITE, PERMISSIONS.WORKORDER_DISPATCH, PERMISSIONS.EQUIPMENT_READ]));
+    expect(permissionsForRoles(['nope'])).toEqual([]);
+  });
+
+  it('PUBLIC_PERMISSION 为哨兵值 public，不在权限点目录内', () => {
+    expect(PUBLIC_PERMISSION).toBe('public');
+    expect(PERMISSION_CATALOG.map((p) => p.key)).not.toContain(PUBLIC_PERMISSION);
+  });
+});

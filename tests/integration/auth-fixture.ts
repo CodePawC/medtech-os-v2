@@ -1,0 +1,154 @@
+/**
+ * 集成测试共享夹具（auth/rbac/audit）：真实 PG（app 角色）+ 真实 AuthService/RbacService + buildApp。
+ * 账号：it_admin / it_auditor / it_engineer / it_viewer（密码 Test#Passw0rd!2026，must_change_password=false）。
+ * 清理：删除夹具账号的会话/角色/用户/审计/outbox 与测试期间改动的角色权限，恢复种子状态。
+ */
+import { expect } from 'vitest';
+import pg from 'pg';
+import { buildApp } from '../../server/app.js';
+import type { AppInstance } from '../../server/shared/types.js';
+import { loadEnv } from '../../server/config/env.js';
+import { createLogger } from '../../server/shared/logger.js';
+import { AuthService } from '../../server/modules/auth/service.js';
+import { hashPassword } from '../../server/modules/auth/password.js';
+import { SESSION_COOKIE } from '../../server/modules/auth/constants.js';
+import { ROLE_PERMISSION_SEED, ROLE_CODES } from '../../server/shared/rbac.js';
+
+export const TEST_PASSWORD = 'Test#Passw0rd!2026';
+export const TEST_USERS = [
+  { id: 'USR-T-ADMIN', username: 'it_admin', role: 'admin' },
+  { id: 'USR-T-AUD', username: 'it_auditor', role: 'auditor' },
+  { id: 'USR-T-ENG', username: 'it_engineer', role: 'engineer' },
+  { id: 'USR-T-VIEW', username: 'it_viewer', role: 'viewer' },
+] as const;
+export const TEST_IDS = TEST_USERS.map((u) => u.id);
+
+let cachedHash: string | null = null;
+
+export async function getTestHash(): Promise<string> {
+  if (!cachedHash) cachedHash = await hashPassword(TEST_PASSWORD);
+  return cachedHash;
+}
+
+export const IT_ENV = loadEnv({
+  ...process.env,
+  APP_ENV: 'test',
+  APP_DOCS_ENABLED: 'true',
+  LOG_LEVEL: 'silent',
+  RATE_LIMIT_MAX: '5000',
+  AUTH_LOCKOUT_MAX_FAILURES: '5',
+  AUTH_LOCKOUT_MS: '900000',
+  AUTH_LOCKOUT_WINDOW_MS: '900000',
+});
+
+export interface TestHarness {
+  readonly pool: pg.Pool;
+  readonly app: AppInstance;
+  close(): Promise<void>;
+}
+
+export async function cleanupTestData(pool: pg.Pool): Promise<void> {
+  // 会话实体的审计/outbox（entity_id = auth_sessions.id）先于会话删除清理；角色实体的 outbox（entity_id = role code）无 actor 列，一并按测试角色清理
+  const roleCodes = Object.keys(ROLE_PERMISSION_SEED);
+  await pool.query(
+    'DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[]))',
+    [TEST_IDS],
+  );
+  await pool.query(
+    `DELETE FROM outbox_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR (entity = 'role' AND entity_id = ANY($2::text[]))`,
+    [TEST_IDS, roleCodes],
+  );
+  await pool.query('DELETE FROM auth_sessions WHERE user_id = ANY($1::text[])', [TEST_IDS]);
+  await pool.query('DELETE FROM user_roles WHERE user_id = ANY($1::text[])', [TEST_IDS]);
+  await pool.query('DELETE FROM users WHERE id = ANY($1::text[])', [TEST_IDS]);
+  // 恢复种子角色权限（测试可能临时改动角色权限点）
+  for (const role of Object.keys(ROLE_PERMISSION_SEED) as Array<keyof typeof ROLE_PERMISSION_SEED>) {
+    await pool.query('DELETE FROM role_permissions WHERE role_code = $1', [role]);
+    for (const key of ROLE_PERMISSION_SEED[role]) {
+      await pool.query('INSERT INTO role_permissions (role_code, permission_key) VALUES ($1, $2) ON CONFLICT DO NOTHING', [role, key]);
+    }
+  }
+}
+
+export async function seedTestUsers(pool: pg.Pool): Promise<void> {
+  const hash = await getTestHash();
+  await cleanupTestData(pool);
+  for (const u of TEST_USERS) {
+    await pool.query(
+      `INSERT INTO users (id, username, display_name, password_hash, must_change_password, is_active) VALUES ($1, $2, $3, $4, false, true)`,
+      [u.id, u.username, u.username, hash],
+    );
+    await pool.query('INSERT INTO user_roles (user_id, role_code) VALUES ($1, $2)', [u.id, u.role]);
+  }
+}
+
+export async function createHarness(): Promise<TestHarness> {
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL as string, max: 8 });
+  await seedTestUsers(pool);
+  const authService = new AuthService({ pool, env: IT_ENV });
+  const app = await buildApp({ env: IT_ENV, logger: createLogger({ level: 'silent' }), pool, authService });
+  app.decorate('pg', pool);
+  await app.ready();
+  return {
+    pool,
+    app,
+    async close() {
+      await app.close();
+      await cleanupTestData(pool);
+      await pool.end();
+    },
+  };
+}
+
+export interface LoginOptions {
+  readonly password?: string;
+  readonly origin?: string;
+  readonly ip?: string;
+}
+
+export interface LoginOutcome {
+  readonly statusCode: number;
+  readonly token: string;
+  readonly setCookie: string;
+  readonly body: Record<string, unknown>;
+}
+
+export async function rawLogin(app: AppInstance, username: string, opts: LoginOptions = {}): Promise<LoginOutcome> {
+  const res = await app.inject({
+    method: 'POST',
+    url: '/api/v2/auth/login',
+    headers: { 'x-requested-with': 'XMLHttpRequest', origin: opts.origin ?? 'http://localhost:80' },
+    payload: { username, password: opts.password ?? TEST_PASSWORD },
+  });
+  const setCookie = res.headers['set-cookie'];
+  const raw = Array.isArray(setCookie) ? setCookie[0] : setCookie;
+  const m = /session=([^;]+)/.exec(String(raw ?? ''));
+  return { statusCode: res.statusCode, token: m?.[1] ?? '', setCookie: String(raw ?? ''), body: res.json() as Record<string, unknown> };
+}
+
+export async function login(app: AppInstance, username: string, opts: LoginOptions = {}): Promise<string> {
+  const out = await rawLogin(app, username, opts);
+  expect(out.statusCode, `login ${username}: ${JSON.stringify(out.body)}`).toBe(200);
+  expect(out.token, 'login 响应缺少 session Cookie').not.toBe('');
+  return out.token;
+}
+
+export function authHeaders(token: string, extra: Record<string, string> = {}): Record<string, string> {
+  return { cookie: `${SESSION_COOKIE}=${token}`, 'x-requested-with': 'XMLHttpRequest', origin: 'http://localhost:80', ...extra };
+}
+
+export function sessionCookie(token: string): Record<string, string> {
+  return { cookie: `${SESSION_COOKIE}=${token}` };
+}
+
+export async function auditCount(pool: pg.Pool, where: string, params: unknown[]): Promise<number> {
+  const res = await pool.query<{ c: string }>(`SELECT count(*)::text AS c FROM audit_logs WHERE ${where}`, params);
+  return Number(res.rows[0]?.c ?? 0);
+}
+
+export async function outboxCount(pool: pg.Pool, where: string, params: unknown[]): Promise<number> {
+  const res = await pool.query<{ c: string }>(`SELECT count(*)::text AS c FROM outbox_events WHERE ${where}`, params);
+  return Number(res.rows[0]?.c ?? 0);
+}
+
+export { ROLE_CODES };

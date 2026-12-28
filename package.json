@@ -12,10 +12,12 @@
     "build": "tsc -p tsconfig.build.json && node scripts/copy-views.mjs && node scripts/build-js.mjs",
     "start": "node dist/server/main.js",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . && node scripts/check-templates.mjs",
+    "lint": "eslint . && node scripts/check-templates.mjs && node scripts/check-routes.mjs && node scripts/check-nginx.mjs",
     "depcruise": "depcruise --config .dependency-cruiser.cjs server public/js",
     "check:lines": "node scripts/check-lines.mjs",
     "check:templates": "node scripts/check-templates.mjs",
+    "check:routes": "node scripts/check-routes.mjs",
+    "check:nginx": "node scripts/check-nginx.mjs",
     "check:compat": "node scripts/check-compat.mjs",
     "check:budget": "node scripts/check-budget.mjs",
     "check:all": "npm run typecheck && npm run lint && npm run check:lines && npm run depcruise && npm run check:compat && npm run check:budget",
@@ -43,6 +45,7 @@
     "node-pg-migrate": "9.0.1",
     "pg": "8.23.1",
     "pino": "10.4.0",
+    "redis": "6.4.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

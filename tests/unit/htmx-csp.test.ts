@@ -1,30 +1,49 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import type { ClientRequest } from 'node:http';
 import { buildApp } from '../../server/app.js';
 import { loadEnv } from '../../server/config/env.js';
 import { createLogger } from '../../server/shared/logger.js';
 import { EventBus } from '../../server/kernel/event-bus.js';
+import type { AuthServiceLike, AuthenticatedPrincipal } from '../../server/modules/auth/auth.types.js';
 
 const env = loadEnv({ ...process.env, DATABASE_URL: 'postgres://medtech_v2_app:placeholder@localhost:5432/placeholder', APP_ENV: 'test', APP_DOCS_ENABLED: 'false', LOG_LEVEL: 'silent', SSE_MAX_CONNECTIONS: '1' });
+
+/** 单测假认证服务：任意非空 token 视为已登录且有 events:read（不连库）。 */
+const fakeAuth = {
+  async authenticateToken(token: string | undefined | null): Promise<AuthenticatedPrincipal | null> {
+    if (!token) return null;
+    return {
+      userId: 'USR-TEST',
+      sessionId: 'SES-TEST',
+      username: 'tester',
+      displayName: '测试用户',
+      role: 'viewer',
+      roles: ['viewer'],
+      permissions: ['events:read'],
+      mustChangePassword: false,
+    };
+  },
+} as unknown as AuthServiceLike;
 
 describe('SSE 上限与 htmx 静态断言（单测，无 DB）', () => {
   it('SSE 连接数达到上限：带 Cookie 的新连接收到 error 事件并结束', async () => {
     const bus = new EventBus({ maxConnections: 1 });
-    const app = await buildApp({ env, logger: createLogger({ level: 'silent' }), eventBus: bus });
+    const app = await buildApp({ env, logger: createLogger({ level: 'silent' }), eventBus: bus, authService: fakeAuth as never });
     await app.ready();
     const address = await app.listen({ port: 0, host: '127.0.0.1' });
     try {
       const http = await import('node:http');
       const first = await new Promise<{ status: number; req: ClientRequest; destroy: () => void }>((resolve, reject) => {
-        const req = http.get(`${address}/api/v2/events`, { headers: { cookie: 'session=a' } }, (r) => {
+        const req = http.get(`${address}/api/v2/events`, { headers: { cookie: 'session=unit-test-token-aaaaaaaaaaaaaaaaaaaa' } }, (r) => {
           r.once('data', () => resolve({ status: r.statusCode ?? 0, req, destroy: () => { req.destroy(); r.destroy(); } }));
         });
         req.on('error', (e) => { if ((e as { code?: string }).code !== 'ECONNRESET') reject(e); });
       });
       expect(first.status).toBe(200);
       const second = await new Promise<string>((resolve, reject) => {
-        const req = http.get(`${address}/api/v2/events`, { headers: { cookie: 'session=b' } }, (r) => {
+        const req = http.get(`${address}/api/v2/events`, { headers: { cookie: 'session=unit-test-token-bbbbbbbbbbbbbbbbbbbb' } }, (r) => {
           let buf = '';
           r.on('data', (c: Buffer) => { buf += c.toString('utf8'); });
           r.on('end', () => resolve(buf));
@@ -51,7 +70,6 @@ describe('SSE 上限与 htmx 静态断言（单测，无 DB）', () => {
   });
 
   it('htmx.min.js 为 1.9.12 原版（未改源码，SHA256 固定）', async () => {
-    const { createHash } = await import('node:crypto');
     const buf = readFileSync('public/htmx/htmx.min.js');
     expect(buf.length).toBe(48101);
     expect(createHash('sha256').update(buf).digest('hex').toUpperCase()).toBe('449317ADE7881E949510DB614991E195C3A099C4C791C24DACEC55F9F4A2A452');

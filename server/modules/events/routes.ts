@@ -6,37 +6,39 @@ import type { EventBus } from '../../kernel/event-bus.js';
 import { SSE_PATH } from '../../config/constants.js';
 import { ERROR_CODES } from '../../shared/errors.js';
 import { fail } from '../../shared/response.js';
+import { PERMISSIONS } from '../../shared/rbac.js';
 
 const eventsQuerySchema = z.object({}).strict();
 
 export interface EventsRouteDeps {
   readonly eventBus: EventBus;
   readonly env: AppEnv;
-  /** Cookie 鉴权占位：S1 仅检查会话 Cookie 是否存在；S2 接入 auth_sessions 表校验。 */
-  readonly authenticate?: (cookieHeader: string | undefined) => boolean;
+  /** S2 真实会话鉴权：全局 auth 守卫已按 config.permission 校验会话 + 权限点，此处保留可选注入供单测。 */
+  readonly authenticate?: (cookieHeader: string | undefined) => boolean | Promise<boolean>;
 }
 
 /**
  * GET /api/v2/events：SSE 事件流（text/event-stream）。
- * - Cookie 鉴权占位（S1：存在 session Cookie 即可；无则 401）。
+ * - S2：config.permission = events:read，由全局守卫实时校验 auth_sessions（匿名 401 AUTH_SESSION_INVALID；缺权限 403）。
  * - 心跳 15s（SSE_HEARTBEAT_MS）；支持 Last-Event-ID 重连补发。
  * - 事件载荷仅 {entity,id,version,type}（由 EventBus.sanitizeEvent 保证）。
  * - 多实例 PG LISTEN/NOTIFY 接口预留（EventBus.pgListener）。
  */
 export async function registerEventsRoutes(app: AppServer, deps: EventsRouteDeps): Promise<void> {
-  const auth = deps.authenticate ?? ((cookieHeader: string | undefined): boolean => Boolean(cookieHeader && /(?:^|;\s*)session=/.test(cookieHeader)));
+  const extraAuth = deps.authenticate;
 
   app.withTypeProvider<ZodTypeProvider>().get(
     SSE_PATH,
     {
+      config: { permission: PERMISSIONS.EVENTS_READ },
       schema: {
         tags: ['events'],
-        summary: 'SSE 事件流（Cookie 鉴权占位，心跳 15s）',
+        summary: 'SSE 事件流（会话 + events:read 权限，心跳 15s）',
         querystring: eventsQuerySchema,
       },
     },
     async (req, reply) => {
-      if (!auth(req.headers.cookie)) {
+      if (extraAuth && !(await extraAuth(req.headers.cookie))) {
         return reply.status(401).send(fail({ code: ERROR_CODES.UNAUTHORIZED, message: '未登录或会话已失效' }));
       }
       const lastEventIdHeader = req.headers['last-event-id'];

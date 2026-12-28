@@ -4,6 +4,27 @@
   <p class="muted"><%= it.dbLabel %></p>
 </section>
 
+<section class="panel" aria-labelledby="account-title">
+  <h2 id="account-title">账户</h2>
+<% if (it.user) { %>
+  <p>已登录：<strong><%= it.user.displayName %></strong></p>
+<% if (it.user.mustChangePassword) { %>
+  <p class="muted">首次登录需修改密码后才能继续使用系统。</p>
+  <p><a class="button" href="/change-password">去修改密码</a></p>
+  <form method="post" action="/logout" class="inline-form">
+    <button type="submit" class="button">退出登录</button>
+  </form>
+<% } else { %>
+  <form method="post" action="/logout" class="inline-form">
+    <button type="submit" class="button">退出登录</button>
+  </form>
+<% } %>
+<% } else { %>
+  <p class="muted">当前未登录。</p>
+  <p><a class="button" href="/login">登录</a></p>
+<% } %>
+</section>
+
 <section class="cards" aria-label="运行信息">
   <article class="card">
     <h2>应用</h2>

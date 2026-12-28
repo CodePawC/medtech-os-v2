@@ -31,11 +31,24 @@ export const TABLES: readonly TableRegistration[] = [
   { name: 'idempotency_keys', migration: '0001_init_core', backup: BACKUP_STRATEGY, description: '命令幂等键与首次结果' },
   { name: 'outbox_events', migration: '0001_init_core', backup: BACKUP_STRATEGY, description: 'outbox 投递（与业务写入同事务）' },
   { name: 'audit_logs', migration: '0001_init_core', backup: BACKUP_STRATEGY, description: '审计日志（只追加）' },
+  { name: 'users', migration: '0002_auth_rbac', backup: BACKUP_STRATEGY, description: '用户账号（scrypt 密码哈希、首次改密、锁定状态）' },
+  { name: 'roles', migration: '0002_auth_rbac', backup: BACKUP_STRATEGY, description: '角色目录' },
+  { name: 'permissions', migration: '0002_auth_rbac', backup: BACKUP_STRATEGY, description: '权限点目录（全局唯一 key）' },
+  { name: 'role_permissions', migration: '0002_auth_rbac', backup: BACKUP_STRATEGY, description: '角色 → 权限点映射' },
+  { name: 'user_roles', migration: '0002_auth_rbac', backup: BACKUP_STRATEGY, description: '用户 → 角色' },
+  { name: 'auth_sessions', migration: '0002_auth_rbac', backup: BACKUP_STRATEGY, description: '认证会话独立关系表（token hash/过期/IP/UA/轮换/撤销）' },
+  { name: 'dictionaries', migration: '0002_auth_rbac', backup: BACKUP_STRATEGY, description: '字典（系统内置）' },
+  { name: 'site_settings', migration: '0002_auth_rbac', backup: BACKUP_STRATEGY, description: '站点设置（系统内置）' },
   { name: 'pgmigrations', migration: 'node-pg-migrate ledger', backup: BACKUP_STRATEGY, description: '迁移账本（工具维护）' },
 ];
 
 export const MIGRATIONS: readonly { readonly version: string; readonly file: string; readonly tables: readonly string[] }[] = [
   { version: '0001', file: '0001_init_core.ts', tables: ['schema_versions', 'idempotency_keys', 'outbox_events', 'audit_logs'] },
+  {
+    version: '0002',
+    file: '0002_auth_rbac.ts',
+    tables: ['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings'],
+  },
 ];
 
 /**

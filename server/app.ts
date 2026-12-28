@@ -1,7 +1,6 @@
 import Fastify from 'fastify';
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from '@fastify/type-provider-zod';
 import fastifyCookie from '@fastify/cookie';
-import fastifyRateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import fastifyView from '@fastify/view';
 import fastifySwagger from '@fastify/swagger';
@@ -9,18 +8,25 @@ import fastifySwaggerUi from '@fastify/swagger-ui';
 import { Eta } from 'eta';
 import type { AppEnv } from './config/env.js';
 import type { Logger } from './shared/logger.js';
-import { ERROR_CODES } from './shared/errors.js';
 import type { Envelope } from './shared/response.js';
 import { DOCS_PATH, HEALTH_PATH, SSE_PATH } from './config/constants.js';
 import { EventBus } from './kernel/event-bus.js';
 import { registerHealthRoutes } from './modules/health/routes.js';
 import { registerHomeRoutes } from './modules/home/routes.js';
 import { registerEventsRoutes } from './modules/events/routes.js';
+import { registerAuthRoutes } from './modules/auth/routes.js';
+import { registerRbacRoutes } from './modules/auth/rbac.routes.js';
+import { registerAuthPages } from './modules/auth/pages.js';
+import { registerAuthGuard } from './modules/auth/guard.js';
+import { AuthService } from './modules/auth/service.js';
+import { RbacService } from './modules/auth/rbac.service.js';
 import { assertDatabase } from './modules/health/service.js';
 import type { AppInstance } from './shared/types.js';
 import { PUBLIC_DIR, VIEWS_DIR } from './paths.js';
 import { registerSecurity } from './security.js';
 import { registerErrorHandlers } from './error-handler.js';
+import { registerRateLimit } from './rate-limit.js';
+import { createRedisAdapter, closeRedisAdapter, type RedisAdapter } from './db/redis.js';
 
 export { PUBLIC_DIR, VIEWS_DIR };
 export type { AppInstance };
@@ -31,25 +37,22 @@ export interface BuildAppOptions {
   /** DB 探测注入（测试可替换）；默认使用 app.pg 执行 SELECT 1。 */
   readonly dbProbe?: () => Promise<void>;
   readonly eventBus?: EventBus;
+  /** 测试可注入认证服务（默认基于 opts.pool 创建真实 AuthService）。 */
+  readonly authService?: AuthService;
+  /** 测试可注入 RBAC 服务。 */
+  readonly rbacService?: RbacService;
+  /** 测试可注入 pg 池（默认使用 buildApp 后 decorate 的 app.pg）。 */
+  readonly pool?: import('pg').Pool;
+  /** 测试可注入 Redis 适配器；默认按 env.REDIS_URL 创建（未配置则 null，全部走进程内降级）。 */
+  readonly redis?: RedisAdapter | null;
 }
 
-/** 限流：Redis 不可用时进程内降级（S1 进程内存储；S2 接 Redis 适配器）。 */
-async function registerRateLimit(app: AppInstance, env: AppEnv): Promise<void> {
-  await app.register(fastifyRateLimit, {
-    global: true,
-    max: env.RATE_LIMIT_MAX,
-    timeWindow: env.RATE_LIMIT_WINDOW,
-    allowList: (req) => req.url.startsWith('/public/') || req.url.startsWith('/healthz'),
-    errorResponseBuilder: () => ({ success: false, error: { code: ERROR_CODES.RATE_LIMITED, message: '请求过于频繁，请稍后再试' } }),
-  });
-}
-
-/** OpenAPI 3.1（内网可访问；S1 最小：/api/health、/api/v2/events）。 */
+/** OpenAPI 3.1（内网可访问；S2：auth/RBAC/audit 契约 + 权限矩阵基线）。 */
 async function registerDocs(app: AppInstance): Promise<void> {
   await app.register(fastifySwagger, {
     openapi: {
       openapi: '3.1.0',
-      info: { title: 'MEDTECH OS v2 API', version: '0.1.0', description: 'S1 骨架契约（内网文档）' },
+      info: { title: 'MEDTECH OS v2 API', version: '0.2.0', description: 'S2 auth/RBAC/audit 契约（内网文档）' },
     },
   });
   await app.register(fastifySwaggerUi, { routePrefix: DOCS_PATH.replace(/^\//, '') });
@@ -58,6 +61,7 @@ async function registerDocs(app: AppInstance): Promise<void> {
 /**
  * 组装 Fastify 实例并注册模块（≤150 行，蓝图 §2.2）。
  * 启动/运行期不 import 迁移模块；数据库连接由调用方（server.ts）注入到 app.pg。
+ * Redis：REDIS_URL 已配置时懒连接（不阻塞启动），不可用时限流/登录锁定自动降级进程内。
  */
 export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   const { env, logger } = opts;
@@ -72,7 +76,23 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   await registerSecurity(app as unknown as AppInstance, env);
 
   await app.register(fastifyCookie, { secret: env.APP_SESSION_SECRET });
-  await registerRateLimit(app as unknown as AppInstance, env);
+  // SSR 表单（application/x-www-form-urlencoded）：解析为扁平键值对象，未知字段由 zod .strict() 拒绝。
+  app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, body, done) => {
+    try {
+      done(null, Object.fromEntries(new URLSearchParams(body as string)));
+    } catch (err) {
+      done(err as Error, undefined);
+    }
+  });
+
+  const redis = opts.redis !== undefined ? opts.redis : createRedisAdapter(env.REDIS_URL);
+  if (opts.redis === undefined && redis) {
+    app.addHook('onClose', async () => {
+      await closeRedisAdapter(redis);
+    });
+  }
+  const instance = app as unknown as AppInstance;
+  await registerRateLimit(instance, env, redis);
 
   await app.register(fastifyStatic, {
     root: PUBLIC_DIR,
@@ -90,17 +110,24 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   });
 
   const eventBus = opts.eventBus ?? new EventBus({ maxConnections: env.SSE_MAX_CONNECTIONS, logger });
-  const instance = app as unknown as AppInstance;
   instance.decorate('eventBus', eventBus);
   instance.decorate('env', env);
   registerErrorHandlers(instance);
 
   if (env.APP_DOCS_ENABLED) await registerDocs(instance);
 
+  // S2：认证/RBAC 服务（pg 在 buildApp 返回后由 server.ts decorate；服务持有 Pool 引用）
+  const authService = opts.authService ?? new AuthService({ pool: opts.pool as import('pg').Pool, env, redis });
+  const rbacService = opts.rbacService ?? new RbacService({ pool: opts.pool as import('pg').Pool });
+  registerAuthGuard(instance, { getAuthService: () => authService });
+
   const dbProbe = opts.dbProbe ?? (async () => { await assertDatabase(instance.pg); });
   await registerHealthRoutes(instance, { dbProbe });
   await registerHomeRoutes(instance);
   await registerEventsRoutes(instance, { eventBus, env });
+  await registerAuthRoutes(instance, { authService, env });
+  await registerRbacRoutes(instance, { rbacService });
+  await registerAuthPages(instance, { authService });
   return instance;
 }
 

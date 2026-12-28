@@ -1,0 +1,204 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { createHarness, login, authHeaders, sessionCookie, type TestHarness } from './auth-fixture.js';
+import { PERMISSION_MATRIX, type Subject } from '../helpers/permission-matrix.js';
+import { ROLE_PERMISSION_SEED } from '../../server/shared/rbac.js';
+import { SESSION_COOKIE } from '../../server/modules/auth/constants.js';
+import { sha256Hex } from '../../server/shared/hash.js';
+
+let h: TestHarness;
+
+beforeAll(async () => {
+  h = await createHarness();
+});
+
+afterAll(async () => {
+  await h.close();
+});
+
+const ROLE_USER: Record<string, string> = {
+  admin: 'it_admin',
+  auditor: 'it_auditor',
+  engineer: 'it_engineer',
+  viewer: 'it_viewer',
+};
+
+const ROLE_ID: Record<string, string> = {
+  admin: 'USR-T-ADMIN',
+  auditor: 'USR-T-AUD',
+  engineer: 'USR-T-ENG',
+  viewer: 'USR-T-VIEW',
+};
+
+/** 把矩阵路径参数替换为真实存在的夹具 ID（避免 400/404 干扰鉴权判定）。 */
+function concretePath(path: string, role: string | null): string {
+  if (path === '/api/v2/users/:id') return `/api/v2/users/${role ? ROLE_ID[role] : 'USR-0001'}`;
+  if (path === '/api/v2/users/:id/roles') return `/api/v2/users/${role ? ROLE_ID[role] : 'USR-0001'}/roles`;
+  if (path === '/api/v2/roles/:code/permissions') return '/api/v2/roles/viewer/permissions';
+  if (path === '/api/v2/auth/sessions/:id') return '/api/v2/auth/sessions/SES-00000000-0000-0000-0000-000000000000';
+  return path;
+}
+
+function payloadFor(method: string, path: string, role: string | null): unknown {
+  if (method !== 'POST' && method !== 'PUT') return undefined;
+  if (path === '/api/v2/auth/login') return { username: ROLE_USER[role ?? 'viewer'], password: 'Test#Passw0rd!2026' };
+  if (path === '/api/v2/auth/change-password') return { currentPassword: 'Wrong#Passw0rd!2026', newPassword: 'Other#Passw0rd!2026' };
+  if (path === '/api/v2/users/:id/roles') return { roles: [role ?? 'viewer'] };
+  if (path === '/api/v2/roles/:code/permissions') return { permissions: [...ROLE_PERMISSION_SEED.viewer] };
+  return {};
+}
+
+/** 破坏性/改变登录态或表单类路由：矩阵 allow 循环跳过，由 auth 集成测试逐项验证。 */
+const SKIP_ALLOW = new Set([
+  'POST /api/v2/auth/logout',
+  'POST /api/v2/auth/change-password',
+  'POST /api/v2/auth/rotate',
+  'DELETE /api/v2/auth/sessions/:id',
+  'POST /logout',
+  'POST /login',
+  'POST /change-password',
+]);
+
+function headersFor(method: string, path: string, token: string | null): Record<string, string> {
+  const base: Record<string, string> = {};
+  if (token) base.cookie = `${SESSION_COOKIE}=${token}`;
+  if (method !== 'GET') {
+    if (path === '/login' || path === '/change-password') base['content-type'] = 'application/x-www-form-urlencoded';
+    base['x-requested-with'] = 'XMLHttpRequest';
+    base.origin = 'http://localhost:80';
+  }
+  return base;
+}
+
+describe('RBAC 权限矩阵集成（每接口 × 每角色：匿名 401 / 缺权限 403 / 允许通过鉴权）', () => {
+  it('匿名：非 public 路由一律 401 AUTH_SESSION_INVALID；public 路由可访问（非 401/403）', async () => {
+    for (const ep of PERMISSION_MATRIX) {
+      if (ep.expected.anonymous === 'allow') continue;
+      if (ep.method === 'GET' && ep.path === '/api/v2/events') continue; // SSE 在下方单独验证
+      const res = await h.app.inject({ method: ep.method, url: concretePath(ep.path, null), headers: headersFor(ep.method, ep.path, null), payload: payloadFor(ep.method, ep.path, null) as never });
+      expect(res.statusCode, `${ep.method} ${ep.path}`).toBe(401);
+      expect(res.json(), `${ep.method} ${ep.path}`).toMatchObject({ success: false, error: { code: 'AUTH_SESSION_INVALID' } });
+    }
+    for (const ep of PERMISSION_MATRIX.filter((e) => e.expected.anonymous === 'allow')) {
+      if (ep.path === '/api/v2/events' || ep.path === '/login') continue; // 登录表单 POST 单独在 auth 集成测试验证
+      const res = await h.app.inject({ method: ep.method, url: concretePath(ep.path, null), headers: headersFor(ep.method, ep.path, null), payload: payloadFor(ep.method, ep.path, null) as never });
+      expect([401, 403], `${ep.method} ${ep.path} -> ${res.statusCode} ${res.body}`).not.toContain(res.statusCode);
+    }
+  });
+
+  it('已登录各角色：矩阵期望 deny 的路由返回 403 FORBIDDEN（details.requiredPermission）', async () => {
+    const tokens: Record<string, string> = {};
+    for (const role of Object.keys(ROLE_USER)) tokens[role] = await login(h.app, ROLE_USER[role]!);
+    for (const role of Object.keys(ROLE_USER)) {
+      for (const ep of PERMISSION_MATRIX) {
+        if (ep.expected[role as Subject] !== 'deny') continue;
+        if (ep.method === 'GET' && ep.path === '/api/v2/events') continue;
+        const res = await h.app.inject({
+          method: ep.method,
+          url: concretePath(ep.path, role),
+          headers: headersFor(ep.method, ep.path, tokens[role]!),
+          payload: payloadFor(ep.method, ep.path, role) as never,
+        });
+        expect(res.statusCode, `${role} ${ep.method} ${ep.path}`).toBe(403);
+        expect(res.json(), `${role} ${ep.method} ${ep.path}`).toMatchObject({ success: false, error: { code: 'FORBIDDEN', details: { requiredPermission: ep.permission } } });
+      }
+    }
+  });
+
+  it('已登录各角色：矩阵期望 allow 的路由通过鉴权（非 401/403；角色权限写路由写入当前种子集合，幂等）', async () => {
+    const tokens: Record<string, string> = {};
+    for (const role of Object.keys(ROLE_USER)) tokens[role] = await login(h.app, ROLE_USER[role]!);
+    for (const role of Object.keys(ROLE_USER)) {
+      for (const ep of PERMISSION_MATRIX) {
+        if (ep.expected[role as Subject] !== 'allow') continue;
+        if (ep.method === 'GET' && ep.path === '/api/v2/events') continue;
+        if (SKIP_ALLOW.has(`${ep.method} ${ep.path}`)) continue;
+        const payload = ep.path === '/api/v2/roles/:code/permissions' ? { permissions: [...ROLE_PERMISSION_SEED.viewer] } : payloadFor(ep.method, ep.path, role);
+        const res = await h.app.inject({
+          method: ep.method,
+          url: concretePath(ep.path, role),
+          headers: headersFor(ep.method, ep.path, tokens[role]!),
+          payload: payload as never,
+        });
+        expect([401, 403], `${role} ${ep.method} ${ep.path} -> ${res.statusCode} ${res.body}`).not.toContain(res.statusCode);
+        if (res.statusCode >= 500) throw new Error(`${role} ${ep.method} ${ep.path} -> ${res.statusCode} ${res.body}`);
+      }
+    }
+  });
+
+  it('SSE /api/v2/events：匿名 401；viewer 有 events:read 放行 200（text/event-stream）', async () => {
+    const anon = await h.app.inject({ method: 'GET', url: '/api/v2/events' });
+    expect(anon.statusCode).toBe(401);
+    const token = await login(h.app, 'it_viewer');
+    // 真实 HTTP 监听：SSE 长连接会 hijack 响应，inject 会等待连接关闭，故用 http.get 读取首包后立即销毁。
+    const address = await h.app.listen({ port: 0, host: '127.0.0.1' });
+    let first: { status: number; contentType: string; chunk: string; destroy: () => void } | null = null;
+    try {
+      const http = await import('node:http');
+      first = await new Promise<{ status: number; contentType: string; chunk: string; destroy: () => void }>((resolve, reject) => {
+        const req = http.get(`${address}/api/v2/events`, { headers: { cookie: `${SESSION_COOKIE}=${token}` } }, (r) => {
+          r.once('data', (c: Buffer) => resolve({ status: r.statusCode ?? 0, contentType: String(r.headers['content-type'] ?? ''), chunk: c.toString('utf8'), destroy: () => { req.destroy(); r.destroy(); } }));
+        });
+        req.on('error', reject);
+      });
+      expect(first.status).toBe(200);
+      expect(first.contentType).toContain('text/event-stream');
+      expect(first.chunk).toContain(': connected');
+    } finally {
+      first?.destroy();
+    }
+  });
+
+  it('登录接口幂等键不重放：同 Idempotency-Key 两次登录各自创建独立会话（token 明文绝不入 idempotency_keys）', async () => {
+    const idem = `it-login-${Date.now()}`;
+    const hdr = { 'x-requested-with': 'XMLHttpRequest', origin: 'http://localhost:80', 'idempotency-key': idem };
+    const payload = { username: 'it_engineer', password: 'Test#Passw0rd!2026' };
+    const a = await h.app.inject({ method: 'POST', url: '/api/v2/auth/login', headers: hdr, payload });
+    const b = await h.app.inject({ method: 'POST', url: '/api/v2/auth/login', headers: hdr, payload });
+    expect(a.statusCode).toBe(200);
+    expect(b.statusCode).toBe(200);
+    const ta = /session=([^;]+)/.exec(String(a.headers['set-cookie'] ?? ''))![1]!;
+    const tb = /session=([^;]+)/.exec(String(b.headers['set-cookie'] ?? ''))![1]!;
+    expect(ta).not.toBe(tb);
+    expect((await h.app.inject({ method: 'GET', url: '/api/v2/auth/me', headers: sessionCookie(ta) })).statusCode).toBe(200);
+    expect((await h.app.inject({ method: 'GET', url: '/api/v2/auth/me', headers: sessionCookie(tb) })).statusCode).toBe(200);
+    const keys = await h.pool.query(`SELECT count(*)::int AS c FROM idempotency_keys WHERE key = $1`, [sha256Hex(`auth.login:${idem}`)]);
+    expect(keys.rows[0].c).toBe(0);
+    const leaked = await h.pool.query(`SELECT count(*)::int AS c FROM idempotency_keys WHERE result_body::text LIKE $1 OR result_body::text LIKE $2`, [`%${ta}%`, `%${tb}%`]);
+    expect(leaked.rows[0].c).toBe(0);
+  });
+
+  it('角色权限变更实时生效（不缓存整文档）：移除 viewer 的 auth:profile:read 后下一次请求 403；恢复后 200', async () => {
+    const admin = await login(h.app, 'it_admin');
+    const viewer = await login(h.app, 'it_viewer');
+    expect((await h.app.inject({ method: 'GET', url: '/api/v2/auth/me', headers: sessionCookie(viewer) })).statusCode).toBe(200);
+    const viewerPerms = ROLE_PERMISSION_SEED.viewer.filter((p) => p !== 'auth:profile:read');
+    const put = await h.app.inject({ method: 'PUT', url: '/api/v2/roles/viewer/permissions', headers: authHeaders(admin), payload: { permissions: viewerPerms } });
+    expect(put.statusCode).toBe(200);
+    const denied = await h.app.inject({ method: 'GET', url: '/api/v2/auth/me', headers: sessionCookie(viewer) });
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json()).toMatchObject({ success: false, error: { code: 'FORBIDDEN', details: { requiredPermission: 'auth:profile:read' } } });
+    const restore = await h.app.inject({ method: 'PUT', url: '/api/v2/roles/viewer/permissions', headers: authHeaders(admin), payload: { permissions: [...ROLE_PERMISSION_SEED.viewer] } });
+    expect(restore.statusCode).toBe(200);
+    expect((await h.app.inject({ method: 'GET', url: '/api/v2/auth/me', headers: sessionCookie(viewer) })).statusCode).toBe(200);
+  });
+
+  it('auditor 只读可见性：用户列表返回全部用户 + 真实 total；可查看任意用户详情；写角色 403', async () => {
+    const auditor = await login(h.app, 'it_auditor');
+    const list = await h.app.inject({ method: 'GET', url: '/api/v2/users?page=1&pageSize=100', headers: sessionCookie(auditor) });
+    expect(list.statusCode).toBe(200);
+    const body = list.json() as { data: { users: Array<{ id: string }> }; meta: { total: number } };
+    const ids = body.data.users.map((u) => u.id);
+    expect(ids).toEqual(expect.arrayContaining(['USR-T-ADMIN', 'USR-T-AUD', 'USR-T-ENG', 'USR-T-VIEW', 'USR-0001']));
+    expect(body.meta.total).toBeGreaterThanOrEqual(5);
+    expect(JSON.stringify(body)).not.toContain('password_hash');
+    expect(JSON.stringify(body)).not.toContain('scrypt$');
+    const detail = await h.app.inject({ method: 'GET', url: '/api/v2/users/USR-T-ENG', headers: sessionCookie(auditor) });
+    expect(detail.statusCode).toBe(200);
+    expect((detail.json() as { data: { user: { id: string; roles: string[] } } }).data.user).toMatchObject({ id: 'USR-T-ENG', roles: ['engineer'] });
+    const missing = await h.app.inject({ method: 'GET', url: '/api/v2/users/USR-NOPE', headers: sessionCookie(auditor) });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json()).toMatchObject({ success: false, error: { code: 'AUTH_USER_NOT_FOUND' } });
+    const write = await h.app.inject({ method: 'PUT', url: '/api/v2/users/USR-T-ENG/roles', headers: authHeaders(auditor), payload: { roles: ['admin'] } });
+    expect(write.statusCode).toBe(403);
+  });
+});

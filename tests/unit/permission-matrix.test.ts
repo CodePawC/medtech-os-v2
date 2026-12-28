@@ -1,0 +1,70 @@
+import { describe, it, expect } from 'vitest';
+import {
+  PERMISSION_MATRIX,
+  PERMISSIONS,
+  PUBLIC_PERMISSION,
+  ROLE_PERMISSION_SEED,
+  ROLE_CODES,
+  scanRouteDeclarations,
+  ALL_ROLES,
+} from '../helpers/permission-matrix.js';
+
+describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
+  it('矩阵覆盖所有路由声明（方法 + 路径一一对应，无遗漏、无多余；含 withTypeProvider 路由）', () => {
+    const declared = scanRouteDeclarations().map((d) => `${d.method} ${d.path}`).sort();
+    const matrix = PERMISSION_MATRIX.map((e) => `${e.method} ${e.path}`).sort();
+    expect(declared).toEqual(matrix);
+    // 防回归：health/home/events 使用 app.withTypeProvider<ZodTypeProvider>().get(...)，扫描正则必须覆盖
+    expect(declared).toContain('GET /api/health');
+    expect(declared).toContain('GET /');
+    expect(declared).toContain('GET /api/v2/events');
+    expect(declared).toHaveLength(22);
+  });
+
+  it('每个路由源码声明的 permission 与矩阵一致', () => {
+    const declared = new Map(scanRouteDeclarations().map((d) => [`${d.method} ${d.path}`, d.permission]));
+    for (const ep of PERMISSION_MATRIX) {
+      expect(declared.get(`${ep.method} ${ep.path}`), `${ep.method} ${ep.path}`).toBe(ep.permission);
+    }
+  });
+
+  it('每接口 × 每角色期望：匿名仅 public 允许；非 public 需会话；角色期望与 ROLE_PERMISSION_SEED 一致', () => {
+    for (const ep of PERMISSION_MATRIX) {
+      const label = `${ep.method} ${ep.path}`;
+      if (ep.permission === PUBLIC_PERMISSION) {
+        expect(ep.requiresSession, label).toBe(false);
+        expect(ep.expected.anonymous, label).toBe('allow');
+        for (const role of ALL_ROLES) expect(ep.expected[role], label).toBe('allow');
+      } else {
+        expect(ep.requiresSession, label).toBe(true);
+        expect(ep.expected.anonymous, label).toBe('deny');
+        for (const role of ALL_ROLES) {
+          const shouldAllow = (ROLE_PERMISSION_SEED[role] as readonly string[]).includes(ep.permission);
+          expect(ep.expected[role], `${label} as ${role}`).toBe(shouldAllow ? 'allow' : 'deny');
+        }
+      }
+      expect(Object.keys(ep.expected).sort()).toEqual(['admin', 'anonymous', 'auditor', 'engineer', 'viewer'].sort());
+    }
+  });
+
+  it('矩阵规模：22 条路由 × 5 主体（匿名 + 4 角色）；角色权限边界符合蓝图', () => {
+    expect(PERMISSION_MATRIX).toHaveLength(22);
+    const find = (method: string, path: string) => PERMISSION_MATRIX.find((e) => e.method === method && e.path === path)!;
+    expect(find('GET', '/api/v2/users').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'deny', viewer: 'deny' });
+    expect(find('PUT', '/api/v2/users/:id/roles').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    expect(find('GET', '/api/v2/audit-logs').expected).toMatchObject({ admin: 'allow', auditor: 'allow', engineer: 'deny', viewer: 'deny' });
+    expect(find('PUT', '/api/v2/roles/:code/permissions').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    expect(find('GET', '/api/v2/roles').expected).toMatchObject({ admin: 'allow', auditor: 'allow', engineer: 'deny', viewer: 'deny' });
+    expect(find('GET', '/api/v2/events').expected).toMatchObject({ admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/api/v2/auth/me').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+  });
+
+  it('管理员拥有全部权限点；非管理员角色不能写入用户/角色/审计（只读边界）', () => {
+    expect([...ROLE_PERMISSION_SEED[ROLE_CODES.ADMIN]].sort()).toEqual(Object.values(PERMISSIONS).sort());
+    for (const role of [ROLE_CODES.AUDITOR, ROLE_CODES.ENGINEER, ROLE_CODES.VIEWER] as const) {
+      expect(ROLE_PERMISSION_SEED[role]).not.toContain(PERMISSIONS.USERS_WRITE);
+      expect(ROLE_PERMISSION_SEED[role]).not.toContain(PERMISSIONS.ROLES_WRITE);
+      expect(ROLE_PERMISSION_SEED[role]).not.toContain(PERMISSIONS.AUTH_SESSIONS_REVOKE_ANY);
+    }
+  });
+});
