@@ -1,0 +1,137 @@
+# MEDTECH OS v2 本地/开发环境编排（占位；不用于生产，不接触生产服务器/密钥）。
+# 生产部署由用户本人按 docs/COLLABORATION.md §3.1 执行；本文件仅作本地联调与部署资产示例。
+#
+# 用法：
+#   cp .env.example .env   # 本地填写（.env 不入库）
+#   docker compose up -d --build
+#   docker compose --profile migrate run --rm migrate   # owner 角色跑迁移
+#
+# 说明：
+# - 应用容器：非 root、只读根文件系统、cap_drop ALL、no-new-privileges、pids_limit/mem_limit、json-file 日志轮转
+# - PostgreSQL 18 / Redis 7 / MinIO 仅本地开发占位；生产由用户本人部署
+# - 所有密钥通过环境变量注入（本地 .env 或部署机 .env），仓库只保留 .env.example 占位符
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: medtech-os-v2:local
+    container_name: medtech-app-v2
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      APP_PORT: "3000"
+      APP_HOST: 0.0.0.0
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+      APP_SESSION_SECRET: ${APP_SESSION_SECRET:?set APP_SESSION_SECRET in .env (placeholder in .env.example)}
+      APP_TRUST_PROXY: "true"
+      DATABASE_URL: ${DATABASE_URL:-postgres://medtech_v2_app:change-me@postgres:5432/neondb_v2}
+      PG_POOL_MAX: ${PG_POOL_MAX:-10}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      OUTBOX_WORKER_ENABLED: ${OUTBOX_WORKER_ENABLED:-true}
+      SSE_HEARTBEAT_MS: ${SSE_HEARTBEAT_MS:-15000}
+    ports:
+      - "127.0.0.1:3000:3000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    mem_limit: 2g
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  # 迁移一次性任务（owner 角色；仅手动/部署时执行，不在应用启动路径中）
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: medtech-os-v2:local
+    profiles: ["migrate"]
+    container_name: medtech-app-v2-migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL_OWNER:-postgres://medtech_v2_owner:change-me@postgres:5432/neondb_v2}
+    command: ["node", "node_modules/.bin/node-pg-migrate", "up", "-m", "server/db/migrations", "-j", "ts", "-t", "pgmigrations"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: medtech-v2-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-neondb_v2}
+      POSTGRES_USER: ${POSTGRES_USER:-medtech_v2_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: medtech-v2-redis-dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: medtech-v2-minio-dev
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-change-me}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-change-me}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - miniodata:/data
+
+volumes:
+  pgdata:
+  miniodata:

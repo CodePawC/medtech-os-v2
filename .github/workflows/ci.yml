@@ -1,0 +1,199 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feat/**', 'fix/**', 'chore/**', 'docs/**']
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+  DATABASE_URL_ADMIN: postgres://postgres:postgres@localhost:5432/postgres
+  APP_DB_NAME: neondb_v2_ci
+  DATABASE_URL_OWNER: postgres://medtech_v2_owner:owner_ci_pw@localhost:5432/neondb_v2_ci
+  DATABASE_URL_APP: postgres://medtech_v2_app:app_ci_pw@localhost:5432/neondb_v2_ci
+  DATABASE_URL: postgres://medtech_v2_app:app_ci_pw@localhost:5432/neondb_v2_ci
+  OWNER_PASSWORD: owner_ci_pw
+  APP_PASSWORD: app_ci_pw
+  APP_SESSION_SECRET: ci-only-session-secret-32-bytes!!
+  LOG_LEVEL: silent
+  OUTBOX_WORKER_ENABLED: 'false'
+
+jobs:
+  # 门禁 1：类型 + Lint（含 Eta 模板禁用清单扫描）
+  typecheck-lint:
+    name: 'Gate 1: typecheck + lint + templates'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx eslint .
+      - run: npm run check:templates
+
+  # 门禁 6：依赖边界（dependency-cruiser + 6 条规则负向验证）
+  depcruise:
+    name: 'Gate 6: dependency-cruiser + negative tests'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run depcruise
+      - name: Negative tests (6 forbidden rules must really fail)
+        run: node scripts/check-depcruise-negative.mjs
+      - name: Ensure no fixture leftovers
+        run: |
+          if find server -type d -name '__neg_*' | grep -q .; then
+            echo "negative fixture leftovers found"; find server -type d -name '__neg_*'; exit 1
+          fi
+
+  # 门禁 7：行数门禁（≤400 行，硬上限 600；迁移/定义豁免）
+  line-count:
+    name: 'Gate 7: file line limits'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run check:lines
+
+  # 门禁 8：兼容门禁（stylelint + doiuse chrome>=109 + es-check + 首屏预算）
+  compat:
+    name: 'Gate 8: compatibility + first-screen budget'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run check:compat
+      - name: Prepare test database (roles + migrations + grants)
+        run: npx tsx scripts/db-prepare-test.ts
+      - name: First-screen gzip budget (<=100KB)
+        run: npm run check:budget
+
+  # 门禁 2：单测 + 覆盖率
+  unit:
+    name: 'Gate 2: unit tests + coverage'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run test:coverage
+
+  # 门禁 3/4/5：集成测试 + 迁移/角色演练（真实 PG 18 service，无 secrets）
+  integration:
+    name: 'Gate 3/4/5: integration + migration drill + rule matrix'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Migration/role drill (owner up→down→up, app smoke, DDL 42501, timeouts)
+        run: npm run db:drill
+      - name: Prepare test database (roles + migrations + grants)
+        run: npx tsx scripts/db-prepare-test.ts
+      - name: Integration tests (Vitest, app role)
+        run: npm run test:integration
+
+  # 门禁 9：e2e（Playwright 现代 Chromium；真实 Chrome 109 真机验收留 S6）
+  e2e:
+    name: 'Gate 9: e2e (Playwright chromium)'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Prepare test database (roles + migrations + grants)
+        run: npx tsx scripts/db-prepare-test.ts
+      - name: Run e2e
+        run: npm run test:e2e
+        env:
+          CI: 'true'
+          E2E_PORT: '3100'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  # 门禁 10：依赖安全
+  audit:
+    name: 'Gate 10: npm audit (prod deps)'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev
