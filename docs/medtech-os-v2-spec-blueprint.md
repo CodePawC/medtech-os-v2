@@ -174,7 +174,7 @@ v2/
 
 - **密码**：异步 `crypto.scrypt`（显式参数 N=2^15, r=8, p=1）或 `@node-rs/argon2 2.2.2`，二选一（避免原生模块在 Node 24 的预编译风险；v1 用 `scryptSync` + `timingSafeEqual`，可继承）；强制首次改密；登录失败锁定（Redis + 进程内降级）。
 - **会话**：`auth_sessions` 表存 hash token、过期、IP/UA；登出即失效；会话轮换。
-- **头部**：`CSP` **不含 `'unsafe-inline'`**（nonce 或外链脚本；v1 4 段内联脚本 6,895 字符必须清掉）；`X-Content-Type-Options`、`X-Frame-Options: DENY`、`Referrer-Policy`、`Permissions-Policy`、HSTS（仅 HTTPS）。**htmx 固定配置 `allowEval = false`、`allowScriptTags = false`、禁用 `hx-on:*` 内联 JS**（1.9.12 默认两者为 true，会逼出 `unsafe-eval`/内联脚本）。
+- **头部**：`CSP` **不含 `'unsafe-inline'`**（nonce 或外链脚本；v1 4 段内联脚本 6,895 字符必须清掉）；`X-Content-Type-Options`、`X-Frame-Options: DENY`、`Referrer-Policy`、`Permissions-Policy`、HSTS（仅 HTTPS）。**htmx 固定配置 `allowEval = false`、`allowScriptTags = false`、禁用 `hx-on:*` 内联 JS**（1.9.12 默认两者为 true，会逼出 `unsafe-eval`/内联脚本）；配置写入**外链** `public/js/htmx-init.js`（不写内联 `<script>`），CSP 断言见 `docs/medtech-os-v2-s1-gates.md` §3。
 - **上传**：类型白名单 + 大小限制 + 病毒扫描占位（可接 ClamAV）；文件名随机化；对象键不可猜测；预签名 URL 短时效。
 - **Webhook**：精确路由 + HMAC-SHA256 + 时间戳 ±300s + nonce 防重放 + fail-closed（沿用 v1 语音/草料经验）；LiveKit webhook 单独验签，只更新参会/录制状态，不直接改业务状态。
 - **SSE/实时**：`/api/v2/events` 必须登录 + 按身份过滤事件；连接上限与单用户并发上限；心跳与超时断开；事件载荷不含手机号/金额等敏感明文；nginx 侧关闭代理缓冲。
@@ -189,9 +189,9 @@ v2/
 | 1 | 类型 + Lint | `tsc --noEmit` + eslint（flat config） |
 | 2 | 单测 | Vitest：kernel 状态机、命令处理器、表单 schema、service 关键分支；覆盖率行 ≥70%，核心模块 ≥85% |
 | 3 | 集成测试 | Vitest + 真实 PG（service container）；每模块 CRUD + 权限 + 错误码 + **并发签批/报价（双请求只成功一次）** + 幂等重试 + outbox 投递/重试 |
-| 4 | 迁移演练 | 空库 `up → down → up`；断言每表有 PK、业务关联有 FK、无 `payload` 列、PG 角色超时已生效；审批关系表/outbox/幂等表存在 |
+| 4 | 迁移演练 | **owner 角色跑 `up → down → up`，app 角色连库冒烟 + 越权 DDL 必须被拒（42501）+ 超时参数断言**（`docs/medtech-os-v2-s1-gates.md`）；断言每表有 PK、业务关联有 FK、无 `payload` 列；审批关系表/outbox/幂等表存在 |
 | 5 | 业务规则矩阵 | 每个流程 × 状态 × 动作 × 角色 的允许/拒绝矩阵单测；不可达状态、非法动作、终态只读；OpenAPI 快照 + 每接口权限矩阵 |
-| 6 | 依赖边界 | dependency-cruiser：禁止 server 导入前端、禁止跨模块内部导入、禁止 routes 写 SQL、禁止业务模块直接 import 适配器内部 |
+| 6 | 依赖边界 | dependency-cruiser（细则见 `docs/medtech-os-v2-s1-gates.md`）：禁止 server 导入前端、禁止跨模块内部导入、**routes 禁止 import `pg`/`repository.ts`（只调 service）**、**modules 禁止直接 import `livekit-client`/`livekit-server-sdk`/`minio`（只走 adapters）**；Eta 模板禁用复杂逻辑（lint 扫描） |
 | 7 | 行数门禁 | 单文件 ≤400 行（硬上限 600，迁移/定义文件豁免） |
 | 8 | 兼容门禁 | 见 §3.4：stylelint + doiuse（`chrome >= 109`）、es-check（增强脚本 ES2019/ES2022 目标 `chrome109`）、首屏预算 gzip ≤100KB |
 | 9 | e2e | Playwright（现代 Chromium）：登录 → 设备台账、报修工单、审批（含手机端）、通知、议价（含手机端 SSE/降级）、门户、积分各一条主路径 |
@@ -444,3 +444,4 @@ v2 规范（路径 A）：
 | 14 | §3.5（新增） | 移动端方案：普通手机/平板走响应式 Web（同一套 SSR 模板 + 原生 CSS 媒体查询 + 服务端卡片列表，不用 Tailwind 响应式前缀、不用 MutationObserver 转卡片）；PDA 走原生 Android（`medtech-pda-android`，24 个接口兼容层，不重写 WebView）；实时刷新以 htmx 轮询为主、富交互用 WebSocket/SSE 增强；不承诺 Web Push/离线 PWA；补 v1 移动端实测（13 个文件、16 处媒体查询、289 个 tsx 依赖 Tailwind 响应式前缀、无 Service Worker） |
 | 15 | §3.6（新增）、§3.3、§3.5、§4、§5 | 用户决定：**手机端必须做议价房间和审批**。新增 §3.6 手机端必做规范（议价房间：LiveKit 按需加载、手机默认仅音频、WS 实时 + 轮询兜底、主持控制/报价/会签手机可用；审批：6 类审批、7 状态、服务端状态机 + 行锁 + 同事务审计、`/api/v2/approvals/:id/decisions`、删除伪签名、拍照附件）；修正 §3.3 “不用 WebRTC/LiveKit” 表述；§3.5 实时刷新与范围影响改为议价房间/审批手机端必做；§4 approvals/negotiation 标注手机端必做；§5 S4/S5 补移动端任务；补 v1 实测（ApprovalsView 3,043 行 51 处响应式前缀、governanceRoutes 4 接口整单 PUT 覆盖、伪签名；NegotiationRoom 772 行 LiveKit 647KB/gzip 175KB、wsHub 400 连接、WS 降级 8s 轮询） |
 | 16 | 全文（§0、§2.1–§2.7、§3.2–§3.6、§4、§5、§7、§8） | **用户拍板按路径 A 收敛，蓝图定稿**：业务内核（状态机/命令/事务/行锁/版本/幂等/审计/outbox）+ 声明式业务定义（6 类审批流程 + 表单 schema + 通用 renderer）+ 薄 UI（SSR + htmx + 原生 CSS）+ 适配器（LiveKit/MinIO/通知/PDA）；实时由自建 WebSocket 改为 **SSE（`/api/v2/events`）+ 轮询兜底**；审批数据关系化（公共表 + 分型明细 + 附件 + 审计）与命令型接口；议价录制改 **LiveKit Egress** 适配器、手机不做浏览器录屏；删除“前端路线/后端框架”待确认项，标记蓝图定稿；补 §8 不做清单 |
+| 17 | §2.5、§2.6（细则另见 `docs/medtech-os-v2-s1-gates.md`、`docs/COLLABORATION.md`、`docs/PROGRESS.md`） | 用户确认 S1 开工前钉死 3 个细节风险门禁：① dependency-cruiser 增加 routes 禁 `pg`/`repository.ts`、modules 禁 `livekit-client`/`livekit-server-sdk`/`minio`（只走 adapters）、模板禁复杂逻辑；② CI 用 `medtech_v2_owner` 跑 up→down→up，再用 `medtech_v2_app` 冒烟 + 断言无 DDL 权限（42501）+ 三个超时参数生效；③ htmx 1.9.12 的 `allowEval=false`/`allowScriptTags=false` 写入外链 `htmx-init.js`，CSP 无 `unsafe-inline`/`unsafe-eval`，CI 断言无内联脚本与 `hx-on:*`。同步写入协作约定：main 受保护仅经 PR + CI 全绿；阶段分支；开发/PM 会话分工；共享记忆 `docs/PROGRESS.md`；敏感信息绝不入库（Private 仓库、`.gitignore`、仅 `.env.example`） |
