@@ -1,0 +1,3 @@
+# 浏览器基线：Chrome 109（Win7 上限）；统一驱动 autoprefixer/PostCSS/stylelint/doiuse
+chrome >= 109
+edge >= 109

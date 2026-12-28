@@ -1,0 +1,84 @@
+import { z } from 'zod';
+
+const booleanString = z
+  .enum(['true', 'false', '1', '0'])
+  .transform((v) => v === 'true' || v === '1');
+
+/**
+ * 环境变量 schema：所有变量在此集中声明、带默认值与校验。
+ * 真实密钥只存在于运行环境 / 未入库的 .env，日志与错误信息不输出变量值。
+ */
+export const envSchema = z
+  .object({
+    APP_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    APP_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    APP_HOST: z.string().min(1).default('0.0.0.0'),
+    APP_BASE_URL: z.string().url().default('http://localhost:3000'),
+    APP_SESSION_SECRET: z.string().min(16).default('dev-only-session-secret-change-me'),
+    APP_TRUST_PROXY: booleanString.default(false),
+    APP_LOG_PRETTY: booleanString.default(false),
+    APP_DOCS_ENABLED: booleanString.default(true),
+
+    DATABASE_URL: z.string().min(1),
+    DATABASE_URL_OWNER: z.string().min(1).optional(),
+    PG_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
+    PG_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(100).max(60000).default(5000),
+    PG_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(100).max(60000).default(10000),
+    PG_IDLE_IN_TX_TIMEOUT_MS: z.coerce.number().int().min(100).max(600000).default(30000),
+    PG_LOCK_TIMEOUT_MS: z.coerce.number().int().min(100).max(60000).default(3000),
+
+    REDIS_URL: z.string().optional(),
+    RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(600),
+    RATE_LIMIT_WINDOW: z.string().default('1 minute'),
+
+    SSE_HEARTBEAT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+    SSE_MAX_CONNECTIONS: z.coerce.number().int().min(1).max(10000).default(400),
+    OUTBOX_POLL_MS: z.coerce.number().int().min(100).max(60000).default(2000),
+    OUTBOX_BATCH_SIZE: z.coerce.number().int().min(1).max(500).default(50),
+    OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(100).default(5),
+    OUTBOX_LOCK_KEY: z.coerce.number().int().min(1).default(7421001),
+    OUTBOX_WORKER_ENABLED: booleanString.default(true),
+
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+    SHUTDOWN_GRACE_MS: z.coerce.number().int().min(100).max(60000).default(10000),
+  })
+  .passthrough();
+
+export type AppEnv = z.infer<typeof envSchema>;
+export type AppEnvInput = Record<string, string | undefined>;
+
+export class ConfigError extends Error {
+  readonly issues: Array<{ path: string; message: string }>;
+  constructor(issues: Array<{ path: string; message: string }>) {
+    super(`环境变量校验失败：${issues.map((i) => `${i.path} (${i.message})`).join('; ')}`);
+    this.name = 'ConfigError';
+    this.issues = issues;
+  }
+}
+
+/**
+ * 解析环境变量。未知变量允许存在（passthrough，例如 PATH），但业务读取只经 AppEnv。
+ * 错误信息只包含变量名与规则，不包含变量值，避免密钥进日志。
+ */
+export function loadEnv(source: AppEnvInput = process.env): AppEnv {
+  const result = envSchema.safeParse(source);
+  if (!result.success) {
+    const issues = result.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
+    throw new ConfigError(issues);
+  }
+  return result.data;
+}
+
+/** 从 URL 中解析出角色名（仅用于启动日志诊断，不含密码）。 */
+export function dbRoleOf(url: string): string {
+  try {
+    return decodeURIComponent(new URL(url).username) || '(none)';
+  } catch {
+    return '(unparseable)';
+  }
+}
+
+/** 将 PG 超时毫秒转为 ALTER ROLE / SET 使用的字符串（如 10000 -> '10s'）。 */
+export function msToPgDuration(ms: number): string {
+  return `${Math.round(ms / 1000)}s`;
+}

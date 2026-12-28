@@ -1,0 +1,236 @@
+/* MEDTECH OS v2 设计令牌与最小布局（原生 CSS，Chrome 109 基线；禁 color-mix/oklch/CSS 嵌套/动态视口单位） */
+:root {
+  --color-bg: #f4f6f9;
+  --color-surface: #fff;
+  --color-text: #1b2430;
+  --color-muted: #5b6b7f;
+  --color-border: #d7dee8;
+  --color-primary: #14508c;
+  --color-primary-soft: #e6eef7;
+  --color-ok: #1c7a4a;
+  --color-ok-soft: #e3f4ea;
+  --color-warn: #a35a00;
+  --color-warn-soft: #fdf0dd;
+  --color-danger: #a4262c;
+  --color-danger-soft: #fbe7e8;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --font-sans: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  --font-mono: consolas, "courier new", monospace;
+  --shadow-sm: 0 1px 2px rgb(27 36 48 / 0.08);
+  --content-max: 1080px;
+  --touch-min: 44px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.brand {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  background: rgb(255 255 255 / 0.16);
+}
+
+.page {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+
+.hero {
+  margin-bottom: var(--space-5);
+}
+
+.hero h1 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.5rem;
+}
+
+.lead {
+  margin: 0 0 var(--space-1);
+  font-size: 1.0625rem;
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.state-ok {
+  color: var(--color-ok);
+}
+
+.state-warn {
+  color: var(--color-warn);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.card,
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-4);
+}
+
+.panel {
+  margin-bottom: var(--space-4);
+}
+
+.card h2,
+.panel h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.0625rem;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.kv dt {
+  color: var(--color-muted);
+}
+
+.kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.check {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.check-ok {
+  background: var(--color-ok-soft);
+}
+
+.check-warn {
+  background: var(--color-warn-soft);
+}
+
+.check-label {
+  font-weight: 600;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .page {
+    padding: var(--space-3);
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .check {
+    flex-direction: column;
+  }
+}

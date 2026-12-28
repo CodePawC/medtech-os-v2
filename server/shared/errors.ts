@@ -1,0 +1,74 @@
+import { HTTP_STATUS } from '../config/constants.js';
+
+/** 全局错误码登记（每个模块的 schema.ts 需在此风格下集中声明；全局唯一）。 */
+export const ERROR_CODES = {
+  VALIDATION_ERROR: 'VALIDATION_ERROR',
+  NOT_FOUND: 'NOT_FOUND',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  FORBIDDEN: 'FORBIDDEN',
+  CONFLICT: 'CONFLICT',
+  VERSION_CONFLICT: 'VERSION_CONFLICT',
+  IDEMPOTENCY_MISMATCH: 'IDEMPOTENCY_MISMATCH',
+  RATE_LIMITED: 'RATE_LIMITED',
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
+  SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
+  DB_UNAVAILABLE: 'DB_UNAVAILABLE',
+  STATE_INVALID_TRANSITION: 'STATE_INVALID_TRANSITION',
+  STATE_FORBIDDEN_ROLE: 'STATE_FORBIDDEN_ROLE',
+  STATE_GUARD_FAILED: 'STATE_GUARD_FAILED',
+} as const;
+export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
+
+export interface ErrorBody {
+  code: string;
+  message: string;
+  details?: unknown;
+}
+
+/** 统一业务错误：携带 HTTP 状态与稳定错误码；不泄露堆栈。 */
+export class AppError extends Error {
+  readonly code: string;
+  readonly status: number;
+  readonly details?: unknown;
+  readonly expose = true;
+
+  constructor(code: string, status: number, message: string, details?: unknown) {
+    super(message);
+    this.name = 'AppError';
+    this.code = code;
+    this.status = status;
+    if (details !== undefined) this.details = details;
+  }
+
+  toBody(): ErrorBody {
+    return this.details === undefined
+      ? { code: this.code, message: this.message }
+      : { code: this.code, message: this.message, details: this.details };
+  }
+}
+
+export const badRequest = (code: string, message: string, details?: unknown): AppError =>
+  new AppError(code, HTTP_STATUS.badRequest, message, details);
+export const unauthorized = (message = '未登录或会话已失效'): AppError =>
+  new AppError(ERROR_CODES.UNAUTHORIZED, HTTP_STATUS.unauthorized, message);
+export const forbidden = (message = '无权限执行此操作', details?: unknown): AppError =>
+  new AppError(ERROR_CODES.FORBIDDEN, HTTP_STATUS.forbidden, message, details);
+export const notFound = (message = '资源不存在'): AppError =>
+  new AppError(ERROR_CODES.NOT_FOUND, HTTP_STATUS.notFound, message);
+export const conflict = (code: string, message: string, details?: unknown): AppError =>
+  new AppError(code, HTTP_STATUS.conflict, message, details);
+export const unprocessable = (code: string, message: string, details?: unknown): AppError =>
+  new AppError(code, HTTP_STATUS.unprocessable, message, details);
+export const internal = (message = '服务器内部错误'): AppError =>
+  new AppError(ERROR_CODES.INTERNAL_ERROR, HTTP_STATUS.internal, message);
+
+/** 判断是否为 pg 的唯一约束冲突（SQLSTATE 23505）。 */
+export function isUniqueViolation(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && (err as { code?: string }).code === '23505';
+}
+
+/** 判断是否为 pg 的序列化/死锁冲突（可重试）。 */
+export function isRetryablePgError(err: unknown): boolean {
+  const code = (err as { code?: string } | null)?.code;
+  return code === '40001' || code === '40P01';
+}

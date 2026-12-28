@@ -1,0 +1,15 @@
+# 忽略构建与本地文件，减小镜像构建上下文
+node_modules
+dist
+coverage
+playwright-report
+test-results
+.git
+.githooks
+.env
+.env.*
+!.env.example
+*.log
+docs
+tests
+deploy

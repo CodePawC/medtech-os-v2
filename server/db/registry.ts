@@ -1,0 +1,75 @@
+/**
+ * 数据登记表（蓝图 §2.3 第 8 条）：单一 registry.ts 登记表 / 迁移 / 备份策略与 JSONB 白名单例外。
+ * 新增表、JSONB 列或备份策略只改这里；集成测试断言 public schema 的表与 JSONB 列均已登记（不再维护双白名单）。
+ */
+export type BackupStrategy = 'daily_pg_dump_plus_minio_30d';
+
+export interface JsonbColumnRegistration {
+  readonly table: string;
+  readonly column: string;
+  /** 用途说明 */
+  readonly purpose: string;
+  /** 白名单例外只整取整存，永不作为查询/过滤/排序/索引条件（蓝图 §2.3 第 3 条） */
+  readonly queryPolicy: 'never_queried_as_predicate';
+  /** 例外审批记录 */
+  readonly approved: string;
+}
+
+export interface TableRegistration {
+  readonly name: string;
+  /** 创建该表的迁移（或工具账本） */
+  readonly migration: string;
+  readonly backup: BackupStrategy;
+  readonly description: string;
+}
+
+/** 备份策略（蓝图 §2.3 第 12 条 / §2.7）：每日 pg_dump + MinIO 归档，保留 30 天。 */
+export const BACKUP_STRATEGY: BackupStrategy = 'daily_pg_dump_plus_minio_30d';
+
+export const TABLES: readonly TableRegistration[] = [
+  { name: 'schema_versions', migration: '0001_init_core', backup: BACKUP_STRATEGY, description: '模式版本登记' },
+  { name: 'idempotency_keys', migration: '0001_init_core', backup: BACKUP_STRATEGY, description: '命令幂等键与首次结果' },
+  { name: 'outbox_events', migration: '0001_init_core', backup: BACKUP_STRATEGY, description: 'outbox 投递（与业务写入同事务）' },
+  { name: 'audit_logs', migration: '0001_init_core', backup: BACKUP_STRATEGY, description: '审计日志（只追加）' },
+  { name: 'pgmigrations', migration: 'node-pg-migrate ledger', backup: BACKUP_STRATEGY, description: '迁移账本（工具维护）' },
+];
+
+export const MIGRATIONS: readonly { readonly version: string; readonly file: string; readonly tables: readonly string[] }[] = [
+  { version: '0001', file: '0001_init_core.ts', tables: ['schema_versions', 'idempotency_keys', 'outbox_events', 'audit_logs'] },
+];
+
+/**
+ * JSONB 白名单例外（蓝图 §2.3 第 3 条）：只整取整存、永不查询；新增需评审。
+ * - outbox_events.event_data：投递信封（OutboxWorker 原样读取后投递；不参与 WHERE/ORDER BY/JOIN/索引）。
+ */
+export const JSONB_WHITELIST: readonly JsonbColumnRegistration[] = [
+  {
+    table: 'outbox_events',
+    column: 'event_data',
+    purpose: 'outbox 投递信封（投递载荷，整取整存；仅作投递信封、永不查询）',
+    queryPolicy: 'never_queried_as_predicate',
+    approved: 'S1 评审（PM 验收 2026-12-28：登记为白名单例外）',
+  },
+  {
+    table: 'idempotency_keys',
+    column: 'result_body',
+    purpose: '幂等键首次成功响应体（整取整存回放）',
+    queryPolicy: 'never_queried_as_predicate',
+    approved: 'S1 核心表设计（幂等回放需要；登记为白名单例外）',
+  },
+  {
+    table: 'audit_logs',
+    column: 'detail',
+    purpose: '审计明细（只追加、整存整取）',
+    queryPolicy: 'never_queried_as_predicate',
+    approved: 'S1 核心表设计（审计明细；登记为白名单例外）',
+  },
+];
+
+export function registeredTableNames(): readonly string[] {
+  return TABLES.map((t) => t.name);
+}
+
+export function isJsonbColumnRegistered(table: string, column: string): boolean {
+  return JSONB_WHITELIST.some((c) => c.table === table && c.column === column);
+}

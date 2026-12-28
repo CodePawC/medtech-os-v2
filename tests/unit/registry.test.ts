@@ -1,0 +1,22 @@
+import { describe, it, expect } from 'vitest';
+import { BACKUP_STRATEGY, JSONB_WHITELIST, MIGRATIONS, TABLES, isJsonbColumnRegistered, registeredTableNames } from '../../server/db/registry.js';
+
+describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表/迁移/备份策略）', () => {
+  it('S1 核心表 + 迁移账本全部登记，备份策略统一', () => {
+    expect(registeredTableNames()).toEqual(expect.arrayContaining(['schema_versions', 'idempotency_keys', 'outbox_events', 'audit_logs', 'pgmigrations']));
+    for (const t of TABLES) expect(t.backup).toBe(BACKUP_STRATEGY);
+    expect(MIGRATIONS.map((m) => m.version)).toContain('0001');
+  });
+
+  it('outbox_events.event_data 登记为 JSONB 白名单例外（仅投递信封、永不查询）', () => {
+    expect(isJsonbColumnRegistered('outbox_events', 'event_data')).toBe(true);
+    const col = JSONB_WHITELIST.find((c) => c.table === 'outbox_events' && c.column === 'event_data');
+    expect(col?.queryPolicy).toBe('never_queried_as_predicate');
+    expect(col?.purpose).toContain('永不查询');
+  });
+
+  it('未登记列返回 false', () => {
+    expect(isJsonbColumnRegistered('outbox_events', 'payload')).toBe(false);
+    expect(isJsonbColumnRegistered('audit_logs', 'extra')).toBe(false);
+  });
+});
