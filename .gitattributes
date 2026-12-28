@@ -1,0 +1,2 @@
+# Keep hook scripts LF so Git for Windows (sh.exe) can execute them reliably.
+.githooks/* text eol=lf
