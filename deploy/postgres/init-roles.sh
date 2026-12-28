@@ -1,5 +1,6 @@
-#!/bin/sh
+#!/bin/ash
 # MEDTECH OS v2 本地/开发 PG 角色初始化占位（docker-entrypoint-initdb.d，仅首次建库执行）。
+# 镜像为 alpine（BusyBox ash），#!/bin/ash 支持 set -o pipefail。
 # 生产环境由用户本人执行 deploy/postgres/init-roles.sql（或等价脚本）；本脚本不包含真实密钥。
 # 说明：占位口令仅用于本地开发，部署时务必替换为部署机 .env 中的强口令。
 set -euo pipefail

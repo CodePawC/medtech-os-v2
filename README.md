@@ -14,7 +14,7 @@
   - `command.ts`：命令处理器（PG 事务、`SELECT … FOR UPDATE`、`version` 乐观锁、`idempotency_keys` 幂等、`audit_logs` / `outbox_events` 同事务写入）
   - `event-bus.ts`：SSE 事件总线（事件仅 `{entity,id,version,type}`，连接上限，`Last-Event-ID` 补发，PG LISTEN/NOTIFY 接口预留）
   - `outbox-worker.ts`：outbox 投递（PG advisory lock 选主、`FOR UPDATE SKIP LOCKED` 领取、指数退避重试、死信、`stop()` drain）
-- 数据库：`server/db/pool.ts`（仅 app 角色，会话级三个超时：`statement_timeout=10s` / `idle_in_transaction_session_timeout=30s` / `lock_timeout=3s`）；迁移 `server/db/migrations/0001_init_core.ts`（`schema_versions`、`idempotency_keys`、`outbox_events`、`audit_logs`）
+- 数据库：`server/db/pool.ts`（仅 app 角色，会话级三个超时：`statement_timeout=10s` / `idle_in_transaction_session_timeout=30s` / `lock_timeout=3s`）；单一登记表 `server/db/registry.ts`（蓝图 §2.3 第 8 条：登记表/迁移/备份策略 + JSONB 白名单例外，`outbox_events.event_data` 登记为投递信封、永不查询）；迁移 `server/db/migrations/0001_init_core.ts`（`schema_versions`、`idempotency_keys`、`outbox_events`、`audit_logs`）；SQL 只出现在 `repository.ts`（`server/modules/health/repository.ts` 为 `SELECT 1` 的唯一位置）
 - 路由（S1 仅 3 条）：`GET /`（SSR 首页）、`GET /api/health`（含 DB `SELECT 1`）、`GET /api/v2/events`（SSE，Cookie 占位鉴权 + 心跳 + `Last-Event-ID`）；OpenAPI 3.1 文档 `/api/v2/docs`、`/api/v2/docs/json`
 - 前端：Eta 模板（`server/views/layouts/base.eta`、`pages/home.eta`）、原生 CSS 令牌 `public/css/tokens.css`、htmx 1.9.12 原版 `public/htmx/htmx.min.js`、外链初始化 `public/js/htmx-init.js`（`allowEval=false` / `allowScriptTags=false` / `selfRequestsOnly=true` / `historyCacheSize=0`）、极简增强脚本 `public/js/app.js`（esbuild target chrome109）
 - 适配器占位 `server/adapters/`（livekit / minio / notification / pda-api）：仅公开入口，S1 不安装 SDK
@@ -86,7 +86,7 @@ npm run db:drill
 | 4 | 迁移/角色演练 | `npm run db:drill`（CI 同时跑 `tests/integration/migration-drill.test.ts`） | `integration` |
 | 5 | 业务规则矩阵 + OpenAPI 快照 | `npm test`（`tests/unit/state-machine.test.ts`、`openapi-contract.test.ts`、`tests/fixtures/openapi-s1.snapshot.json`） | `unit` |
 | 6 | 依赖边界 | `npm run depcruise`、`node scripts/check-depcruise-negative.mjs` | `depcruise` |
-| 7 | 行数门禁（≤400，硬上限 600；迁移/定义豁免） | `npm run check:lines` | `line-count` |
+| 7 | 行数门禁（≤400，硬上限 600；专属上限 `server/app.ts` ≤150、`server/server.ts` ≤80；迁移/定义豁免） | `npm run check:lines` | `line-count` |
 | 8 | 兼容门禁 + 首屏预算 | `npm run check:compat`、`npm run check:budget`（需 `HOME_URL` 或 `DATABASE_URL` 自动起服务） | `compat` |
 | 9 | e2e（Playwright Chromium） | `npm run test:e2e`（先 `npx playwright install chromium`） | `e2e` |
 | 10 | 依赖安全 | `npm audit --omit=dev` | `audit` |

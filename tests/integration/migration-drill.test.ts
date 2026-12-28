@@ -64,6 +64,32 @@ describe('migration drill (owner up→down→up + app smoke + DDL denied 42501 +
     }
   });
 
+  it('registry.ts 单一登记表：public schema 的表与 JSONB 列全部已登记（蓝图 §2.3 第 8 条，无双白名单）', async () => {
+    const { TABLES, JSONB_WHITELIST } = await import('../../server/db/registry.js');
+    const { Client } = await import('pg');
+    const c = new Client({ connectionString: appUrl });
+    await c.connect();
+    try {
+      const tables = await c.query<{ table_name: string }>(
+        `SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name`,
+      );
+      const registered = new Set(TABLES.map((t) => t.name));
+      for (const t of tables.rows) {
+        expect(registered.has(t.table_name), `表 ${t.table_name} 未在 server/db/registry.ts 登记`).toBe(true);
+      }
+      const jsonb = await c.query<{ table_name: string; column_name: string }>(
+        `SELECT table_name, column_name FROM information_schema.columns WHERE table_schema='public' AND data_type='jsonb' ORDER BY table_name, column_name`,
+      );
+      const whitelist = new Set(JSONB_WHITELIST.map((j) => `${j.table}.${j.column}`));
+      for (const j of jsonb.rows) {
+        expect(whitelist.has(`${j.table_name}.${j.column_name}`), `JSONB 列 ${j.table_name}.${j.column_name} 未在 registry.ts 白名单登记`).toBe(true);
+      }
+      expect(whitelist.has('outbox_events.event_data')).toBe(true);
+    } finally {
+      await c.end();
+    }
+  });
+
   it('迁移与运行分离：app.ts / server.ts / main.ts 不 import 迁移模块或 node-pg-migrate', () => {
     for (const f of ['server/app.ts', 'server/server.ts', 'server/main.ts']) {
       const src = readFileSync(f, 'utf8');

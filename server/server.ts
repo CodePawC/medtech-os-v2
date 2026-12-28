@@ -4,6 +4,7 @@ import { createAppPool, describeSession } from './db/pool.js';
 import { loggerFromEnv } from './shared/logger.js';
 import { EventBus } from './kernel/event-bus.js';
 import { OutboxWorker } from './kernel/outbox-worker.js';
+import { installShutdownHandlers } from './lifecycle.js';
 
 export interface RunningServer {
   readonly app: AppInstance;
@@ -11,7 +12,7 @@ export interface RunningServer {
 }
 
 /**
- * 启动入口（≤80 行）：加载配置 → 建连接池（仅 app 角色）→ 建 app → 启动 outbox worker → listen。
+ * 启动入口（≤80 行，蓝图 §2.2）：加载配置 → 建连接池（仅 app 角色）→ 建 app → 启动 outbox worker → listen。
  * 不 import 迁移模块；优雅停机：停止接新连接 → drain → 停 worker → 关连接池。
  */
 export async function start(): Promise<RunningServer> {
@@ -60,23 +61,6 @@ export async function start(): Promise<RunningServer> {
     if (app) await app.close();
     await pool.end();
   };
-
-  const shutdown = (signal: string): void => {
-    logger.info({ signal }, 'shutdown signal received');
-    const timer = setTimeout(() => {
-      logger.error('graceful shutdown timed out, forcing exit');
-      process.exit(1);
-    }, env.SHUTDOWN_GRACE_MS);
-    timer.unref?.();
-    void close().then(
-      () => process.exit(0),
-      (err: unknown) => {
-        logger.error({ err: (err as Error).message }, 'shutdown failed');
-        process.exit(1);
-      },
-    );
-  };
-  process.once('SIGTERM', () => shutdown('SIGTERM'));
-  process.once('SIGINT', () => shutdown('SIGINT'));
+  installShutdownHandlers({ logger, graceMs: env.SHUTDOWN_GRACE_MS, close });
   return { app, close };
 }

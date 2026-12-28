@@ -10,7 +10,7 @@
 
 ## 已完成
 
-- 2026-12-28 **S0 蓝图定稿（路径 A）**：`docs/medtech-os-v2-spec-blueprint.md`（446 行 / 63,484 B）
+- 2026-12-28 **S0 蓝图定稿（路径 A）**：`docs/medtech-os-v2-spec-blueprint.md`（447 行 / 64,799 B）
 - 2026-12-28 GitHub 私有仓库 `CodePawC/medtech-os-v2` 创建；`main` 初始 commit `d5efa25`（蓝图）
 - 2026-12-28 S1 前 3 个风险门禁：`docs/medtech-os-v2-s1-gates.md`（dependency-cruiser 边界、owner/app 角色 CI 演练、htmx 1.9.12 + CSP）
 - 2026-12-28 协作约定与共享记忆：`docs/COLLABORATION.md`、`docs/PROGRESS.md`、`.gitignore`、`.env.example`
@@ -25,8 +25,9 @@
   - 适配器占位 `server/adapters/`（livekit / minio / notification / pda-api 公开入口，不装 SDK）
   - 部署资产（仅生成，不触碰生产）：`Dockerfile`、`docker-compose.yml`、`deploy/nginx/medtech-os-v2.conf`、`deploy/postgres/init-roles.{sh,sql}`、`deploy/backup/backup.sh`
   - CI 十项门禁 `.github/workflows/ci.yml`：typecheck-lint、unit(coverage)、integration（含迁移演练）、depcruise（含 6 条规则负向验证）、line-count、compat（stylelint + doiuse chrome>=109 + es-check + 首屏预算）、e2e（Playwright Chromium）、audit
-  - 测试：unit 56 条（覆盖率行 95.6%）、integration 22 条（command / outbox / app / migration-drill）、e2e 1 条（现代 Chromium）
+  - 测试：unit 59 条（覆盖率行 95.6%）、integration 23 条（command / outbox / app / migration-drill）、e2e 1 条（现代 Chromium）
   - 本地实测：`npm run check:all`、`npm test`、`npm run test:coverage`、`npm run test:integration`、`npm run test:e2e`、`npm run db:drill`、`npm run build`、`npm audit --omit=dev`（0 vulnerabilities）全部通过
+  - PM 验收修正（同一 PR 追加 commit）：`server/app.ts` 拆分至 108 行（≤150）、`server/server.ts` 拆分至 66 行（≤80）；`scripts/check-lines.mjs` 增加蓝图 §2.2 专属上限检查（`server/app.ts ≤150`、`server/server.ts ≤80`，违反 exit 1）；新增 `server/db/registry.ts`（表/迁移/备份策略 + JSONB 白名单例外，`outbox_events.event_data` 登记）；`server/modules/health/repository.ts` 承载 `SELECT 1`（service 不写 SQL）；`deploy/postgres/init-roles.sh` shebang 改 `#!/bin/ash`（支持 `set -euo pipefail`）
 
 ## 进行中
 
