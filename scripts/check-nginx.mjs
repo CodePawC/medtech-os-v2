@@ -1,0 +1,112 @@
+// nginx 部署配置防回归检查（PM 验收阻塞项 1 + 建议项 3）：
+// 1) 所有反代 location 必须 `proxy_set_header Host $http_host;`（保留浏览器请求端口）：
+//    CSRF 校验（server/shared/csrf.ts）要求 Origin 与 Host 含端口严格一致；`$host` 会丢端口 → 403 AUTH_CSRF_FAILED。
+// 2) nginx 的 add_header 在 location 内会覆盖 server 级继承：每个 location（以及含 location 的 server）必须重复声明
+//    5 项安全头，且 Referrer-Policy 必须为 same-origin（与 server/security.ts 对齐，保证同源写请求携带真实 Origin）。
+// 仅静态检查 deploy/nginx/medtech-os-v2.conf，不连接任何服务器（AI 会话不操作生产）。
+import { readFileSync } from 'node:fs';
+
+const CONF = 'deploy/nginx/medtech-os-v2.conf';
+
+/** 去掉整行/行尾注释（配置值中不含 #）。 */
+function stripComments(src) {
+  return src
+    .split(/\r?\n/)
+    .map((line) => {
+      const i = line.indexOf('#');
+      return i >= 0 ? line.slice(0, i) : line;
+    })
+    .join('\n');
+}
+
+const REQUIRED_HEADERS = [
+  ['Strict-Transport-Security', '"max-age=31536000"'],
+  ['X-Content-Type-Options', '"nosniff"'],
+  ['X-Frame-Options', '"DENY"'],
+  ['Referrer-Policy', '"same-origin"'],
+  ['Permissions-Policy', '"camera=(), microphone=(), geolocation=(), payment=()"'],
+];
+
+const raw = readFileSync(CONF, 'utf8');
+const lines = stripComments(raw).split(/\r?\n/);
+
+/** 解析 server/location/upstream 块（本配置为两层结构，无嵌套 location）。 */
+const blocks = [];
+const stack = [];
+for (let i = 0; i < lines.length; i += 1) {
+  const line = lines[i];
+  const open = /^\s*(server|location|upstream)\b([^{]*)\{\s*$/.exec(line);
+  if (open) {
+    const parent = stack.length > 0 ? stack[stack.length - 1] : null;
+    const block = {
+      kind: open[1],
+      name: open[2].trim(),
+      line: i + 1,
+      parent,
+      headers: [],
+      hostHeaders: [],
+      proxyPass: false,
+    };
+    blocks.push(block);
+    stack.push(block);
+    continue;
+  }
+  if (/^\s*\}\s*$/.test(line)) {
+    stack.pop();
+    continue;
+  }
+  const current = stack[stack.length - 1];
+  if (!current) continue;
+  const h = /^\s*add_header\s+([A-Za-z0-9-]+)\s+("[^"]*"|\S+)(?:\s+always)?\s*;/.exec(line);
+  if (h) current.headers.push({ name: h[1], value: h[2] });
+  const p = /^\s*proxy_set_header\s+Host\s+(\S+)\s*;/.exec(line);
+  if (p) current.hostHeaders.push({ value: p[1], line: i + 1 });
+  if (/^\s*proxy_pass\s+/.test(line)) current.proxyPass = true;
+}
+
+const failures = [];
+const locationBlocks = blocks.filter((b) => b.kind === 'location');
+const proxyBlocks = blocks.filter((b) => b.proxyPass);
+const serverBlocks = blocks.filter((b) => b.kind === 'server' && blocks.some((c) => c.parent === b));
+
+function checkHeaders(block, label) {
+  for (const [name, value] of REQUIRED_HEADERS) {
+    const got = block.headers.filter((h) => h.name.toLowerCase() === name.toLowerCase()).map((h) => h.value);
+    if (!got.includes(value)) {
+      failures.push(`${label} 缺少或错误的安全头 ${name} ${value}（实际：${got.join(', ') || '无'}）`);
+    }
+  }
+}
+
+for (const block of [...serverBlocks, ...locationBlocks]) {
+  const label = block.kind === 'server' ? `server（第 ${block.line} 行）` : `location ${block.name}（第 ${block.line} 行）`;
+  checkHeaders(block, label);
+}
+
+for (const block of proxyBlocks) {
+  const label = `反代 location ${block.name || '/'}（第 ${block.line} 行）`;
+  if (block.hostHeaders.length === 0) {
+    failures.push(`${label} 缺少 proxy_set_header Host（必须为 $http_host）`);
+    continue;
+  }
+  for (const h of block.hostHeaders) {
+    if (h.value !== '$http_host') {
+      failures.push(`${label} 第 ${h.line} 行 proxy_set_header Host 必须为 $http_host，实际：${h.value}（$host 会丢端口导致 403 AUTH_CSRF_FAILED）`);
+    }
+  }
+}
+
+if (proxyBlocks.length === 0) failures.push('未扫描到任何反代 location（proxy_pass），配置解析异常');
+if (locationBlocks.length === 0) failures.push('未扫描到任何 location 块，配置解析异常');
+if (/Referrer-Policy\s+"no-referrer"/i.test(lines.join('\n'))) {
+  failures.push('配置仍包含 Referrer-Policy "no-referrer"（必须为 same-origin，否则同源表单 Origin: null 被 CSRF 拒绝）');
+}
+
+if (failures.length > 0) {
+  console.error(`nginx 配置检查失败：${failures.length} 项`);
+  for (const f of failures) console.error(`  - ${f}`);
+  process.exit(1);
+}
+console.log(
+  `nginx 配置检查通过：${proxyBlocks.length} 个反代 location 均使用 Host $http_host；${serverBlocks.length} 个 server + ${locationBlocks.length} 个 location 均声明 5 项安全头（Referrer-Policy same-origin）`,
+);

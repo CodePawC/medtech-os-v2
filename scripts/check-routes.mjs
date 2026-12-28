@@ -189,7 +189,7 @@ for (const r of ROOTS) walk(r, files);
 
 const violations = [];
 let routeCount = 0;
-const re = /\b(?:app|typed|instance|server|fastify)\.(get|post|put|patch|delete|head|options)\s*\(/g;
+const re = /\b(?:app|typed|instance|server|fastify)(?:\s*\.\s*withTypeProvider\s*<[^>()]*>\s*\(\s*\))?\s*\.\s*(get|post|put|patch|delete|head|options)\s*\(/g;
 
 for (const file of files.sort()) {
   const raw = readFileSync(file, 'utf8');
@@ -197,7 +197,7 @@ for (const file of files.sort()) {
   re.lastIndex = 0;
   let m;
   while ((m = re.exec(masked)) !== null) {
-    const openParen = masked.indexOf('(', m.index);
+    const openParen = re.lastIndex - 1;
     const closeParen = matchParen(masked, openParen);
     if (closeParen < 0) continue;
     const callArgs = splitArgs(masked.slice(openParen + 1, closeParen));

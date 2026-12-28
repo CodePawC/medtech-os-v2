@@ -2,8 +2,8 @@
  * 认证模块共享类型（无运行时依赖，避免 service ↔ rbac.service / guard 循环依赖）。
  */
 import type { Principal } from '../../shared/rbac.js';
-import type { UserView } from './schema.js';
-import type { UserRow } from './repository.js';
+import type { SessionView, UserView } from './schema.js';
+import type { SessionRow, UserRow } from './repository.js';
 
 export interface AuthContext {
   readonly ip?: string;
@@ -65,4 +65,18 @@ export function truncateUa(ua: string | undefined): string | null {
   const trimmed = ua.trim();
   if (!trimmed) return null;
   return trimmed.length > 512 ? trimmed.slice(0, 512) : trimmed;
+}
+
+/** 会话视图映射（不包含 token_hash / 明文 token）。 */
+export function toSessionView(r: SessionRow, current: boolean): SessionView {
+  return {
+    id: r.id,
+    current,
+    ipAddress: r.ip_address,
+    userAgent: r.user_agent,
+    createdAt: toIso(r.created_at) ?? '',
+    lastSeenAt: toIso(r.last_seen_at),
+    expiresAt: toIso(r.expires_at) ?? '',
+    rotatedFrom: r.rotated_from,
+  };
 }

@@ -173,6 +173,22 @@ describe('auth 集成：登录 / Cookie / 会话 / 锁定 / CSRF / 登出 / 轮�
     expect(after.json()).toMatchObject({ success: false, error: { code: 'AUTH_SESSION_INVALID' } });
   });
 
+  it('会话过期（expires_at 已过）：authenticateToken 返回 null；受保护路由 401 AUTH_SESSION_INVALID；轮换 401 且不新建会话', async () => {
+    const token = await login(h.app, 'it_viewer');
+    const sessionId = (await h.pool.query('SELECT id FROM auth_sessions WHERE token_hash = $1', [sha256Hex(token)])).rows[0].id as string;
+    // 把 created_at / expires_at 同时拨到过去（满足 CHECK expires_at > created_at，模拟会话 TTL 到期；不依赖真实等待）
+    await h.pool.query(
+      `UPDATE auth_sessions SET created_at = now() - interval '2 hours', updated_at = now() - interval '2 hours', expires_at = now() - interval '1 hour' WHERE id = $1`,
+      [sessionId],
+    );
+    const expiredMe = await h.app.inject({ method: 'GET', url: '/api/v2/auth/me', headers: sessionCookie(token) });
+    expect(expiredMe.statusCode).toBe(401);
+    expect(expiredMe.json()).toMatchObject({ success: false, error: { code: 'AUTH_SESSION_INVALID' } });
+    const rot = await h.app.inject({ method: 'POST', url: '/api/v2/auth/rotate', headers: authHeaders(token) });
+    expect(rot.statusCode).toBe(401);
+    expect(rot.json()).toMatchObject({ success: false, error: { code: 'AUTH_SESSION_INVALID' } });
+  });
+
   it('会话列表/撤销/轮换：current 标注；DELETE 撤销本人会话；轮换后旧 token 失效、新 token 有效且 rotated_from 链正确', async () => {
     const t1 = await login(h.app, 'it_engineer');
     const t2 = await login(h.app, 'it_engineer');

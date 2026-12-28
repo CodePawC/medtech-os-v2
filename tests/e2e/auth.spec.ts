@@ -66,6 +66,14 @@ test.describe('S2 认证主路径（SSR 登录 → 强制改密 → 首页已登
     await expect(page.locator('h1')).toHaveText('修改密码');
     await expect(page.locator('main')).toContainText('系统管理员（admin）');
 
+    // 首次登录强制改密状态下的首页：除“去修改密码”外也必须提供退出登录表单（/logout 对该状态放行）
+    await page.goto('/');
+    await expect(page.locator('main')).toContainText('首次登录需修改密码');
+    await expect(page.locator('a.button[href="/change-password"]')).toBeVisible();
+    await expect(page.locator('form[action="/logout"] button[type="submit"]')).toBeVisible();
+    await page.goto('/change-password');
+    await expect(page.locator('h1')).toHaveText('修改密码');
+
     // 会话 Cookie 属性：HttpOnly + Secure + SameSite=Lax（脚本不可读）
     const loginCookies = await context.cookies();
     const loginSession = loginCookies.find((c) => c.name === 'session');

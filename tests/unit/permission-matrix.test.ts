@@ -10,10 +10,15 @@ import {
 } from '../helpers/permission-matrix.js';
 
 describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
-  it('矩阵覆盖所有路由声明（方法 + 路径一一对应，无遗漏、无多余）', () => {
+  it('矩阵覆盖所有路由声明（方法 + 路径一一对应，无遗漏、无多余；含 withTypeProvider 路由）', () => {
     const declared = scanRouteDeclarations().map((d) => `${d.method} ${d.path}`).sort();
     const matrix = PERMISSION_MATRIX.map((e) => `${e.method} ${e.path}`).sort();
     expect(declared).toEqual(matrix);
+    // 防回归：health/home/events 使用 app.withTypeProvider<ZodTypeProvider>().get(...)，扫描正则必须覆盖
+    expect(declared).toContain('GET /api/health');
+    expect(declared).toContain('GET /');
+    expect(declared).toContain('GET /api/v2/events');
+    expect(declared).toHaveLength(22);
   });
 
   it('每个路由源码声明的 permission 与矩阵一致', () => {

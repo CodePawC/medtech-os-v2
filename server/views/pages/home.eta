@@ -11,6 +11,9 @@
 <% if (it.user.mustChangePassword) { %>
   <p class="muted">首次登录需修改密码后才能继续使用系统。</p>
   <p><a class="button" href="/change-password">去修改密码</a></p>
+  <form method="post" action="/logout" class="inline-form">
+    <button type="submit" class="button">退出登录</button>
+  </form>
 <% } else { %>
   <form method="post" action="/logout" class="inline-form">
     <button type="submit" class="button">退出登录</button>

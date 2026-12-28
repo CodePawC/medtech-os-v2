@@ -17,9 +17,9 @@ import { SESSION_COOKIE, AUTH_ERROR_CODES } from './constants.js';
 import { validatePasswordStrength } from './password-policy.js';
 import type { UserView, SessionView, LoginBody, ChangePasswordBody } from './schema.js';
 import type { AuthContext, AuthenticatedPrincipal, LoginResult } from './auth.types.js';
-import { toIso, truncateUa, toUserView } from './auth.types.js';
+import { truncateUa, toUserView, toSessionView } from './auth.types.js';
 import * as repo from './repository.js';
-import type { SessionRow, UserRow } from './repository.js';
+import type { UserRow } from './repository.js';
 
 export { SESSION_COOKIE, AUTH_ERROR_CODES };
 export type { AuthContext, AuthenticatedPrincipal, LoginResult } from './auth.types.js';
@@ -300,7 +300,7 @@ export class AuthService {
       throw new AppError(ERROR_CODES.FORBIDDEN, HTTP_STATUS.forbidden, '无权限查看其他用户会话');
     }
     const rows = await repo.listSessionsByUser(this.pool, userId);
-    return rows.map((r) => this.toSessionView(r, r.id === principal.sessionId));
+    return rows.map((r) => toSessionView(r, r.id === principal.sessionId));
   }
 
   async revokeSession(principal: AuthenticatedPrincipal, sessionId: string, ctx: AuthContext = {}): Promise<void> {
@@ -370,19 +370,6 @@ export class AuthService {
       },
     );
     return { token, sessionId, expiresAt: expiresAt.toISOString() };
-  }
-
-  private toSessionView(r: SessionRow, current: boolean): SessionView {
-    return {
-      id: r.id,
-      current,
-      ipAddress: r.ip_address,
-      userAgent: r.user_agent,
-      createdAt: toIso(r.created_at) ?? '',
-      lastSeenAt: toIso(r.last_seen_at),
-      expiresAt: toIso(r.expires_at) ?? '',
-      rotatedFrom: r.rotated_from,
-    };
   }
 }
 

@@ -159,6 +159,26 @@ describe('auth/guard 全局守卫（preValidation：认证/权限/强制改密/C
     }
   });
 
+  it('CSRF 回归：经反代带端口 Host（$http_host）与 https Origin 匹配放行；Host 丢端口 → 403 origin_mismatch', async () => {
+    const app = Fastify({ trustProxy: true }).withTypeProvider<ZodTypeProvider>();
+    app.setValidatorCompiler(validatorCompiler);
+    app.setSerializerCompiler(serializerCompiler);
+    await app.register(fastifyCookie);
+    registerErrorHandlers(app as unknown as AppInstance);
+    registerAuthGuard(app as unknown as AppInstance, { getAuthService: () => fakeAuth({ [TOKEN]: principal() }) });
+    app.post('/r', { config: { permission: PERMISSIONS.EVENTS_READ }, schema: { querystring: emptyQuery } }, async () => ({ success: true, data: { ok: true } }));
+    try {
+      const base = { cookie: `session=${TOKEN}`, 'x-forwarded-proto': 'https', origin: 'https://10.200.0.30:8443' };
+      const ok = await app.inject({ method: 'POST', url: '/r', headers: { ...base, host: '10.200.0.30:8443' }, payload: {} });
+      expect(ok.statusCode).toBe(200);
+      const lostPort = await app.inject({ method: 'POST', url: '/r', headers: { ...base, host: '10.200.0.30' }, payload: {} });
+      expect(lostPort.statusCode).toBe(403);
+      expect(lostPort.json()).toMatchObject({ success: false, error: { code: 'AUTH_CSRF_FAILED', details: { reason: 'origin_mismatch' } } });
+    } finally {
+      await app.close();
+    }
+  });
+
   it('未知路由（is404）放行给 404 处理器，不被守卫拦截为 401/403', async () => {
     const app = await makeGuardApp(fakeAuth({}), PERMISSIONS.EVENTS_READ);
     try {

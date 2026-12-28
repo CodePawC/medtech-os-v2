@@ -58,4 +58,15 @@ describe('shared/csrf（Origin 严格匹配 + 无 Origin 退回 X-Requested-With
   it('数组头取第一个值；host 参数优先于 headers.host', () => {
     expect(verifyCsrf({ method: 'POST', headers: { origin: ['http://localhost:3000'], 'x-requested-with': ['XMLHttpRequest'] }, protocol: 'http', host: 'localhost:3000' })).toEqual({ ok: true });
   });
+
+  it('回归：反代必须保留端口（$http_host）——Host 丢端口时 Origin 含非默认端口 → origin_mismatch', () => {
+    // nginx 使用 `proxy_set_header Host $host;` 时 Host 变为 10.200.0.30（丢 8443），而浏览器 Origin 为 https://10.200.0.30:8443
+    expect(
+      verifyCsrf({ method: 'POST', headers: H({ origin: 'https://10.200.0.30:8443', host: '10.200.0.30' }), protocol: 'https' }),
+    ).toEqual({ ok: false, reason: 'origin_mismatch' });
+    // 使用 `proxy_set_header Host $http_host;` 保留端口后通过
+    expect(
+      verifyCsrf({ method: 'POST', headers: H({ origin: 'https://10.200.0.30:8443', host: '10.200.0.30:8443' }), protocol: 'https' }),
+    ).toEqual({ ok: true });
+  });
 });
