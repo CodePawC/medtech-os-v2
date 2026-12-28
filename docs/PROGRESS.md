@@ -6,6 +6,7 @@
 ## 当前阶段
 
 - **S1 工程骨架**（进行中；开发会话从 `feat/s1-scaffold` 起步）
+- PR #1（docs/close-s1-gates）待合并：合并后 `main` 含协作约定/S1 门禁/PROGRESS/.gitignore，随后 `feat/s1-scaffold` 合入 `main`
 
 ## 已完成
 
@@ -34,5 +35,5 @@
 
 | PR | 分支 | 阶段 | 状态 | 日期 | 摘要 |
 |---|---|---|---|---|---|
-| 待填 | docs/close-s1-gates | S0/S1 前置 | 待合并 | 2026-12-28 | 蓝图 + 协作约定 + S1 门禁 + PROGRESS + .gitignore/.env.example |
+| #1 | docs/close-s1-gates | S0/S1 前置 | Open（待 PM 验收合并） | 2026-12-28 | 蓝图第 17 条 + 协作约定 + S1 门禁 + PROGRESS + .gitignore/.env.example（6 文件） |
 | — | feat/s1-scaffold | S1 | 进行中 | — | 工程骨架 |
