@@ -5,8 +5,8 @@
 
 ## 当前阶段
 
-- **S1 工程骨架**：开发完成，PR 待 PM 验收合并（分支 `feat/s1-scaffold`）
-- `main` 已含 PR #1（`190d601`）与 PR #2（`7a8e62c`，pre-push 防直推护栏）
+- **S1 工程骨架**：已完成（PR #3 合并 `bb405dc`）
+- `main` 已含 PR #1（`190d601`）、PR #2（`7a8e62c`，pre-push 防直推护栏）与 PR #3（`bb405dc`，S1 工程骨架）
 
 ## 已完成
 
@@ -15,7 +15,7 @@
 - 2026-12-28 S1 前 3 个风险门禁：`docs/medtech-os-v2-s1-gates.md`（dependency-cruiser 边界、owner/app 角色 CI 演练、htmx 1.9.12 + CSP）
 - 2026-12-28 协作约定与共享记忆：`docs/COLLABORATION.md`、`docs/PROGRESS.md`、`.gitignore`、`.env.example`
 - 2026-12-28 防直推护栏：`.githooks/pre-push`（拦截 `refs/heads/main` 直接推送/删除/强推，启用 `git config core.hooksPath .githooks`）+ `.gitattributes`；部署边界写入 `docs/COLLABORATION.md` §3.1
-- 2026-12-28 **S1 工程骨架（`feat/s1-scaffold`，本地十项门禁全部通过）**：
+- 2026-12-28 **S1 工程骨架（`feat/s1-scaffold`，PR #3 合并 `bb405dc`，本地十项门禁全部通过）**：
   - Fastify 5.12.10 + TS 5.9.3 + zod 4.6.7（`@fastify/type-provider-zod`）+ pg 8.23.1 手写 Repository + node-pg-migrate 9.0.1 + pino 10.4.0 + Eta 4.6.2 + htmx 1.9.12 + Vitest 5.1.2 + Playwright 1.66.1
   - `server/app.ts`、`server/server.ts`、`server/main.ts`：CSP 无 unsafe-inline/unsafe-eval、安全头、统一响应包、OpenAPI `/api/v2/docs`、优雅停机
   - `server/kernel/`：显式状态机、命令处理器（事务 + `FOR UPDATE` + 乐观锁 + 幂等 + 审计 + outbox 同事务）、EventBus（SSE 四字段事件/连接上限/Last-Event-ID/PG LISTEN 预留）、OutboxWorker（advisory lock 选主、SKIP LOCKED、退避重试、死信、drain）
@@ -31,7 +31,7 @@
 
 ## 进行中
 
-- S1 PR（`feat/s1-scaffold` → `main`）待 PM 审阅 diff 与 GitHub Actions 结果
+- **S2 规范样板模块**（分支 `feat/s2-auth-rbac`）：auth + rbac + audit 全链路（`auth_sessions` 关系表、scrypt + `timingSafeEqual`、Cookie `HttpOnly; Secure; SameSite=Lax`、Origin + `X-Requested-With` CSRF、RBAC 权限点、审计、登录失败锁定）；随后 `feat/s2-approval-sample`：1 类审批声明式定义 → renderer → 命令 → 行锁/版本/幂等 → 审计/outbox → SSR 表单/时间线/手机端
 
 ## 遗留问题
 
@@ -42,8 +42,8 @@
 
 ## 下一步
 
-1. PM 审阅 S1 PR diff、十项门禁实测输出与 GitHub Actions 结果，对照蓝图 §2/§5 S1 与 `s1-gates.md` 验收
-2. 合并后更新本文件，进入 S2（`feat/s2-auth-rbac`、`feat/s2-approval-sample`）：auth + rbac + audit 全链路 + 审批内核最小样板
+1. S2-a（`feat/s2-auth-rbac`）：auth + rbac + audit 全链路——迁移 `auth_sessions` / `users` / `roles` / `permissions` / `role_permissions` / `user_roles` 等关系表；异步 `crypto.scrypt`（N=2^15, r=8, p=1）+ `timingSafeEqual`；会话 Cookie `HttpOnly; Secure; SameSite=Lax` + 轮换/登出失效；Origin 严格匹配 + 无 Origin 退回 `X-Requested-With` 的 CSRF；RBAC 权限点注解 + 每接口 × 每角色允许/拒绝矩阵单测；登录失败锁定（Redis + 进程内降级）；审计同事务
+2. S2-b（`feat/s2-approval-sample`）：1 类审批（建议 `procurement_increase`）声明式定义 → 通用 renderer → 命令（行锁/版本/幂等）→ 审计/outbox → SSR 表单/时间线/手机端，作为后续模块模板
 3. 用户本人按 `README.md` / `deploy/` 步骤准备部署机（不向 AI 提供生产密钥）
 
 ## PR 记录
@@ -52,4 +52,4 @@
 |---|---|---|---|---|---|
 | #1 | docs/close-s1-gates | S0/S1 前置 | 已合并（190d601） | 2026-12-28 | 蓝图第 17 条 + 协作约定 + S1 门禁 + PROGRESS + .gitignore/.env.example（6 文件） |
 | #2 | chore/pre-push-hook | chore | 已合并（7a8e62c） | 2026-12-28 | `.githooks/pre-push` 防直推 main + `.gitattributes` LF + COLLABORATION 启用命令与部署边界 |
-| #3 | feat/s1-scaffold | S1 | Open（待 PM 验收合并） | 2026-12-28 | S1 工程骨架：Fastify + kernel 骨架 + 迁移/角色演练 + htmx/CSP + CI 十项门禁 + 部署资产 |
+| #3 | feat/s1-scaffold | S1 | 已合并（bb405dc） | 2026-12-28 | S1 工程骨架：Fastify + kernel 骨架 + 迁移/角色演练 + htmx/CSP + CI 十项门禁 + 部署资产（含 PM 验收修正 `f9912fc`：app.ts 108 行 / server.ts 66 行 / 专属行数门禁 / registry.ts / health repository / init-roles.sh `#!/bin/ash`） |
