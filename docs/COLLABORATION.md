@@ -8,6 +8,7 @@
 - **阶段/功能分支**：按蓝图阶段建，如 `feat/s1-scaffold`、`feat/s2-auth-rbac`、`feat/s2-approval-sample`、`feat/s3-workorders`；**一个会话只在一个分支上工作**。
 - 开发会话在分支上写代码、跑本地测试、提交 commit、推送、开 PR；PR 描述里贴出**通过的门禁清单**（逐项 ✅/❌ + 命令/证据）。
 - 分支保护：GitHub 私有仓库若套餐不支持 branch protection，则按本约定人工执行（PM 把关、禁止直推 main）；升级 GitHub Pro 后立即开启 required status checks。
+- **防直推护栏（本地 hook）**：仓库自带 `.githooks/pre-push`，拦截对 `refs/heads/main` 的直接推送/删除/强推；**每个克隆启用一次**：`git config core.hooksPath .githooks`（Windows Git for Windows 同样适用；`.gitattributes` 已固定 `.githooks/* text eol=lf`）。该 hook 是免费私有仓库的补充护栏，不替代 PR 流程；如被绕过仍以 PM 审阅为准。
 
 ## 2. 会话角色
 
@@ -27,6 +28,13 @@
 
 - 开发会话开 PR 时同步更新 `docs/PROGRESS.md`（当前阶段 / 已完成 / 进行中 / 遗留问题 / 下一步 / PR 记录）。
 - PM 合并后确认进度行并推进下一阶段。
+
+## 3.1 部署边界（2026-12-28 用户确认）
+
+- **AI 会话只生成部署资产**：后续涉及 `deploy/` 时，仅由开发会话产出 `Dockerfile`、`docker-compose.yml`、`nginx` 配置、数据库角色初始化脚本与备份脚本（提交入库，经 PR 审阅）。
+- **生产部署与切流由用户本人执行**：**不向任何 AI 会话提供生产 SSH 私钥、root 权限或真实 `.env`**；AI 会话不登录生产服务器、不执行生产 docker/nginx 操作、不读取生产密钥。
+- 生产服务器上的 `.env`（含数据库密码、LiveKit/MinIO 密钥、自签根 CA 私钥）只由用户本人维护；仓库中只保留 `.env.example` 占位符。
+- 验收与部署文档只写“步骤 + 校验命令”，由用户执行后回传结果；AI 会话可做只读检查（如公开页面/健康检查 URL），但不得持有或使用生产凭据。
 
 ## 4. 敏感信息（绝不入库）
 
