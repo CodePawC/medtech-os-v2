@@ -5,21 +5,80 @@ import type { AppInstance } from '../../server/shared/types.js';
 import { loadEnv } from '../../server/config/env.js';
 import { createLogger } from '../../server/shared/logger.js';
 import { EventBus } from '../../server/kernel/event-bus.js';
+import { AuthService } from '../../server/modules/auth/service.js';
+import { hashPassword } from '../../server/modules/auth/password.js';
+import { SESSION_COOKIE } from '../../server/modules/auth/constants.js';
 
 const { Pool } = pg;
 let pool: pg.Pool;
 let app: AppInstance;
 const env = loadEnv({ ...process.env, APP_ENV: 'test', APP_DOCS_ENABLED: 'true', LOG_LEVEL: 'silent', RATE_LIMIT_MAX: '1000' });
 
+// 测试专用账号（集成测试夹具，bcrypt 之外的快速 scrypt 参数仅用于加速；必须满足 users_password_hash_format CHECK）
+// 约束要求 scrypt$N=32768,r=8,p=1$ 前缀，因此测试夹具同样使用规范参数哈希（哈希一次复用）。
+const TEST_PASSWORD = 'Test#Passw0rd!2026';
+const TEST_USERS = [
+  { id: 'USR-T-ADMIN', username: 'it_admin', role: 'admin' },
+  { id: 'USR-T-ENG', username: 'it_engineer', role: 'engineer' },
+  { id: 'USR-T-VIEW', username: 'it_viewer', role: 'viewer' },
+] as const;
+let testHash = '';
+
+async function cleanupUsers(): Promise<void> {
+  const ids = TEST_USERS.map((u) => u.id);
+  // 会话实体的审计/outbox（entity_id = auth_sessions.id）必须先于会话删除清理，否则子查询为空、残留孤儿行
+  await pool.query(
+    `DELETE FROM outbox_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR (entity = 'role' AND entity_id = ANY($2::text[]))`,
+    [ids, ['admin', 'auditor', 'engineer', 'viewer']],
+  );
+  await pool.query(
+    `DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[]))`,
+    [ids],
+  );
+  await pool.query('DELETE FROM auth_sessions WHERE user_id = ANY($1::text[])', [ids]);
+  await pool.query('DELETE FROM user_roles WHERE user_id = ANY($1::text[])', [ids]);
+  await pool.query('DELETE FROM users WHERE id = ANY($1::text[])', [ids]);
+}
+
+async function seedTestUsers(): Promise<void> {
+  testHash = await hashPassword(TEST_PASSWORD);
+  await cleanupUsers();
+  for (const u of TEST_USERS) {
+    await pool.query(
+      `INSERT INTO users (id, username, display_name, password_hash, must_change_password, is_active) VALUES ($1, $2, $3, $4, false, true)`,
+      [u.id, u.username, u.username, testHash],
+    );
+    await pool.query('INSERT INTO user_roles (user_id, role_code) VALUES ($1, $2)', [u.id, u.role]);
+  }
+}
+
+async function login(username: string, password = TEST_PASSWORD): Promise<string> {
+  const res = await app.inject({
+    method: 'POST',
+    url: '/api/v2/auth/login',
+    headers: { 'x-requested-with': 'XMLHttpRequest', origin: 'http://localhost:80' },
+    payload: { username, password },
+  });
+  expect(res.statusCode, `login ${username}: ${res.body}`).toBe(200);
+  const setCookie = res.headers['set-cookie'];
+  const raw = Array.isArray(setCookie) ? setCookie[0] : setCookie;
+  const m = /session=([^;]+)/.exec(String(raw ?? ''));
+  expect(m, 'login 响应缺少 session Cookie').not.toBeNull();
+  return m![1]!;
+}
+
 beforeAll(async () => {
   pool = new Pool({ connectionString: process.env.DATABASE_URL as string, max: 5 });
-  app = await buildApp({ env, logger: createLogger({ level: 'silent' }) });
+  await seedTestUsers();
+  const authService = new AuthService({ pool, env });
+  app = await buildApp({ env, logger: createLogger({ level: 'silent' }), pool, authService });
   app.decorate('pg', pool);
   await app.ready();
 });
 
 afterAll(async () => {
   await app.close();
+  await cleanupUsers();
   await pool.end();
 });
 
@@ -36,7 +95,7 @@ describe('app routes + CSP (integration)', () => {
 
   it('DB 不可用时 /api/health 返回 503 + 统一失败包（不泄露堆栈/连接串）', async () => {
     const brokenPool = new Pool({ connectionString: 'postgres://medtech_v2_app:wrong@127.0.0.1:1/none', connectionTimeoutMillis: 500 });
-    const brokenApp = await buildApp({ env, logger: createLogger({ level: 'silent' }) });
+    const brokenApp = await buildApp({ env, logger: createLogger({ level: 'silent' }), pool: brokenPool });
     brokenApp.decorate('pg', brokenPool);
     await brokenApp.ready();
     const res = await brokenApp.inject({ method: 'GET', url: '/api/health' });
@@ -89,6 +148,16 @@ describe('app routes + CSP (integration)', () => {
     expect(html).toContain('/api/health');
   });
 
+  it('首页登录态：匿名显示未登录；带有效会话显示已登录用户名', async () => {
+    const anon = await app.inject({ method: 'GET', url: '/' });
+    expect(anon.body).toContain('当前未登录');
+    const token = await login('it_viewer');
+    const authed = await app.inject({ method: 'GET', url: '/', headers: { cookie: `${SESSION_COOKIE}=${token}` } });
+    expect(authed.statusCode).toBe(200);
+    expect(authed.body).toContain('已登录');
+    expect(authed.body).toContain('it_viewer');
+  });
+
   it('静态资源：htmx.min.js 为 1.9.12 原版（未改源码），htmx-init.js 含 allowEval=false / allowScriptTags=false', async () => {
     const htmx = await app.inject({ method: 'GET', url: '/public/htmx/htmx.min.js' });
     expect(htmx.statusCode).toBe(200);
@@ -107,7 +176,8 @@ describe('app routes + CSP (integration)', () => {
     const home = await app.inject({ method: 'GET', url: '/?unknown=1' });
     expect(home.statusCode).toBe(400);
     expect(home.json()).toMatchObject({ success: false, error: { code: 'VALIDATION_ERROR' } });
-    const events = await app.inject({ method: 'GET', url: '/api/v2/events?foo=bar', headers: { cookie: 'session=abc' } });
+    const token = await login('it_viewer');
+    const events = await app.inject({ method: 'GET', url: '/api/v2/events?foo=bar', headers: { cookie: `${SESSION_COOKIE}=${token}` } });
     expect(events.statusCode).toBe(400);
   });
 
@@ -125,30 +195,30 @@ describe('app routes + CSP (integration)', () => {
     expect(doc.statusCode).toBe(200);
     const spec = doc.json() as { openapi: string; paths: Record<string, unknown> };
     expect(spec.openapi).toBe('3.1.0');
-    expect(Object.keys(spec.paths)).toEqual(expect.arrayContaining(['/api/health', '/api/v2/events']));
+    expect(Object.keys(spec.paths)).toEqual(expect.arrayContaining(['/api/health', '/api/v2/events', '/api/v2/auth/login', '/api/v2/auth/me', '/api/v2/roles']));
     const ui = await app.inject({ method: 'GET', url: '/api/v2/docs/' });
     expect(ui.statusCode).toBe(200);
     expect(ui.headers['content-type']).toContain('text/html');
   });
 
-  it('SSE /api/v2/events：无 Cookie 401；带 session Cookie 返回 text/event-stream 且支持事件推送与 Last-Event-ID', async () => {
+  it('SSE /api/v2/events：无 Cookie 401 AUTH_SESSION_INVALID；带有效会话返回 text/event-stream 且支持事件推送与 Last-Event-ID', async () => {
     const unauth = await app.inject({ method: 'GET', url: '/api/v2/events' });
     expect(unauth.statusCode).toBe(401);
-    expect(unauth.json()).toMatchObject({ success: false, error: { code: 'UNAUTHORIZED' } });
+    expect(unauth.json()).toMatchObject({ success: false, error: { code: 'AUTH_SESSION_INVALID' } });
 
+    const token = await login('it_viewer');
     const bus = new EventBus({ maxConnections: 10 });
     bus.publish({ entity: 'equipment', id: 'EQ-1', version: 1, type: 'equipment.updated' });
-    const eventsApp = await buildApp({ env, logger: createLogger({ level: 'silent' }), eventBus: bus });
+    const eventsApp = await buildApp({ env, logger: createLogger({ level: 'silent' }), eventBus: bus, pool });
     eventsApp.decorate('pg', pool);
     await eventsApp.ready();
 
     const address = await eventsApp.listen({ port: 0, host: '127.0.0.1' });
     try {
-      const res = await fetch(`${address}/api/v2/events`, { headers: { cookie: 'session=test-session' }, signal: AbortSignal.timeout(1500) }).catch((e: unknown) => e as Error);
       // 使用原生 http 读取流更稳定
       const http = await import('node:http');
       const received = await new Promise<{ status: number; contentType: string; chunk: string }>((resolve, reject) => {
-        const req = http.get(`${address}/api/v2/events`, { headers: { cookie: 'session=test-session', 'last-event-id': '0' } }, (r) => {
+        const req = http.get(`${address}/api/v2/events`, { headers: { cookie: `${SESSION_COOKIE}=${token}`, 'last-event-id': '0' } }, (r) => {
           let buf = '';
           r.on('data', (c: Buffer) => {
             buf += c.toString('utf8');
@@ -162,7 +232,6 @@ describe('app routes + CSP (integration)', () => {
         req.on('error', (e) => { if ((e as { code?: string }).code === 'ECONNRESET') return; reject(e); });
         setTimeout(() => { req.destroy(); resolve({ status: 0, contentType: '', chunk: '' }); }, 1500).unref();
       });
-      expect(res instanceof Error ? false : true).toBe(true);
       expect(received.status).toBe(200);
       expect(received.contentType).toContain('text/event-stream');
       expect(received.chunk).toContain('id: 1');
@@ -170,7 +239,7 @@ describe('app routes + CSP (integration)', () => {
 
       // 实时推送：发布新事件应到达已连接客户端
       const live = await new Promise<string>((resolve, reject) => {
-        const req = http.get(`${address}/api/v2/events`, { headers: { cookie: 'session=test-session' } }, (r) => {
+        const req = http.get(`${address}/api/v2/events`, { headers: { cookie: `${SESSION_COOKIE}=${token}` } }, (r) => {
           let buf = '';
           r.on('data', (c: Buffer) => {
             buf += c.toString('utf8');

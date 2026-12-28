@@ -8,10 +8,13 @@ const { Client } = pg;
 const MIGRATION_DIR = 'server/db/migrations';
 const MIGRATIONS_TABLE = 'pgmigrations';
 
-function runMigrate(direction: 'up' | 'down', ownerUrl: string): string {
+function runMigrate(direction: 'up' | 'down', ownerUrl: string, count?: number): string {
+  const args = ['node-pg-migrate', direction];
+  if (count !== undefined) args.push(String(count));
+  args.push('-m', MIGRATION_DIR, '-j', 'ts', '-t', MIGRATIONS_TABLE);
   const res = spawnSync(
     process.platform === 'win32' ? 'npx.cmd' : 'npx',
-    ['node-pg-migrate', direction, '-m', MIGRATION_DIR, '-j', 'ts', '-t', MIGRATIONS_TABLE],
+    args,
     { env: { ...process.env, DATABASE_URL: ownerUrl }, encoding: 'utf8', shell: true },
   );
   const out = `${res.stdout ?? ''}${res.stderr ?? ''}`;
@@ -43,7 +46,9 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     steps.push('roles: owner/app created, app NOSUPERUSER NOCREATEDB NOCREATEROLE, timeouts set');
   }
 
-  // 1) owner up → down → up
+  // 1) owner up → down → up（S1 + S2 两条迁移）
+  const S1_CORE = ['schema_versions', 'idempotency_keys', 'outbox_events', 'audit_logs'];
+  const S2_CORE = ['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings'];
   runMigrate('up', ownerUrl);
   steps.push('owner up: OK');
   const owner = new Client({ connectionString: ownerUrl });
@@ -53,17 +58,52 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
       `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`,
     );
     const names = tablesAfterUp.rows.map((r) => r.table_name);
-    for (const t of ['pgmigrations', 'schema_versions', 'idempotency_keys', 'outbox_events', 'audit_logs']) {
+    for (const t of ['pgmigrations', ...S1_CORE, ...S2_CORE]) {
       assert(names.includes(t), `up 后缺少表 ${t}（实际：${names.join(',')}）`);
     }
     const ledger1 = await owner.query<{ name: string }>(`SELECT name FROM "${MIGRATIONS_TABLE}" ORDER BY id`);
-    assert(ledger1.rowCount === 1 && ledger1.rows[0]?.name === '0001_init_core', `pgmigrations 应有 1 条 0001_init_core，实际 ${JSON.stringify(ledger1.rows)}`);
-    steps.push('owner up: tables + pgmigrations ledger OK');
+    assert(
+      ledger1.rowCount === 2 && ledger1.rows[0]?.name === '0001_init_core' && ledger1.rows[1]?.name === '0002_auth_rbac',
+      `pgmigrations 应有 2 条（0001_init_core, 0002_auth_rbac），实际 ${JSON.stringify(ledger1.rows)}`,
+    );
+    const versions = await owner.query<{ version: string }>(`SELECT version FROM schema_versions ORDER BY version`);
+    assert(
+      versions.rows.map((r) => r.version).join(',') === '0001,0002',
+      `schema_versions 应为 0001,0002，实际 ${JSON.stringify(versions.rows)}`,
+    );
+    const seedCounts = await owner.query<{ roles: number; perms: number; role_perms: number; admins: number; dicts: number; settings: number }>(
+      `SELECT (SELECT count(*)::int FROM roles) AS roles, (SELECT count(*)::int FROM permissions) AS perms,
+              (SELECT count(*)::int FROM role_permissions) AS role_perms,
+              (SELECT count(*)::int FROM users WHERE username='admin' AND must_change_password AND is_active) AS admins,
+              (SELECT count(*)::int FROM dictionaries) AS dicts, (SELECT count(*)::int FROM site_settings) AS settings`,
+    );
+    const sc = seedCounts.rows[0];
+    assert(sc && sc.roles >= 4 && sc.perms >= 18 && sc.role_perms >= 40 && sc.admins === 1 && sc.dicts >= 1 && sc.settings >= 1, `S2 种子计数异常：${JSON.stringify(sc)}`);
+    steps.push('owner up: S1+S2 tables + pgmigrations ledger (2) + schema_versions (0001,0002) + seed counts OK');
   } finally {
     await owner.end();
   }
 
-  runMigrate('down', ownerUrl);
+  // down 一条：仅回滚 0002（验证 0002.down 可逆、S1 表保留、种子随表删除）
+  runMigrate('down', ownerUrl, 1);
+  const ownerMid = new Client({ connectionString: ownerUrl });
+  await ownerMid.connect();
+  try {
+    const tablesAfterS2Down = await ownerMid.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`,
+    );
+    const midNames = tablesAfterS2Down.rows.map((r) => r.table_name);
+    for (const t of S2_CORE) assert(!midNames.includes(t), `0002 down 后表 ${t} 应已删除`);
+    for (const t of S1_CORE) assert(midNames.includes(t), `0002 down 后 S1 表 ${t} 应保留`);
+    const ledgerMid = await ownerMid.query<{ name: string }>(`SELECT name FROM "${MIGRATIONS_TABLE}" ORDER BY id`);
+    assert(ledgerMid.rowCount === 1 && ledgerMid.rows[0]?.name === '0001_init_core', `0002 down 后 pgmigrations 应仅剩 0001_init_core，实际 ${JSON.stringify(ledgerMid.rows)}`);
+    steps.push('owner down 1 (0002_auth_rbac): S2 tables dropped + S1 tables kept + ledger has 0001 only OK');
+  } finally {
+    await ownerMid.end();
+  }
+
+  // 再 down 一条：回滚 0001，全部表删除、账本为空
+  runMigrate('down', ownerUrl, 1);
   const owner2 = new Client({ connectionString: ownerUrl });
   await owner2.connect();
   try {
@@ -71,12 +111,12 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
       `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`,
     );
     const names = tablesAfterDown.rows.map((r) => r.table_name);
-    for (const t of ['schema_versions', 'idempotency_keys', 'outbox_events', 'audit_logs']) {
+    for (const t of [...S1_CORE, ...S2_CORE]) {
       assert(!names.includes(t), `down 后表 ${t} 应已删除`);
     }
     const ledger2 = await owner2.query(`SELECT count(*)::int AS c FROM "${MIGRATIONS_TABLE}"`);
     assert(ledger2.rows[0]?.c === 0, 'down 后 pgmigrations 应为空');
-    steps.push('owner down: all S1 tables dropped + ledger empty OK');
+    steps.push('owner down: all S1+S2 tables dropped + ledger empty OK');
   } finally {
     await owner2.end();
   }
@@ -86,7 +126,10 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   await owner3.connect();
   try {
     const ledger3 = await owner3.query<{ name: string }>(`SELECT name FROM "${MIGRATIONS_TABLE}" ORDER BY id`);
-    assert(ledger3.rowCount === 1 && ledger3.rows[0]?.name === '0001_init_core', '再次 up 后 pgmigrations 应重新记录 0001_init_core');
+    assert(
+      ledger3.rowCount === 2 && ledger3.rows[0]?.name === '0001_init_core' && ledger3.rows[1]?.name === '0002_auth_rbac',
+      '再次 up 后 pgmigrations 应重新记录 0001_init_core + 0002_auth_rbac',
+    );
     steps.push('owner up (again): OK');
   } finally {
     await owner3.end();

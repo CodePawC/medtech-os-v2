@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/": {
@@ -28,12 +28,315 @@
         ]
       }
     },
+    "/api/v2/audit-logs": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "审计日志查询（只读；分页 + 实体/动作/操作人过滤）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/auth/change-password": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "修改密码（首次登录强制改密；成功后轮换会话 token）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "登录（创建 auth_sessions 会话并写入 HttpOnly Cookie）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "登出（撤销当前会话）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "当前登录用户信息（不含口令哈希）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/auth/rotate": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "会话轮换（旧 token 失效 + 新 token 新会话）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/auth/sessions": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "本人会话列表（auth_sessions 关系表实时查询）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/auth/sessions/{id}": {
+      "delete": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "撤销指定会话（本人会话或具备 auth:sessions:revoke-any 权限）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/api/v2/events": {
       "get": {
         "tags": [
           "events"
         ],
-        "summary": "SSE 事件流（Cookie 鉴权占位，心跳 15s）",
+        "summary": "SSE 事件流（会话 + events:read 权限，心跳 15s）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/api/v2/permissions": {
+      "get": {
+        "tags": [
+          "rbac"
+        ],
+        "summary": "权限点目录（全局唯一 key）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/roles": {
+      "get": {
+        "tags": [
+          "rbac"
+        ],
+        "summary": "角色列表（含角色 → 权限点映射）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/roles/{code}/permissions": {
+      "put": {
+        "tags": [
+          "rbac"
+        ],
+        "summary": "设置角色权限点（整体替换；写操作走命令处理器 + 审计/outbox 同事务）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/users": {
+      "get": {
+        "tags": [
+          "rbac"
+        ],
+        "summary": "用户列表（含角色与权限点）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/users/{id}": {
+      "get": {
+        "tags": [
+          "rbac"
+        ],
+        "summary": "用户详情（含角色与权限点）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/users/{id}/roles": {
+      "put": {
+        "tags": [
+          "rbac"
+        ],
+        "summary": "分配用户角色（整体替换；写操作走命令处理器 + 审计/outbox 同事务）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/change-password": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 修改密码页",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 修改密码表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/login": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登录页",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登录表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/logout": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登出表单提交",
         "responses": [
           "200"
         ]

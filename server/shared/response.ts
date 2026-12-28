@@ -9,7 +9,7 @@ export interface PageMeta {
 export interface SuccessEnvelope<T> {
   success: true;
   data: T;
-  meta?: Record<string, unknown> & Partial<PageMeta>;
+  meta?: PageMeta;
 }
 
 export interface FailureEnvelope {

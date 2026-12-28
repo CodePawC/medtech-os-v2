@@ -4,6 +4,7 @@ import type { AppServer } from '../../shared/types.js';
 import { HEALTH_PATH } from '../../config/constants.js';
 import { ok, fail, type SuccessEnvelope, type FailureEnvelope } from '../../shared/response.js';
 import { ERROR_CODES } from '../../shared/errors.js';
+import { PUBLIC_PERMISSION } from '../../shared/rbac.js';
 
 const healthResponseSchema = z.object({
   success: z.literal(true),
@@ -31,7 +32,7 @@ export async function registerHealthRoutes(app: AppServer, deps: HealthRouteDeps
         summary: '健康检查（含数据库 SELECT 1）',
         response: { 200: healthResponseSchema, 503: errorResponseSchema },
       },
-      config: { rateLimit: { max: 120, timeWindow: '1 minute' } },
+      config: { permission: PUBLIC_PERMISSION, rateLimit: { max: 120, timeWindow: '1 minute' } },
     },
     async (_req, reply): Promise<SuccessEnvelope<{ status: 'ok'; db: 'ok' }> | FailureEnvelope> => {
       try {

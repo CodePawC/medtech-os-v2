@@ -104,7 +104,9 @@ export async function runCommand<TCtx extends CommandContext, TResult>(
 ): Promise<CommandResult<TResult>> {
   const now = deps.now ?? (() => new Date());
   const keyHash = ctx.idempotencyKey ? sha256Hex(`${spec.name}:${ctx.idempotencyKey}`) : undefined;
-  const requestHash = stableHash({ command: spec.name, actor: ctx.actor.id, payload: ctx });
+  // 幂等请求指纹：仅命令名 + 操作人 + 业务载荷；排除 requestId/ip/idempotencyKey 等请求级元数据（同 key 重试指纹一致）。
+  const { actor: _actor, requestId: _requestId, ip: _ip, idempotencyKey: _idempotencyKey, ...payload } = ctx;
+  const requestHash = stableHash({ command: spec.name, actor: ctx.actor.id, payload: JSON.parse(JSON.stringify(payload)) });
   const client = await deps.pool.connect();
   const outboxIds: number[] = [];
   const events: DomainEvent[] = [];

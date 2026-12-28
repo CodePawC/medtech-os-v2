@@ -1,19 +1,173 @@
-/** RBAC 骨架：以权限点为中心；S1 仅提供类型与检查纯函数，角色-权限映射入库留待 S2。 */
+/**
+ * RBAC：以权限点（permission key）为中心（蓝图 §2.4）。
+ * - 权限点目录 / 角色目录 / 角色→权限点种子映射在此集中声明；
+ * - 迁移 0002 通过 server/db/seed-data.ts 写入数据库，集成测试断言 DB 种子与此目录一致；
+ * - 运行时由 auth service 从 auth_sessions → users → user_roles → role_permissions → permissions 实时读取（不缓存整文档）。
+ */
+import { AppError, forbidden, unauthorized } from './errors.js';
 
 export type PermissionKey = string;
 
 export interface Principal {
   userId: string;
   role: string;
+  roles?: readonly string[];
   permissions: readonly PermissionKey[];
 }
 
 export const ANONYMOUS: Principal = { userId: '', role: 'anonymous', permissions: [] };
 
+/** 公开路由（无需登录）在路由 config.permission 中声明的哨兵值。 */
+export const PUBLIC_PERMISSION = 'public';
+
+export const PERMISSIONS = {
+  AUTH_PROFILE_READ: 'auth:profile:read',
+  AUTH_CHANGE_PASSWORD: 'auth:change-password',
+  AUTH_LOGOUT: 'auth:logout',
+  AUTH_SESSIONS_READ: 'auth:sessions:read',
+  AUTH_SESSIONS_REVOKE: 'auth:sessions:revoke',
+  AUTH_SESSIONS_ROTATE: 'auth:sessions:rotate',
+  AUTH_SESSIONS_REVOKE_ANY: 'auth:sessions:revoke-any',
+  USERS_READ: 'users:read',
+  USERS_WRITE: 'users:write',
+  ROLES_READ: 'roles:read',
+  ROLES_WRITE: 'roles:write',
+  AUDIT_READ: 'audit:read',
+  EVENTS_READ: 'events:read',
+  EQUIPMENT_READ: 'equipment:read',
+  EQUIPMENT_WRITE: 'equipment:write',
+  WORKORDER_READ: 'workorder:read',
+  WORKORDER_WRITE: 'workorder:write',
+  WORKORDER_DISPATCH: 'workorder:dispatch',
+} as const;
+
+export type KnownPermission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+
+export const ROLE_CODES = {
+  ADMIN: 'admin',
+  AUDITOR: 'auditor',
+  ENGINEER: 'engineer',
+  VIEWER: 'viewer',
+} as const;
+
+export type RoleCode = (typeof ROLE_CODES)[keyof typeof ROLE_CODES];
+
+export interface PermissionDefinition {
+  readonly key: KnownPermission;
+  readonly module: string;
+  readonly description: string;
+}
+
+export interface RoleDefinition {
+  readonly code: RoleCode;
+  readonly name: string;
+  readonly description: string;
+}
+
+/** 权限点目录（全局唯一；新增权限点必须登记在此并写入迁移种子）。 */
+export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
+  { key: PERMISSIONS.AUTH_PROFILE_READ, module: 'auth', description: '读取当前登录用户信息' },
+  { key: PERMISSIONS.AUTH_CHANGE_PASSWORD, module: 'auth', description: '修改本人密码' },
+  { key: PERMISSIONS.AUTH_LOGOUT, module: 'auth', description: '登出当前会话' },
+  { key: PERMISSIONS.AUTH_SESSIONS_READ, module: 'auth', description: '查看本人会话列表' },
+  { key: PERMISSIONS.AUTH_SESSIONS_REVOKE, module: 'auth', description: '撤销本人会话' },
+  { key: PERMISSIONS.AUTH_SESSIONS_ROTATE, module: 'auth', description: '轮换本人会话 token' },
+  { key: PERMISSIONS.AUTH_SESSIONS_REVOKE_ANY, module: 'auth', description: '撤销任意用户会话' },
+  { key: PERMISSIONS.USERS_READ, module: 'rbac', description: '查看用户列表' },
+  { key: PERMISSIONS.USERS_WRITE, module: 'rbac', description: '管理用户角色' },
+  { key: PERMISSIONS.ROLES_READ, module: 'rbac', description: '查看角色与权限点' },
+  { key: PERMISSIONS.ROLES_WRITE, module: 'rbac', description: '管理角色权限点' },
+  { key: PERMISSIONS.AUDIT_READ, module: 'audit', description: '查看审计日志' },
+  { key: PERMISSIONS.EVENTS_READ, module: 'events', description: '订阅 SSE 事件流' },
+  { key: PERMISSIONS.EQUIPMENT_READ, module: 'equipment', description: '查看设备台账' },
+  { key: PERMISSIONS.EQUIPMENT_WRITE, module: 'equipment', description: '维护设备台账' },
+  { key: PERMISSIONS.WORKORDER_READ, module: 'workorder', description: '查看工单' },
+  { key: PERMISSIONS.WORKORDER_WRITE, module: 'workorder', description: '创建/处理工单' },
+  { key: PERMISSIONS.WORKORDER_DISPATCH, module: 'workorder', description: '派工' },
+];
+
+export const ROLE_CATALOG: readonly RoleDefinition[] = [
+  { code: ROLE_CODES.ADMIN, name: '系统管理员', description: '拥有全部权限，可管理角色权限与用户角色' },
+  { code: ROLE_CODES.AUDITOR, name: '审计员', description: '只读查看用户/角色/审计日志与业务数据' },
+  { code: ROLE_CODES.ENGINEER, name: '工程师', description: '设备台账维护与工单处理/派工' },
+  { code: ROLE_CODES.VIEWER, name: '只读用户', description: '只读查看业务数据' },
+];
+
+/** 角色 → 权限点种子映射（入库；与迁移种子一致由集成测试断言）。 */
+export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermission[]>> = {
+  admin: PERMISSION_CATALOG.map((p) => p.key),
+  auditor: [
+    PERMISSIONS.AUTH_PROFILE_READ,
+    PERMISSIONS.AUTH_CHANGE_PASSWORD,
+    PERMISSIONS.AUTH_LOGOUT,
+    PERMISSIONS.AUTH_SESSIONS_READ,
+    PERMISSIONS.AUTH_SESSIONS_REVOKE,
+    PERMISSIONS.AUTH_SESSIONS_ROTATE,
+    PERMISSIONS.USERS_READ,
+    PERMISSIONS.ROLES_READ,
+    PERMISSIONS.AUDIT_READ,
+    PERMISSIONS.EVENTS_READ,
+    PERMISSIONS.EQUIPMENT_READ,
+    PERMISSIONS.WORKORDER_READ,
+  ],
+  engineer: [
+    PERMISSIONS.AUTH_PROFILE_READ,
+    PERMISSIONS.AUTH_CHANGE_PASSWORD,
+    PERMISSIONS.AUTH_LOGOUT,
+    PERMISSIONS.AUTH_SESSIONS_READ,
+    PERMISSIONS.AUTH_SESSIONS_REVOKE,
+    PERMISSIONS.AUTH_SESSIONS_ROTATE,
+    PERMISSIONS.EVENTS_READ,
+    PERMISSIONS.EQUIPMENT_READ,
+    PERMISSIONS.EQUIPMENT_WRITE,
+    PERMISSIONS.WORKORDER_READ,
+    PERMISSIONS.WORKORDER_WRITE,
+    PERMISSIONS.WORKORDER_DISPATCH,
+  ],
+  viewer: [
+    PERMISSIONS.AUTH_PROFILE_READ,
+    PERMISSIONS.AUTH_CHANGE_PASSWORD,
+    PERMISSIONS.AUTH_LOGOUT,
+    PERMISSIONS.AUTH_SESSIONS_READ,
+    PERMISSIONS.AUTH_SESSIONS_REVOKE,
+    PERMISSIONS.AUTH_SESSIONS_ROTATE,
+    PERMISSIONS.EVENTS_READ,
+    PERMISSIONS.EQUIPMENT_READ,
+    PERMISSIONS.WORKORDER_READ,
+  ],
+};
+
+export function permissionsForRoles(roles: readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const r of roles) {
+    const keys = (ROLE_PERMISSION_SEED as Record<string, readonly string[] | undefined>)[r];
+    if (keys) for (const k of keys) out.add(k);
+  }
+  return [...out];
+}
+
 export function hasPermission(principal: Principal, permission: PermissionKey): boolean {
+  if (!principal.userId) return false;
   return principal.permissions.includes(permission);
 }
 
+/** 断言已登录且有权限；匿名抛 401，缺权限抛 403。 */
+export function requirePermission(principal: Principal, permission: PermissionKey): void {
+  if (!principal.userId) throw unauthorized();
+  if (!hasPermission(principal, permission)) {
+    throw forbidden('无权限执行此操作', { requiredPermission: permission });
+  }
+}
+
+/** 权限检查：通过返回 true，否则抛 403（匿名抛 401）。 */
 export function assertPermission(principal: Principal, permission: PermissionKey): boolean {
+  requirePermission(principal, permission);
+  return true;
+}
+
+/** 仅用于纯判断场景（不抛错）。 */
+export function can(principal: Principal, permission: PermissionKey): boolean {
   return hasPermission(principal, permission);
 }
+
+export { AppError };

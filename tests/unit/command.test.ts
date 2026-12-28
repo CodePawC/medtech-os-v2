@@ -83,7 +83,7 @@ describe('kernel/command (unit, fake pool)', () => {
     const requestHash = (await import('../../server/shared/hash.js')).stableHash({
       command: 'items.create',
       actor: 'u-1',
-      payload: ctx({ idempotencyKey: 'k-3' }),
+      payload: {},
     });
     fake.idempotency.set(keyHash, { request_hash: requestHash, status: 'in_progress', result_body: null });
     await expect(

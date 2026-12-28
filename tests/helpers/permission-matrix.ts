@@ -1,0 +1,116 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  PERMISSIONS,
+  PUBLIC_PERMISSION,
+  ROLE_CATALOG,
+  ROLE_PERMISSION_SEED,
+  ROLE_CODES,
+  type RoleCode,
+} from '../../server/shared/rbac.js';
+export { PERMISSIONS, PUBLIC_PERMISSION, ROLE_CATALOG, ROLE_PERMISSION_SEED };
+export { ROLE_CODES };
+
+/**
+ * 权限矩阵基线（蓝图 §2.4 / 门禁 5）：每个 API 接口 × 每个角色（admin/auditor/engineer/viewer）+ 匿名 的允许/拒绝期望。
+ * 与 tests/integration/rbac-matrix.test.ts（真实会话 + DB 种子）共用本表；单测断言本表与路由源码 config.permission 一致，
+ * 防止新增接口未登记矩阵或声明漂移。
+ */
+export type Expected = 'allow' | 'deny';
+export type Subject = 'anonymous' | RoleCode;
+
+export interface MatrixEndpoint {
+  readonly method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  readonly path: string;
+  /** 路由声明的权限点（public 为哨兵值）。 */
+  readonly permission: string;
+  /** 是否需要有效会话 Cookie（非 public 路由）。 */
+  readonly requiresSession: boolean;
+  /** 期望结果：allow=2xx/预期成功；deny=401（匿名）/403（已登录缺权限）。 */
+  readonly expected: Record<Subject, Expected>;
+}
+
+export const ALL_ROLES = ROLE_CATALOG.map((r) => r.code);
+
+function byPermission(permission: string, publicRoute = false): Record<Subject, Expected> {
+  const out = { anonymous: publicRoute ? 'allow' : 'deny' } as Record<Subject, Expected>;
+  for (const role of ALL_ROLES) {
+    out[role] = publicRoute || ROLE_PERMISSION_SEED[role].includes(permission as never) ? 'allow' : 'deny';
+  }
+  return out;
+}
+
+/** 每个接口的期望（API + SSR 页面）。顺序与 OpenAPI paths 对应。 */
+export const PERMISSION_MATRIX: readonly MatrixEndpoint[] = [
+  { method: 'GET', path: '/api/health', permission: PUBLIC_PERMISSION, requiresSession: false, expected: byPermission(PUBLIC_PERMISSION, true) },
+  { method: 'GET', path: '/', permission: PUBLIC_PERMISSION, requiresSession: false, expected: byPermission(PUBLIC_PERMISSION, true) },
+  { method: 'GET', path: '/login', permission: PUBLIC_PERMISSION, requiresSession: false, expected: byPermission(PUBLIC_PERMISSION, true) },
+  { method: 'POST', path: '/login', permission: PUBLIC_PERMISSION, requiresSession: false, expected: byPermission(PUBLIC_PERMISSION, true) },
+  { method: 'GET', path: '/api/v2/events', permission: PERMISSIONS.EVENTS_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EVENTS_READ) },
+  { method: 'POST', path: '/api/v2/auth/login', permission: PUBLIC_PERMISSION, requiresSession: false, expected: byPermission(PUBLIC_PERMISSION, true) },
+  { method: 'POST', path: '/api/v2/auth/logout', permission: PERMISSIONS.AUTH_LOGOUT, requiresSession: true, expected: byPermission(PERMISSIONS.AUTH_LOGOUT) },
+  { method: 'GET', path: '/api/v2/auth/me', permission: PERMISSIONS.AUTH_PROFILE_READ, requiresSession: true, expected: byPermission(PERMISSIONS.AUTH_PROFILE_READ) },
+  { method: 'POST', path: '/api/v2/auth/change-password', permission: PERMISSIONS.AUTH_CHANGE_PASSWORD, requiresSession: true, expected: byPermission(PERMISSIONS.AUTH_CHANGE_PASSWORD) },
+  { method: 'POST', path: '/api/v2/auth/rotate', permission: PERMISSIONS.AUTH_SESSIONS_ROTATE, requiresSession: true, expected: byPermission(PERMISSIONS.AUTH_SESSIONS_ROTATE) },
+  { method: 'GET', path: '/api/v2/auth/sessions', permission: PERMISSIONS.AUTH_SESSIONS_READ, requiresSession: true, expected: byPermission(PERMISSIONS.AUTH_SESSIONS_READ) },
+  { method: 'DELETE', path: '/api/v2/auth/sessions/:id', permission: PERMISSIONS.AUTH_SESSIONS_REVOKE, requiresSession: true, expected: byPermission(PERMISSIONS.AUTH_SESSIONS_REVOKE) },
+  { method: 'GET', path: '/api/v2/users', permission: PERMISSIONS.USERS_READ, requiresSession: true, expected: byPermission(PERMISSIONS.USERS_READ) },
+  { method: 'GET', path: '/api/v2/users/:id', permission: PERMISSIONS.USERS_READ, requiresSession: true, expected: byPermission(PERMISSIONS.USERS_READ) },
+  { method: 'PUT', path: '/api/v2/users/:id/roles', permission: PERMISSIONS.USERS_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.USERS_WRITE) },
+  { method: 'GET', path: '/api/v2/roles', permission: PERMISSIONS.ROLES_READ, requiresSession: true, expected: byPermission(PERMISSIONS.ROLES_READ) },
+  { method: 'PUT', path: '/api/v2/roles/:code/permissions', permission: PERMISSIONS.ROLES_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.ROLES_WRITE) },
+  { method: 'GET', path: '/api/v2/permissions', permission: PERMISSIONS.ROLES_READ, requiresSession: true, expected: byPermission(PERMISSIONS.ROLES_READ) },
+  { method: 'GET', path: '/api/v2/audit-logs', permission: PERMISSIONS.AUDIT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.AUDIT_READ) },
+  { method: 'GET', path: '/change-password', permission: PERMISSIONS.AUTH_CHANGE_PASSWORD, requiresSession: true, expected: byPermission(PERMISSIONS.AUTH_CHANGE_PASSWORD) },
+  { method: 'POST', path: '/change-password', permission: PERMISSIONS.AUTH_CHANGE_PASSWORD, requiresSession: true, expected: byPermission(PERMISSIONS.AUTH_CHANGE_PASSWORD) },
+  { method: 'POST', path: '/logout', permission: PERMISSIONS.AUTH_LOGOUT, requiresSession: true, expected: byPermission(PERMISSIONS.AUTH_LOGOUT) },
+];
+
+/** 从路由源码提取 `app.<method>('<path>', { config: { permission: <expr> ...` 声明。 */
+export function scanRouteDeclarations(): Array<{ method: string; path: string; permission: string; file: string }> {
+  const out: Array<{ method: string; path: string; permission: string; file: string }> = [];
+  const walk = (dir: string): string[] => {
+    const files: string[] = [];
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) files.push(...walk(p));
+      else if (name.endsWith('.ts')) files.push(p);
+    }
+    return files;
+  };
+  for (const file of walk('server/modules')) {
+    const src = readFileSync(file, 'utf8');
+    // 路由调用：app.get / typed.get / app.withTypeProvider<...>().get（路径为字符串、模板字符串或已知路径常量）
+    const re = /\.(get|post|put|patch|delete|head|options)\(\s*(`[^`]+`|'[^']+'|HEALTH_PATH|SSE_PATH)/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(src)) !== null) {
+      const method = m[1]!.toUpperCase();
+      let rawPath = m[2]!;
+      if (rawPath.startsWith('`')) {
+        rawPath = rawPath.slice(1, -1).replace(/\$\{API_PREFIX\}/g, '/api/v2').replace(/\$\{SSE_PATH\}/g, '/api/v2/events').replace(/\$\{HEALTH_PATH\}/g, '/api/health');
+      } else if (rawPath.startsWith("'")) {
+        rawPath = rawPath.slice(1, -1);
+      } else if (rawPath === 'HEALTH_PATH') {
+        rawPath = '/api/health';
+      } else if (rawPath === 'SSE_PATH') {
+        rawPath = '/api/v2/events';
+      }
+      // 取调用参数中第一个 config: { ... } 块
+      const rest = src.slice(m.index, m.index + 900);
+      const cfgIdx = rest.indexOf('config:');
+      if (cfgIdx < 0) continue;
+      const after = rest.slice(cfgIdx);
+      const permMatch = /permission:\s*([A-Za-z0-9_.'"]+)/.exec(after);
+      if (!permMatch) continue;
+      let perm = permMatch[1]!;
+      if (perm.startsWith("'") || perm.startsWith('"')) perm = perm.slice(1, -1);
+      else if (perm.startsWith('PERMISSIONS.')) {
+        const key = perm.slice('PERMISSIONS.'.length) as keyof typeof PERMISSIONS;
+        perm = PERMISSIONS[key] ?? perm;
+      } else if (perm === 'PUBLIC_PERMISSION') perm = PUBLIC_PERMISSION;
+      out.push({ method, path: rawPath, permission: perm, file });
+    }
+  }
+  return out;
+}
+

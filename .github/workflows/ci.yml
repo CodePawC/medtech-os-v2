@@ -41,6 +41,7 @@ jobs:
       - run: npm run typecheck
       - run: npx eslint .
       - run: npm run check:templates
+      - run: npm run check:routes
 
   # 门禁 6：依赖边界（dependency-cruiser + 6 条规则负向验证）
   depcruise:

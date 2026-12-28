@@ -19,8 +19,21 @@ export const ROLES = {
   APP: 'medtech_v2_app',
 } as const;
 
-/** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 仅基础表）。 */
-export const S1_TABLES = ['idempotency_keys', 'outbox_events', 'audit_logs', 'schema_versions'] as const;
+/** S2 认证/RBAC/种子表清单（与 registry.ts TABLES 同步维护；迁移/授权脚本按 registry 全表授权）。 */
+export const S2_TABLES = [
+  'users',
+  'roles',
+  'permissions',
+  'role_permissions',
+  'user_roles',
+  'auth_sessions',
+  'dictionaries',
+  'site_settings',
+] as const;
+export type S2Table = (typeof S2_TABLES)[number];
+
+/** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 基础表 + S2 认证/RBAC 表）。 */
+export const S1_TABLES = ['idempotency_keys', 'outbox_events', 'audit_logs', 'schema_versions', ...S2_TABLES] as const;
 export type S1Table = (typeof S1_TABLES)[number];
 
 export const OUTBOX_STATUS = {

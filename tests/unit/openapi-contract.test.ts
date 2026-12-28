@@ -41,17 +41,17 @@ describe('OpenAPI 契约快照（门禁 5：每接口契约 + 权限矩阵基线
     }
   });
 
-  it('接口权限矩阵基线：/api/health 公开；/api/v2/events 需会话 Cookie；/ 公开 SSR', async () => {
+  it('接口权限矩阵基线：/api/health 公开；/api/v2/events 需会话 Cookie（匿名 401 AUTH_SESSION_INVALID）；/ 公开 SSR', async () => {
     const app = await buildApp({ env, logger: createLogger({ level: 'silent' }) });
     await app.ready();
     try {
       // 健康检查：匿名可访问
       const health = await app.inject({ method: 'GET', url: '/api/health' });
       expect(health.statusCode).not.toBe(401);
-      // SSE：匿名 401，带 session Cookie 进入事件流（此处用连接数上限验证通过鉴权后的分支）
+      // SSE：匿名 401 AUTH_SESSION_INVALID
       const anon = await app.inject({ method: 'GET', url: '/api/v2/events' });
       expect(anon.statusCode).toBe(401);
-      expect(anon.json()).toMatchObject({ success: false, error: { code: 'UNAUTHORIZED' } });
+      expect(anon.json()).toMatchObject({ success: false, error: { code: 'AUTH_SESSION_INVALID' } });
       // 首页：匿名可访问（200）
       const home = await app.inject({ method: 'GET', url: '/' });
       expect(home.statusCode).toBe(200);
