@@ -1,0 +1,36 @@
+<section class="hero" aria-labelledby="home-title">
+  <h1 id="home-title">系统状态</h1>
+  <p class="lead">当前状态：<strong class="state-<%= it.statusState %>"><%= it.statusLabel %></strong></p>
+  <p class="muted"><%= it.dbLabel %></p>
+</section>
+
+<section class="cards" aria-label="运行信息">
+  <article class="card">
+    <h2>应用</h2>
+    <dl class="kv">
+      <dt>版本</dt><dd><%= it.appVersion %></dd>
+      <dt>环境</dt><dd><%= it.environment %></dd>
+      <dt>运行时</dt><dd>Node 24 LTS · Fastify 5</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <h2>接口</h2>
+    <dl class="kv">
+      <dt>健康检查</dt><dd><a href="/api/health">/api/health</a></dd>
+      <dt>事件流</dt><dd>/api/v2/events</dd>
+      <dt>API 文档</dt><dd><a href="/api/v2/docs">/api/v2/docs</a></dd>
+    </dl>
+  </article>
+</section>
+
+<section class="panel" aria-labelledby="checks-title">
+  <h2 id="checks-title">检查项</h2>
+  <ul class="checklist">
+<% for (const item of it.checks) { %>
+    <li class="check check-<%= item.state %>">
+      <span class="check-label"><%= item.label %></span>
+      <span class="check-value"><%= item.value %></span>
+    </li>
+<% } %>
+  </ul>
+</section>

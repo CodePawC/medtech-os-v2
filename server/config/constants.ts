@@ -1,0 +1,47 @@
+/** 全局常量：错误码、默认值、路径约定。 */
+
+export const API_PREFIX = '/api/v2';
+export const SSE_PATH = `${API_PREFIX}/events`;
+export const HEALTH_PATH = '/api/health';
+export const DOCS_PATH = `${API_PREFIX}/docs`;
+
+export const PAGINATION = {
+  defaultPage: 1,
+  defaultPageSize: 20,
+  maxPageSize: 200,
+} as const;
+
+/** SSE 事件只允许这四个字段：实体、ID、版本、类型。 */
+export const SSE_EVENT_FIELDS = ['entity', 'id', 'version', 'type'] as const;
+
+export const ROLES = {
+  OWNER: 'medtech_v2_owner',
+  APP: 'medtech_v2_app',
+} as const;
+
+/** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 仅基础表）。 */
+export const S1_TABLES = ['idempotency_keys', 'outbox_events', 'audit_logs', 'schema_versions'] as const;
+export type S1Table = (typeof S1_TABLES)[number];
+
+export const OUTBOX_STATUS = {
+  PENDING: 'pending',
+  PROCESSING: 'processing',
+  DELIVERED: 'delivered',
+  DEAD: 'dead',
+} as const;
+export type OutboxStatus = (typeof OUTBOX_STATUS)[keyof typeof OUTBOX_STATUS];
+
+export const HTTP_STATUS = {
+  ok: 200,
+  created: 201,
+  noContent: 204,
+  badRequest: 400,
+  unauthorized: 401,
+  forbidden: 403,
+  notFound: 404,
+  conflict: 409,
+  unprocessable: 422,
+  tooMany: 429,
+  internal: 500,
+  serviceUnavailable: 503,
+} as const;

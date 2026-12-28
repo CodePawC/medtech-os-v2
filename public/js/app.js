@@ -1,0 +1,1 @@
+"use strict";(()=>{(function(){"use strict";function t(){const e=document.documentElement,n=typeof window.htmx<"u"&&window.htmx.config.allowEval===!1;e.setAttribute("data-htmx-ready",n?"true":"false")}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",t):t()})();})();

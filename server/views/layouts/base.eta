@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= it.title %></title>
+  <link rel="stylesheet" href="<%= it.assets.css %>">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><%= it.title %></div>
+    <nav class="nav" aria-label="主导航">
+      <a href="/">首页</a>
+      <a href="/api/health">健康检查</a>
+      <a href="/api/v2/docs">API 文档</a>
+    </nav>
+  </header>
+  <main class="page">
+    <%~ it.body %>
+  </main>
+  <footer class="footer">
+    <span>MEDTECH OS v2 · v<%= it.appVersion %></span>
+    <span>环境：<%= it.environment %></span>
+  </footer>
+  <script src="<%= it.assets.htmx %>" defer></script>
+  <script src="<%= it.assets.htmxInit %>" defer></script>
+  <script src="<%= it.assets.appJs %>" defer></script>
+</body>
+</html>

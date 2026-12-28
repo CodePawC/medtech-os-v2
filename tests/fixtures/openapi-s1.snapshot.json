@@ -1,0 +1,43 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MEDTECH OS v2 API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 首页",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "健康检查（含数据库 SELECT 1）",
+        "responses": [
+          "200",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/events": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "SSE 事件流（Cookie 鉴权占位，心跳 15s）",
+        "responses": [
+          "200"
+        ]
+      }
+    }
+  }
+}
