@@ -5,7 +5,7 @@
 
 ## 当前阶段
 
-- **S1 工程骨架**：已完成（PR #3 合并 `bb405dc`）；**S2-a auth + rbac + audit**：已完成待 PM 验收（分支 `feat/s2-auth-rbac`，PR 待开）
+- **S1 工程骨架**：已完成（PR #3 合并 `bb405dc`）；**S2-a auth + rbac + audit**：已完成待 PM 验收（分支 `feat/s2-auth-rbac`，PR #5，CI 全绿）
 - `main` 已含 PR #1（`190d601`）、PR #2（`7a8e62c`，pre-push 防直推护栏）、PR #3（`bb405dc`，S1 工程骨架）与 PR #4（`bebadfb`，PROGRESS 记录 S1 完成）；`main` 当前 `d7a2b27`
 
 ## 已完成
@@ -30,7 +30,7 @@
   - PM 验收修正（同一 PR 追加 commit）：`server/app.ts` 拆分至 108 行（≤150）、`server/server.ts` 拆分至 66 行（≤80）；`scripts/check-lines.mjs` 增加蓝图 §2.2 专属上限检查（`server/app.ts ≤150`、`server/server.ts ≤80`，违反 exit 1）；新增 `server/db/registry.ts`（表/迁移/备份策略 + JSONB 白名单例外，`outbox_events.event_data` 登记）；`server/modules/health/repository.ts` 承载 `SELECT 1`（service 不写 SQL）；`deploy/postgres/init-roles.sh` shebang 改 `#!/bin/ash`（支持 `set -euo pipefail`）
 
 - 2026-12-28 PR #4 `chore/s1-progress-done`（合并 `bebadfb`，CI run #6/#7 均 `success`）：记录 PR #3 合并与 S1 完成，`main` 更新至 `d7a2b27`
-- 2026-12-28 **S2-a auth + rbac + audit 全链路（`feat/s2-auth-rbac`，本地十项门禁全部通过，PR 待开）**：
+- 2026-12-28 **S2-a auth + rbac + audit 全链路（`feat/s2-auth-rbac`，PR #5，本地十项门禁全部通过 + CI 全绿）**：
   - 迁移 `0002_auth_rbac`（`server/db/migrations/0002_auth_rbac.ts`）：`users` / `roles` / `permissions` / `role_permissions` / `user_roles` / `auth_sessions`（独立关系表：token_hash、过期、IP/UA、轮换、撤销，无整文档缓存）/ `dictionaries` / `site_settings`；空库种子=4 角色 + 18 权限点 + 角色权限映射 + 默认管理员 `USR-0001/admin`（`Medtech#Init2026`，`must_change_password=true`）+ 字典 + 站点设置；`registry.ts` / `S2_TABLES` 同步登记
   - 认证（`server/modules/auth/`）：异步 `crypto.scrypt`（N=2^15, r=8, p=1）+ `timingSafeEqual`（`password.ts`）；会话 Cookie `HttpOnly; Secure; SameSite=Lax; Path=/`（写入与清除属性一致）；`POST /api/v2/auth/{login,logout,change-password,rotate}`、`GET /api/v2/auth/{me,sessions}`、`DELETE /api/v2/auth/sessions/:id`；首次登录强制改密（守卫 403 `AUTH_PASSWORD_CHANGE_REQUIRED`）；登出/改密/轮换使旧 token 立即失效；登录失败锁定 `LoginLockout`（Redis + 进程内降级）；SSR `/login` `/change-password` `/logout` 与首页登录态
   - CSRF（`server/shared/csrf.ts` + `guard.ts`）：Cookie 认证写请求 Origin 严格匹配站点 Host/协议；无 Origin 退回 `X-Requested-With: XMLHttpRequest`；`Origin: null`/非法 Origin 拒绝；认证先于 CSRF（匿名受保护路由 401）；`Referrer-Policy: same-origin` 保证同源写请求携带真实 Origin
@@ -67,4 +67,4 @@
 | #2 | chore/pre-push-hook | chore | 已合并（7a8e62c） | 2026-12-28 | `.githooks/pre-push` 防直推 main + `.gitattributes` LF + COLLABORATION 启用命令与部署边界 |
 | #3 | feat/s1-scaffold | S1 | 已合并（bb405dc） | 2026-12-28 | S1 工程骨架：Fastify + kernel 骨架 + 迁移/角色演练 + htmx/CSP + CI 十项门禁 + 部署资产（含 PM 验收修正 `f9912fc`：app.ts 108 行 / server.ts 66 行 / 专属行数门禁 / registry.ts / health repository / init-roles.sh `#!/bin/ash`） |
 | #4 | chore/s1-progress-done | chore | 已合并（bebadfb） | 2026-12-28 | 记录 PR #3 合并与 S1 完成（PROGRESS 小 PR，CI run #6/#7 success） |
-| 待开 | feat/s2-auth-rbac | S2-a | 待 PM 验收 | 2026-12-28 | auth + rbac + audit 全链路：0002 迁移与种子、scrypt + timingSafeEqual、auth_sessions 会话 Cookie/轮换/撤销、Origin + X-Requested-With CSRF、权限点 RBAC + 每接口×每角色矩阵、check-routes lint、审计同事务、Redis 限流/登录锁定 + 进程内降级、OpenAPI 快照、e2e 登录改密登出 |
+| #5 | feat/s2-auth-rbac | S2-a | 已开，CI 全绿，待 PM 验收 | 2026-12-28 | auth + rbac + audit 全链路：0002 迁移与种子、scrypt + timingSafeEqual、auth_sessions 会话 Cookie/轮换/撤销、Origin + X-Requested-With CSRF、权限点 RBAC + 每接口×每角色矩阵、check-routes lint、审计同事务、Redis 限流/登录锁定 + 进程内降级、OpenAPI 快照、e2e 登录改密登出（commit `de02f73`，CI run #9/#10 八 job 全 `success`） |
