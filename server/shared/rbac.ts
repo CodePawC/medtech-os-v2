@@ -39,6 +39,10 @@ export const PERMISSIONS = {
   WORKORDER_READ: 'workorder:read',
   WORKORDER_WRITE: 'workorder:write',
   WORKORDER_DISPATCH: 'workorder:dispatch',
+  APPROVAL_READ: 'approval:read',
+  APPROVAL_CREATE: 'approval:create',
+  APPROVAL_DECIDE: 'approval:decide',
+  APPROVAL_ARCHIVE: 'approval:archive',
 } as const;
 
 export type KnownPermission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -84,6 +88,10 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: PERMISSIONS.WORKORDER_READ, module: 'workorder', description: '查看工单' },
   { key: PERMISSIONS.WORKORDER_WRITE, module: 'workorder', description: '创建/处理工单' },
   { key: PERMISSIONS.WORKORDER_DISPATCH, module: 'workorder', description: '派工' },
+  { key: PERMISSIONS.APPROVAL_READ, module: 'approval', description: '查看审批列表与详情（敏感字段按权限脱敏）' },
+  { key: PERMISSIONS.APPROVAL_CREATE, module: 'approval', description: '发起/保存审批申请并提交草稿' },
+  { key: PERMISSIONS.APPROVAL_DECIDE, module: 'approval', description: '审批同意/驳回（按节点角色校验）' },
+  { key: PERMISSIONS.APPROVAL_ARCHIVE, module: 'approval', description: '归档已通过/已驳回的审批' },
 ];
 
 export const ROLE_CATALOG: readonly RoleDefinition[] = [
@@ -109,6 +117,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.EVENTS_READ,
     PERMISSIONS.EQUIPMENT_READ,
     PERMISSIONS.WORKORDER_READ,
+    PERMISSIONS.APPROVAL_READ,
   ],
   engineer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -123,6 +132,9 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.WORKORDER_READ,
     PERMISSIONS.WORKORDER_WRITE,
     PERMISSIONS.WORKORDER_DISPATCH,
+    PERMISSIONS.APPROVAL_READ,
+    PERMISSIONS.APPROVAL_CREATE,
+    PERMISSIONS.APPROVAL_DECIDE,
   ],
   viewer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -134,6 +146,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.EVENTS_READ,
     PERMISSIONS.EQUIPMENT_READ,
     PERMISSIONS.WORKORDER_READ,
+    PERMISSIONS.APPROVAL_READ,
   ],
 };
 

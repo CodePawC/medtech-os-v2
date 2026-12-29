@@ -16,6 +16,8 @@ export const ERROR_CODES = {
   STATE_INVALID_TRANSITION: 'STATE_INVALID_TRANSITION',
   STATE_FORBIDDEN_ROLE: 'STATE_FORBIDDEN_ROLE',
   STATE_GUARD_FAILED: 'STATE_GUARD_FAILED',
+  // S2-b approvals 模块错误码
+  APPROVAL_NOT_FOUND: 'APPROVAL_NOT_FOUND',
   // S2 auth 模块错误码（与 server/modules/auth/schema.ts 的 AUTH_ERROR_CODES 保持一致，全局唯一）
   AUTH_INVALID_CREDENTIALS: 'AUTH_INVALID_CREDENTIALS',
   AUTH_ACCOUNT_LOCKED: 'AUTH_ACCOUNT_LOCKED',
@@ -68,10 +70,12 @@ export const forbidden = (message = '无权限执行此操作', details?: unknow
   new AppError(ERROR_CODES.FORBIDDEN, HTTP_STATUS.forbidden, message, details);
 export const notFound = (message = '资源不存在'): AppError =>
   new AppError(ERROR_CODES.NOT_FOUND, HTTP_STATUS.notFound, message);
-export const conflict = (code: string, message: string, details?: unknown): AppError =>
-  new AppError(code, HTTP_STATUS.conflict, message, details);
-export const unprocessable = (code: string, message: string, details?: unknown): AppError =>
-  new AppError(code, HTTP_STATUS.unprocessable, message, details);
+export function conflict(code: string, message: string, details?: unknown): AppError {
+  return new AppError(code, HTTP_STATUS.conflict, message, details);
+}
+export function unprocessable(code: string, message: string, details?: unknown): AppError {
+  return new AppError(code, HTTP_STATUS.unprocessable, message, details);
+}
 export const internal = (message = '服务器内部错误'): AppError =>
   new AppError(ERROR_CODES.INTERNAL_ERROR, HTTP_STATUS.internal, message);
 

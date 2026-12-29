@@ -299,21 +299,3 @@ code {
   display: inline;
   margin: 0;
 }
-
-@media (max-width: 768px) {
-  .topbar {
-    padding: var(--space-2) var(--space-3);
-  }
-
-  .page {
-    padding: var(--space-3);
-  }
-
-  .cards {
-    grid-template-columns: 1fr;
-  }
-
-  .check {
-    flex-direction: column;
-  }
-}

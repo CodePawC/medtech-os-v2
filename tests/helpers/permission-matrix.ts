@@ -64,6 +64,27 @@ export const PERMISSION_MATRIX: readonly MatrixEndpoint[] = [
   { method: 'GET', path: '/change-password', permission: PERMISSIONS.AUTH_CHANGE_PASSWORD, requiresSession: true, expected: byPermission(PERMISSIONS.AUTH_CHANGE_PASSWORD) },
   { method: 'POST', path: '/change-password', permission: PERMISSIONS.AUTH_CHANGE_PASSWORD, requiresSession: true, expected: byPermission(PERMISSIONS.AUTH_CHANGE_PASSWORD) },
   { method: 'POST', path: '/logout', permission: PERMISSIONS.AUTH_LOGOUT, requiresSession: true, expected: byPermission(PERMISSIONS.AUTH_LOGOUT) },
+  // ---- 审批（S2-b）：API ----
+  { method: 'GET', path: '/api/v2/approvals', permission: PERMISSIONS.APPROVAL_READ, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_READ) },
+  { method: 'POST', path: '/api/v2/approvals', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },
+  { method: 'GET', path: '/api/v2/approvals/:id', permission: PERMISSIONS.APPROVAL_READ, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_READ) },
+  { method: 'PUT', path: '/api/v2/approvals/:id', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },
+  { method: 'POST', path: '/api/v2/approvals/:id/submit', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },
+  { method: 'POST', path: '/api/v2/approvals/:id/decisions', permission: PERMISSIONS.APPROVAL_DECIDE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_DECIDE) },
+  { method: 'POST', path: '/api/v2/approvals/:id/archive', permission: PERMISSIONS.APPROVAL_ARCHIVE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_ARCHIVE) },
+  { method: 'POST', path: '/api/v2/approvals/:id/attachments', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },
+  { method: 'GET', path: '/api/v2/approvals/:id/attachments/:attachmentId/download', permission: PERMISSIONS.APPROVAL_READ, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_READ) },
+  // ---- 审批（S2-b）：SSR 页面 ----
+  { method: 'GET', path: '/approvals', permission: PERMISSIONS.APPROVAL_READ, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_READ) },
+  { method: 'GET', path: '/approvals/new', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },
+  { method: 'POST', path: '/approvals', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },
+  { method: 'GET', path: '/approvals/:id', permission: PERMISSIONS.APPROVAL_READ, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_READ) },
+  { method: 'GET', path: '/approvals/:id/edit', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },
+  { method: 'POST', path: '/approvals/:id', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },
+  { method: 'GET', path: '/approvals/:id/decide', permission: PERMISSIONS.APPROVAL_DECIDE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_DECIDE) },
+  { method: 'POST', path: '/approvals/:id/decisions', permission: PERMISSIONS.APPROVAL_DECIDE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_DECIDE) },
+  { method: 'POST', path: '/approvals/:id/submit', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },
+  { method: 'POST', path: '/approvals/:id/archive', permission: PERMISSIONS.APPROVAL_ARCHIVE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_ARCHIVE) },
 ];
 
 /** 从路由源码提取 `app.<method>('<path>', { config: { permission: <expr> ...` 声明。 */

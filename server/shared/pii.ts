@@ -21,6 +21,14 @@ export function maskName(value: string | null | undefined): string {
   return `${v[0]}${'*'.repeat(v.length - 1)}`;
 }
 
+/** 金额脱敏：不泄露任何数字位，仅保留货币符号占位（金额按权限脱敏）。 */
+export function maskMoney(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '';
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) return '***';
+  return '¥ ****';
+}
+
 /** 通用键名脱敏（递归）：键名命中敏感清单时替换值。 */
 const SENSITIVE_KEY = /(password|passwd|secret|token|authorization|cookie|idcard|id_card|phone|mobile)/i;
 

@@ -1,0 +1,41 @@
+<section class="hero" aria-labelledby="form-title">
+  <h1 id="form-title"><%= it.title %></h1>
+  <p class="muted">字段由声明式 schema 驱动渲染；提交与决策均走命令处理器（行锁 + 版本 + 幂等 + 审计/outbox 同事务）。</p>
+</section>
+
+<% if (it.error) { %>
+  <p class="form-error" role="alert"><%= it.error %></p>
+<% } %>
+
+<section class="panel" aria-labelledby="form-panel-title">
+  <h2 id="form-panel-title">采购增配申请信息</h2>
+  <form method="post" action="<%= it.formAction %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.idempotencyKey %>">
+<% if (it.expectedVersion !== null) { %>
+    <input type="hidden" name="expectedVersion" value="<%= it.expectedVersion %>">
+<% } %>
+<% for (const field of it.fields) { %>
+  <% if (field.type === 'textarea') { %>
+    <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+    <textarea id="f-<%= field.name %>" name="<%= field.name %>" rows="3" maxlength="<%= field.maxLength || 4000 %>"<%= field.required ? ' required' : '' %>><%= it.values[field.name] %></textarea>
+    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+  <% } else if (field.type === 'select') { %>
+    <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+    <select id="f-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+    <% for (const opt of field.options) { %>
+      <option value="<%= opt.value %>"<%= it.values[field.name] === opt.value ? ' selected' : '' %>><%= opt.label %></option>
+    <% } %>
+    </select>
+  <% } else { %>
+    <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+    <input id="f-<%= field.name %>" name="<%= field.name %>" type="<%= field.type === 'money' ? 'text' : field.type %>" value="<%= it.values[field.name] %>"<%= field.inputMode ? ` inputmode="${field.inputMode}"` : '' %><%= field.maxLength ? ` maxlength="${field.maxLength}"` : '' %><%= field.min !== undefined ? ` min="${field.min}"` : '' %><%= field.max !== undefined ? ` max="${field.max}"` : '' %><%= field.placeholder ? ` placeholder="${field.placeholder}"` : '' %><%= field.required ? ' required' : '' %>>
+    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+  <% } %>
+<% } %>
+    <div class="form-actions">
+      <button type="submit" name="intent" value="draft" class="button button-secondary">保存草稿</button>
+      <button type="submit" name="intent" value="submit" class="button">保存并提交</button>
+      <a class="button button-ghost" href="<%= it.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>

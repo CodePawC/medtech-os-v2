@@ -19,7 +19,7 @@ describe('shared/rbac 权限点目录与角色映射', () => {
   it('权限点 key 全局唯一，格式为 module:action（或 module:sub:action）', () => {
     const keys = PERMISSION_CATALOG.map((p) => p.key);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(keys.length).toBe(18);
+    expect(keys.length).toBe(22);
     for (const k of keys) expect(k).toMatch(/^[a-z][a-z0-9_-]*(:[a-z][a-z0-9_-]*)+$/);
     for (const p of PERMISSION_CATALOG) expect(p.description.length).toBeGreaterThan(0);
   });

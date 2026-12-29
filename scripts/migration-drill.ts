@@ -46,9 +46,10 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     steps.push('roles: owner/app created, app NOSUPERUSER NOCREATEDB NOCREATEROLE, timeouts set');
   }
 
-  // 1) owner up → down → up（S1 + S2 两条迁移）
+  // 1) owner up → down → up（S1 + S2 + S3 三条迁移）
   const S1_CORE = ['schema_versions', 'idempotency_keys', 'outbox_events', 'audit_logs'];
   const S2_CORE = ['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings'];
+  const S3_CORE = ['approval_applications', 'approval_procurement_increase_details', 'approval_attachments', 'approval_audit_logs'];
   runMigrate('up', ownerUrl);
   steps.push('owner up: OK');
   const owner = new Client({ connectionString: ownerUrl });
@@ -58,18 +59,18 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
       `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`,
     );
     const names = tablesAfterUp.rows.map((r) => r.table_name);
-    for (const t of ['pgmigrations', ...S1_CORE, ...S2_CORE]) {
+    for (const t of ['pgmigrations', ...S1_CORE, ...S2_CORE, ...S3_CORE]) {
       assert(names.includes(t), `up 后缺少表 ${t}（实际：${names.join(',')}）`);
     }
     const ledger1 = await owner.query<{ name: string }>(`SELECT name FROM "${MIGRATIONS_TABLE}" ORDER BY id`);
     assert(
-      ledger1.rowCount === 2 && ledger1.rows[0]?.name === '0001_init_core' && ledger1.rows[1]?.name === '0002_auth_rbac',
-      `pgmigrations 应有 2 条（0001_init_core, 0002_auth_rbac），实际 ${JSON.stringify(ledger1.rows)}`,
+      ledger1.rowCount === 3 && ledger1.rows[0]?.name === '0001_init_core' && ledger1.rows[1]?.name === '0002_auth_rbac' && ledger1.rows[2]?.name === '0003_approvals_sample',
+      `pgmigrations 应有 3 条（0001_init_core, 0002_auth_rbac, 0003_approvals_sample），实际 ${JSON.stringify(ledger1.rows)}`,
     );
     const versions = await owner.query<{ version: string }>(`SELECT version FROM schema_versions ORDER BY version`);
     assert(
-      versions.rows.map((r) => r.version).join(',') === '0001,0002',
-      `schema_versions 应为 0001,0002，实际 ${JSON.stringify(versions.rows)}`,
+      versions.rows.map((r) => r.version).join(',') === '0001,0002,0003',
+      `schema_versions 应为 0001,0002,0003，实际 ${JSON.stringify(versions.rows)}`,
     );
     const seedCounts = await owner.query<{ roles: number; perms: number; role_perms: number; admins: number; dicts: number; settings: number }>(
       `SELECT (SELECT count(*)::int FROM roles) AS roles, (SELECT count(*)::int FROM permissions) AS perms,
@@ -78,10 +79,33 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
               (SELECT count(*)::int FROM dictionaries) AS dicts, (SELECT count(*)::int FROM site_settings) AS settings`,
     );
     const sc = seedCounts.rows[0];
-    assert(sc && sc.roles >= 4 && sc.perms >= 18 && sc.role_perms >= 40 && sc.admins === 1 && sc.dicts >= 1 && sc.settings >= 1, `S2 种子计数异常：${JSON.stringify(sc)}`);
-    steps.push('owner up: S1+S2 tables + pgmigrations ledger (2) + schema_versions (0001,0002) + seed counts OK');
+    assert(sc && sc.roles >= 4 && sc.perms >= 22 && sc.role_perms >= 60 && sc.admins === 1 && sc.dicts >= 1 && sc.settings >= 1, `S2/S3 种子计数异常：${JSON.stringify(sc)}`);
+    steps.push('owner up: S1+S2+S3 tables + pgmigrations ledger (3) + schema_versions (0001,0002,0003) + seed counts OK');
   } finally {
     await owner.end();
+  }
+
+  // down 一条：仅回滚 0003（验证 0003.down 可逆：审批表删除 + 审批权限点移除；S1+S2 表保留）
+  runMigrate('down', ownerUrl, 1);
+  const ownerS3 = new Client({ connectionString: ownerUrl });
+  await ownerS3.connect();
+  try {
+    const tablesAfterS3Down = await ownerS3.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`,
+    );
+    const s3Names = tablesAfterS3Down.rows.map((r) => r.table_name);
+    for (const t of S3_CORE) assert(!s3Names.includes(t), `0003 down 后表 ${t} 应已删除`);
+    for (const t of [...S1_CORE, ...S2_CORE]) assert(s3Names.includes(t), `0003 down 后表 ${t} 应保留`);
+    const ledgerS3 = await ownerS3.query<{ name: string }>(`SELECT name FROM "${MIGRATIONS_TABLE}" ORDER BY id`);
+    assert(
+      ledgerS3.rowCount === 2 && ledgerS3.rows[0]?.name === '0001_init_core' && ledgerS3.rows[1]?.name === '0002_auth_rbac',
+      `0003 down 后 pgmigrations 应仅剩 0001_init_core + 0002_auth_rbac，实际 ${JSON.stringify(ledgerS3.rows)}`,
+    );
+    const approvalPerms = await ownerS3.query<{ c: number }>(`SELECT count(*)::int AS c FROM permissions WHERE key LIKE 'approval:%'`);
+    assert(approvalPerms.rows[0]?.c === 0, `0003 down 后 approval:* 权限点应已删除，实际 ${approvalPerms.rows[0]?.c}`);
+    steps.push('owner down 1 (0003_approvals_sample): S3 approval tables + approval permissions dropped + S1/S2 tables kept + ledger has 0001,0002 OK');
+  } finally {
+    await ownerS3.end();
   }
 
   // down 一条：仅回滚 0002（验证 0002.down 可逆、S1 表保留、种子随表删除）
@@ -111,12 +135,12 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
       `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`,
     );
     const names = tablesAfterDown.rows.map((r) => r.table_name);
-    for (const t of [...S1_CORE, ...S2_CORE]) {
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE]) {
       assert(!names.includes(t), `down 后表 ${t} 应已删除`);
     }
     const ledger2 = await owner2.query(`SELECT count(*)::int AS c FROM "${MIGRATIONS_TABLE}"`);
     assert(ledger2.rows[0]?.c === 0, 'down 后 pgmigrations 应为空');
-    steps.push('owner down: all S1+S2 tables dropped + ledger empty OK');
+    steps.push('owner down: all S1+S2+S3 tables dropped + ledger empty OK');
   } finally {
     await owner2.end();
   }
@@ -127,8 +151,8 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   try {
     const ledger3 = await owner3.query<{ name: string }>(`SELECT name FROM "${MIGRATIONS_TABLE}" ORDER BY id`);
     assert(
-      ledger3.rowCount === 2 && ledger3.rows[0]?.name === '0001_init_core' && ledger3.rows[1]?.name === '0002_auth_rbac',
-      '再次 up 后 pgmigrations 应重新记录 0001_init_core + 0002_auth_rbac',
+      ledger3.rowCount === 3 && ledger3.rows[0]?.name === '0001_init_core' && ledger3.rows[1]?.name === '0002_auth_rbac' && ledger3.rows[2]?.name === '0003_approvals_sample',
+      '再次 up 后 pgmigrations 应重新记录 0001_init_core + 0002_auth_rbac + 0003_approvals_sample',
     );
     steps.push('owner up (again): OK');
   } finally {

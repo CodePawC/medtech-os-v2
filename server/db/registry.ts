@@ -39,6 +39,10 @@ export const TABLES: readonly TableRegistration[] = [
   { name: 'auth_sessions', migration: '0002_auth_rbac', backup: BACKUP_STRATEGY, description: '认证会话独立关系表（token hash/过期/IP/UA/轮换/撤销）' },
   { name: 'dictionaries', migration: '0002_auth_rbac', backup: BACKUP_STRATEGY, description: '字典（系统内置）' },
   { name: 'site_settings', migration: '0002_auth_rbac', backup: BACKUP_STRATEGY, description: '站点设置（系统内置）' },
+  { name: 'approval_applications', migration: '0003_approvals_sample', backup: BACKUP_STRATEGY, description: '审批申请公共表（状态/版本/申请人/紧急度；不含 JSONB 明细）' },
+  { name: 'approval_procurement_increase_details', migration: '0003_approvals_sample', backup: BACKUP_STRATEGY, description: '采购增配审批分类型明细（规范列：预算/金额/供应商/比价/论证）' },
+  { name: 'approval_attachments', migration: '0003_approvals_sample', backup: BACKUP_STRATEGY, description: '审批附件元数据（对象键/大小/类型；文件走 MinIO 适配器）' },
+  { name: 'approval_audit_logs', migration: '0003_approvals_sample', backup: BACKUP_STRATEGY, description: '审批流转与签批记录（operator_id + 时间 + 意见；只追加）' },
   { name: 'pgmigrations', migration: 'node-pg-migrate ledger', backup: BACKUP_STRATEGY, description: '迁移账本（工具维护）' },
 ];
 
@@ -48,6 +52,11 @@ export const MIGRATIONS: readonly { readonly version: string; readonly file: str
     version: '0002',
     file: '0002_auth_rbac.ts',
     tables: ['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings'],
+  },
+  {
+    version: '0003',
+    file: '0003_approvals_sample.ts',
+    tables: ['approval_applications', 'approval_procurement_increase_details', 'approval_attachments', 'approval_audit_logs'],
   },
 ];
 
