@@ -4,7 +4,7 @@ import { getPrincipal } from '../../shared/request-auth.js';
 import type { AppEnv } from '../../config/env.js';
 import type { AuthService } from './service.js';
 import { sessionCookieOptions, sessionCookieClearOptions, SESSION_COOKIE_NAME } from './cookie.js';
-import { loginFormSchema, changePasswordFormSchema, emptyQuerySchema } from './schema.js';
+import { loginFormSchema, loginQuerySchema, changePasswordFormSchema, emptyQuerySchema } from './schema.js';
 
 export interface AuthPagesDeps {
   readonly authService: AuthService;
@@ -50,8 +50,42 @@ function baseVm(env: Pick<AppEnv, 'APP_ENV'> | undefined, title: string): Record
   };
 }
 
-function loginVm(env: Pick<AppEnv, 'APP_ENV'> | undefined, error: string | null): Record<string, unknown> {
-  return { ...baseVm(env, '登录 · MEDTECH OS v2'), error };
+function loginVm(env: Pick<AppEnv, 'APP_ENV'> | undefined, error: string | null, next: unknown = ''): Record<string, unknown> {
+  return { ...baseVm(env, '登录 · MEDTECH OS v2'), error, next: nextForVm(next) };
+}
+
+/**
+ * 登录后回跳目标安全校验：仅允许站内相对路径（单个 `/` 开头），否则回退 `/`。
+ * 拒绝：非字符串/空/超 512、`//` 开头、含反斜杠、路径部分含冒号（协议/端口前缀）、
+ *      含控制字符或换行、以 `/login` 或 `/api/` 开头（避免登录循环与 API 跳转）。
+ */
+export function safeNextPath(raw: unknown): string {
+  if (typeof raw !== 'string') return '/';
+  if (raw.length === 0 || raw.length > 512) return '/';
+  if (!raw.startsWith('/') || raw.startsWith('//')) return '/';
+  if (raw.includes('\\')) return '/';
+  for (let i = 0; i < raw.length; i += 1) {
+    const code = raw.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) return '/';
+  }
+  const pathPart = raw.split(/[?#]/, 1)[0] ?? '';
+  if (pathPart.includes(':')) return '/';
+  if (raw.startsWith('/login') || raw.startsWith('/api/')) return '/';
+  return raw;
+}
+
+/** 模板隐藏域回显值：非法/空 next 不回显原串（返回空串，登录后回退 `/`）。 */
+function nextForVm(raw: unknown): string {
+  if (raw === undefined || raw === null || raw === '') return '';
+  const safe = safeNextPath(raw);
+  return safe === '/' && raw !== '/' ? '' : safe;
+}
+
+/** 表单校验失败时从原始 urlencoded 表单体读取 next（parseForm 失败时没有解析结果）。 */
+function rawFormNext(req: FormRequest): unknown {
+  const body = req.body;
+  if (!body || typeof body !== 'object') return undefined;
+  return (body as Record<string, unknown>).next;
 }
 
 function changePasswordVm(env: Pick<AppEnv, 'APP_ENV'> | undefined, principal: { displayName: string; username: string }, error: string | null): Record<string, unknown> {
@@ -80,28 +114,30 @@ export async function registerAuthPages(app: AppInstance, deps: AuthPagesDeps): 
   const auth = deps.authService;
   const env = deps.env ?? app.env;
 
-  app.get('/login', { config: { permission: PUBLIC_PERMISSION }, schema: { tags: ['pages'], summary: 'SSR 登录页', querystring: FORM_QUERY.querystring } } as never, async (req, reply) => {
+  app.get('/login', { config: { permission: PUBLIC_PERMISSION }, schema: { tags: ['pages'], summary: 'SSR 登录页', querystring: loginQuerySchema } } as never, async (req, reply) => {
     const principal = getPrincipal(req);
     if (principal && !principal.mustChangePassword) return reply.redirect('/');
-    return reply.header('Cache-Control', 'no-store').view('pages/login', loginVm(env, null), { layout: 'layouts/base' });
+    const next = (req.query as { next?: string } | undefined)?.next;
+    return reply.header('Cache-Control', 'no-store').view('pages/login', loginVm(env, null, next), { layout: 'layouts/base' });
   });
 
   app.post('/login', { config: { permission: PUBLIC_PERMISSION, csrf: false }, schema: { tags: ['pages'], summary: 'SSR 登录表单提交', querystring: FORM_QUERY.querystring } } as never, async (req, reply) => {
     const r = req as unknown as FormRequest;
     if (!isFormPost(r)) {
-      return reply.status(415).type('text/plain; charset=utf-8').send('仅支持表单提交');
+      return reply.status(415).header('Cache-Control', 'no-store').type('text/plain; charset=utf-8').send('仅支持表单提交');
     }
-    const form = parseForm<{ username: string; password: string }>(r, loginFormSchema);
+    const form = parseForm<{ username: string; password: string; next?: string }>(r, loginFormSchema);
     if (!form) {
-      return reply.status(400).view('pages/login', loginVm(env, '请输入有效的用户名和密码'), { layout: 'layouts/base' });
+      return reply.status(400).header('Cache-Control', 'no-store').view('pages/login', loginVm(env, '请输入有效的用户名和密码', rawFormNext(r)), { layout: 'layouts/base' });
     }
     try {
       const result = await auth.login(form, requestMeta(r));
       const maxAge = Math.floor((new Date(result.expiresAt).getTime() - Date.now()) / 1000);
       reply.setCookie(SESSION_COOKIE_NAME, result.token, sessionCookieOptions(app.env, maxAge));
-      return reply.redirect(result.user.mustChangePassword ? '/change-password' : '/');
+      const target = result.user.mustChangePassword ? '/change-password' : safeNextPath(form.next);
+      return reply.header('Cache-Control', 'no-store').redirect(target);
     } catch (err) {
-      return reply.status(statusOf(err, 401)).view('pages/login', loginVm(env, messageOf(err, '登录失败')), { layout: 'layouts/base' });
+      return reply.status(statusOf(err, 401)).header('Cache-Control', 'no-store').view('pages/login', loginVm(env, messageOf(err, '登录失败'), form.next), { layout: 'layouts/base' });
     }
   });
 

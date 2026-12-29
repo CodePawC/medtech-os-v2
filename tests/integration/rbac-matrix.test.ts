@@ -138,14 +138,23 @@ function headersFor(method: string, path: string, token: string | null): Record<
   return base;
 }
 
-describe('RBAC 权限矩阵集成（每接口 × 每角色：匿名 401 / 缺权限 403 / 允许通过鉴权）', () => {
-  it('匿名：非 public 路由一律 401 AUTH_SESSION_INVALID；public 路由可访问（非 401/403）', async () => {
+describe('RBAC 权限矩阵集成（每接口 × 每角色：匿名页面 302 / 匿名 API 401 / 缺权限 403 / 允许通过鉴权）', () => {
+  it('匿名：非 public 的 SSR 页面 GET（非 /api/）带 Accept: text/html → 302 到 /login?next=… + no-store；非 public 的 API/POST 路由一律 401 AUTH_SESSION_INVALID；public 路由可访问（非 401/403）', async () => {
     for (const ep of PERMISSION_MATRIX) {
       if (ep.expected.anonymous === 'allow') continue;
       if (ep.method === 'GET' && ep.path === '/api/v2/events') continue; // SSE 在下方单独验证
-      const res = await h.app.inject({ method: ep.method, url: concretePath(ep.path, null), headers: headersFor(ep.method, ep.path, null), payload: payloadFor(ep.method, ep.path, null) as never });
-      expect(res.statusCode, `${ep.method} ${ep.path}`).toBe(401);
-      expect(res.json(), `${ep.method} ${ep.path}`).toMatchObject({ success: false, error: { code: 'AUTH_SESSION_INVALID' } });
+      const url = concretePath(ep.path, null);
+      const isSsrPageGet = ep.method === 'GET' && !ep.path.startsWith('/api/');
+      const headers = isSsrPageGet ? { ...headersFor(ep.method, ep.path, null), accept: 'text/html' } : headersFor(ep.method, ep.path, null);
+      const res = await h.app.inject({ method: ep.method, url, headers, payload: payloadFor(ep.method, ep.path, null) as never });
+      if (isSsrPageGet) {
+        expect(res.statusCode, `${ep.method} ${ep.path}`).toBe(302);
+        expect(res.headers.location, `${ep.method} ${ep.path}`).toBe(`/login?next=${encodeURIComponent(url)}`);
+        expect(res.headers['cache-control'], `${ep.method} ${ep.path}`).toBe('no-store');
+      } else {
+        expect(res.statusCode, `${ep.method} ${ep.path}`).toBe(401);
+        expect(res.json(), `${ep.method} ${ep.path}`).toMatchObject({ success: false, error: { code: 'AUTH_SESSION_INVALID' } });
+      }
     }
     for (const ep of PERMISSION_MATRIX.filter((e) => e.expected.anonymous === 'allow')) {
       if (ep.path === '/api/v2/events' || ep.path === '/login') continue; // 登录表单 POST 单独在 auth 集成测试验证

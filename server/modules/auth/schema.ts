@@ -29,6 +29,13 @@ export type ChangePasswordBody = z.infer<typeof changePasswordBodySchema>;
 
 export const emptyQuerySchema = z.object({}).strict();
 
+/** SSR 登录页查询参数：可选 next（登录后回跳目标；长度/安全校验在 pages.ts 的 nextForVm/safeNextPath 完成，非法值静默回退 `/`）。 */
+export const loginQuerySchema = z
+  .object({
+    next: z.string().optional(),
+  })
+  .strict();
+
 export const sessionIdParamSchema = z
   .object({ id: z.string().min(1).max(80).regex(/^SES-[A-Za-z0-9_-]+$/) })
   .strict();
@@ -200,6 +207,7 @@ export const loginFormSchema = z
   .object({
     username: z.string().trim().toLowerCase().min(3).max(64).regex(/^[a-z0-9_.-]+$/),
     password: z.string().min(1).max(256),
+    next: z.string().max(512).optional(),
   })
   .strict();
 
