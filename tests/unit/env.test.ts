@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { loadEnv, envSchema, ConfigError, dbRoleOf, msToPgDuration } from '../../server/config/env.js';
 
-const minimal = { DATABASE_URL: 'postgres://medtech_v2_app:secret@localhost:5432/neondb_v2' };
+const minimal = { DATABASE_URL: 'postgres://medtech_v2_app:secret@localhost:5432/medtech_v2' };
 
 describe('config/env', () => {
   it('最小环境变量可解析，默认值符合蓝图（max 10 / 5s / 心跳 15s / 超时）', () => {

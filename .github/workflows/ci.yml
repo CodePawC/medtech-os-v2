@@ -16,10 +16,10 @@ permissions:
 env:
   NODE_VERSION: '24'
   DATABASE_URL_ADMIN: postgres://postgres:postgres@localhost:5432/postgres
-  APP_DB_NAME: neondb_v2_ci
-  DATABASE_URL_OWNER: postgres://medtech_v2_owner:owner_ci_pw@localhost:5432/neondb_v2_ci
-  DATABASE_URL_APP: postgres://medtech_v2_app:app_ci_pw@localhost:5432/neondb_v2_ci
-  DATABASE_URL: postgres://medtech_v2_app:app_ci_pw@localhost:5432/neondb_v2_ci
+  APP_DB_NAME: medtech_v2_ci
+  DATABASE_URL_OWNER: postgres://medtech_v2_owner:owner_ci_pw@localhost:5432/medtech_v2_ci
+  DATABASE_URL_APP: postgres://medtech_v2_app:app_ci_pw@localhost:5432/medtech_v2_ci
+  DATABASE_URL: postgres://medtech_v2_app:app_ci_pw@localhost:5432/medtech_v2_ci
   OWNER_PASSWORD: owner_ci_pw
   APP_PASSWORD: app_ci_pw
   APP_SESSION_SECRET: ci-only-session-secret-32-bytes!!
@@ -43,6 +43,7 @@ jobs:
       - run: npm run check:templates
       - run: npm run check:routes
       - run: npm run check:nginx
+      - run: npm run check:naming
 
   # 门禁 6：依赖边界（dependency-cruiser + 6 条规则负向验证）
   depcruise:

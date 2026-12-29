@@ -9,7 +9,7 @@ OWNER_ROLE="${MEDTECH_OWNER_ROLE:-medtech_v2_owner}"
 APP_ROLE="${MEDTECH_APP_ROLE:-medtech_v2_app}"
 OWNER_PASSWORD="${MEDTECH_OWNER_PASSWORD:-change-me-owner}"
 APP_PASSWORD="${MEDTECH_APP_PASSWORD:-change-me-app}"
-DB_NAME="${POSTGRES_DB:-neondb_v2}"
+DB_NAME="${POSTGRES_DB:-medtech_v2}"
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$DB_NAME" <<-SQL
   DO \$\$

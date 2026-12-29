@@ -13,7 +13,7 @@ RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-30}"
 MINIO_ALIAS="${MINIO_ALIAS:-medtech}"
 MINIO_BUCKET="${MINIO_BUCKET:-medtech-v2}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-DB_NAME="${PGDATABASE:-neondb_v2}"
+DB_NAME="${PGDATABASE:-medtech_v2}"
 
 umask 077
 mkdir -p "${BACKUP_DIR}"

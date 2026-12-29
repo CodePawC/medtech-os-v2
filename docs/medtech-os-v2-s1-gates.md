@@ -30,7 +30,7 @@
 
 ## 2. node-pg-migrate 与 PG 角色分离的 CI 演练
 
-蓝图已定：`medtech_v2_owner`（迁移/DDL）+ `medtech_v2_app`（仅 DML + `statement_timeout=10s`、`idle_in_transaction_session_timeout=30s`、`lock_timeout=3s`）。S1 的 CI 集成测试按以下顺序执行，任何一步失败即门禁失败：
+蓝图已定：`medtech_v2_owner`（迁移/DDL）+ `medtech_v2_app`（仅 DML + `statement_timeout=10s`、`idle_in_transaction_session_timeout=30s`、`lock_timeout=3s`）。命名规范：PG 库名统一 `medtech_v2*`（CI 临时库 `medtech_v2_ci`、本地测试 `medtech_v2_test`、演练 `medtech_v2_drill`），角色 `medtech_v2_owner` / `medtech_v2_app`，容器 `medtech-v2-*`。S1 的 CI 集成测试按以下顺序执行，任何一步失败即门禁失败：
 
 1. **建角色**（CI 临时 PG 实例）：创建 `medtech_v2_owner`（LOGIN，拥有库/模式）与 `medtech_v2_app`（LOGIN，`NOSUPERUSER NOCREATEDB NOCREATEROLE`，仅授予 `SELECT/INSERT/UPDATE/DELETE` 于业务表 + `USAGE` 于序列；**不授予 DDL 权限、不授予表 owner**）；用 `ALTER ROLE medtech_v2_app SET statement_timeout='10s'; ALTER ROLE ... SET idle_in_transaction_session_timeout='30s'; ALTER ROLE ... SET lock_timeout='3s';`。
 2. **owner 跑迁移**：以 `medtech_v2_owner` 连接执行 `node-pg-migrate up` → `down`（全部回滚）→ `up`（再次迁移），断言 `pgmigrations` 账本记录正确、空库可重建。

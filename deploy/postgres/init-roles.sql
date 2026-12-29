@@ -2,7 +2,7 @@
 -- 目标：独立角色 medtech_v2_owner（迁移/DDL）与 medtech_v2_app（仅 DML + 三个超时）。
 -- 注意：本文件不含真实密钥；执行前把 <CHANGE_ME> 替换为部署机 .env 中的强口令。
 -- 用法（由用户本人在部署机执行）：
---   psql -v ON_ERROR_STOP=1 -U postgres -d neondb_v2 -f deploy/postgres/init-roles.sql
+--   psql -v ON_ERROR_STOP=1 -U postgres -d medtech_v2 -f deploy/postgres/init-roles.sql
 
 -- 1) 角色（若已存在则跳过创建，口令另行 ALTER ROLE）
 DO $$
@@ -26,12 +26,12 @@ ALTER ROLE medtech_v2_app SET idle_in_transaction_session_timeout = '30s';
 ALTER ROLE medtech_v2_app SET lock_timeout = '3s';
 
 -- 4) 库与 schema 归属 owner；app 仅连接 + schema USAGE（无 CREATE）
--- 以下语句需以 postgres 超级用户在目标库内执行（neondb_v2 由用户本人先建库）：
---   ALTER DATABASE neondb_v2 OWNER TO medtech_v2_owner;
+-- 以下语句需以 postgres 超级用户在目标库内执行（medtech_v2 由用户本人先建库）：
+--   ALTER DATABASE medtech_v2 OWNER TO medtech_v2_owner;
 --   REVOKE CREATE ON SCHEMA public FROM PUBLIC;
---   REVOKE ALL ON DATABASE neondb_v2 FROM PUBLIC;
---   GRANT CONNECT, TEMPORARY ON DATABASE neondb_v2 TO medtech_v2_app;
---   GRANT CONNECT, CREATE, TEMPORARY ON DATABASE neondb_v2 TO medtech_v2_owner;
+--   REVOKE ALL ON DATABASE medtech_v2 FROM PUBLIC;
+--   GRANT CONNECT, TEMPORARY ON DATABASE medtech_v2 TO medtech_v2_app;
+--   GRANT CONNECT, CREATE, TEMPORARY ON DATABASE medtech_v2 TO medtech_v2_owner;
 --   ALTER SCHEMA public OWNER TO medtech_v2_owner;
 --   GRANT USAGE ON SCHEMA public TO medtech_v2_app;
 

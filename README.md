@@ -35,13 +35,13 @@ docker run -d --name medtech-v2-pg-test -e POSTGRES_PASSWORD=postgres -p 55432:5
 
 # 建角色/库（owner + app）并跑迁移
 $env:DATABASE_URL_ADMIN = 'postgres://postgres:postgres@localhost:55432/postgres'
-$env:APP_DB_NAME = 'neondb_v2_test'
+$env:APP_DB_NAME = 'medtech_v2_test'
 $env:OWNER_PASSWORD = 'owner_local_dev'
 $env:APP_PASSWORD = 'app_local_dev'
 npx tsx scripts/db-prepare-test.ts
 
 # 启动开发服务（http://127.0.0.1:3000）
-$env:DATABASE_URL = 'postgres://medtech_v2_app:app_local_dev@localhost:55432/neondb_v2_test'
+$env:DATABASE_URL = 'postgres://medtech_v2_app:app_local_dev@localhost:55432/medtech_v2_test'
 npm run dev
 ```
 
@@ -60,7 +60,7 @@ npm start          # node dist/server/main.js
 - 迁移命令（`DATABASE_URL` 指向 owner 连接）：
 
 ```powershell
-$env:DATABASE_URL = 'postgres://medtech_v2_owner:owner_local_dev@localhost:55432/neondb_v2_test'
+$env:DATABASE_URL = 'postgres://medtech_v2_owner:owner_local_dev@localhost:55432/medtech_v2_test'
 npm run migrate:up
 npm run migrate:down
 npm run migrate:up
@@ -70,9 +70,9 @@ npm run migrate:up
 
 ```powershell
 $env:DATABASE_URL_ADMIN = 'postgres://postgres:postgres@localhost:55432/postgres'
-$env:APP_DB_NAME = 'neondb_v2_drill'
-$env:DATABASE_URL_OWNER = 'postgres://medtech_v2_owner:owner_local_dev@localhost:55432/neondb_v2_drill'
-$env:DATABASE_URL_APP = 'postgres://medtech_v2_app:app_local_dev@localhost:55432/neondb_v2_drill'
+$env:APP_DB_NAME = 'medtech_v2_drill'
+$env:DATABASE_URL_OWNER = 'postgres://medtech_v2_owner:owner_local_dev@localhost:55432/medtech_v2_drill'
+$env:DATABASE_URL_APP = 'postgres://medtech_v2_app:app_local_dev@localhost:55432/medtech_v2_drill'
 npm run db:drill
 ```
 

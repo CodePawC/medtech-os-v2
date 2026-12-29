@@ -1,5 +1,5 @@
 // 迁移/角色演练 + 集成测试用 PG 角色初始化脚本（仅本地/CI 临时 PG；不接触生产）。
-// 用法：DATABASE_URL_ADMIN=postgres://postgres:postgres@localhost:55432/postgres APP_DB_NAME=neondb_v2_test tsx scripts/db-setup-roles.ts
+// 用法：DATABASE_URL_ADMIN=postgres://postgres:postgres@localhost:55432/postgres APP_DB_NAME=medtech_v2_test tsx scripts/db-setup-roles.ts
 // 创建：medtech_v2_owner（LOGIN，拥有库/模式）与 medtech_v2_app（LOGIN，NOSUPERUSER NOCREATEDB NOCREATEROLE，仅 DML + 序列 USAGE + 三个超时）。
 import pg from 'pg';
 
@@ -98,7 +98,7 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('scripts/db-
     console.error('DATABASE_URL_ADMIN 未设置（仅本地/CI 临时 PG 管理员连接）');
     process.exit(1);
   }
-  const dbName = process.env.APP_DB_NAME ?? 'neondb_v2_test';
+  const dbName = process.env.APP_DB_NAME ?? 'medtech_v2_test';
   const ownerPassword = process.env.OWNER_PASSWORD ?? 'owner_local_dev';
   const appPassword = process.env.APP_PASSWORD ?? 'app_local_dev';
   await setupRolesAndDatabase({ adminUrl, dbName, ownerPassword, appPassword });
