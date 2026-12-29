@@ -19,6 +19,8 @@ import { registerRbacRoutes } from './modules/auth/rbac.routes.js';
 import { registerAuthPages } from './modules/auth/pages.js';
 import { registerAuthGuard } from './modules/auth/guard.js';
 import { registerApprovalModule } from './modules/approvals/index.js';
+import { registerMasterDataModule } from './modules/master-data/index.js';
+import { registerEquipmentModule } from './modules/equipment/index.js';
 import { AuthService } from './modules/auth/service.js';
 import { RbacService } from './modules/auth/rbac.service.js';
 import { assertDatabase } from './modules/health/service.js';
@@ -53,7 +55,7 @@ async function registerDocs(app: AppInstance): Promise<void> {
   await app.register(fastifySwagger, {
     openapi: {
       openapi: '3.1.0',
-      info: { title: 'MEDTECH OS v2 API', version: '0.2.0', description: 'S2 auth/RBAC/audit 契约（内网文档）' },
+      info: { title: 'MEDTECH OS v2 API', version: '0.3.0', description: 'S2 auth/RBAC/audit + S2-b approvals + S3-a master-data/equipment 契约（内网文档）' },
     },
   });
   await app.register(fastifySwaggerUi, { routePrefix: DOCS_PATH.replace(/^\//, '') });
@@ -129,6 +131,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   await registerRbacRoutes(instance, { rbacService });
   await registerAuthPages(instance, { authService });
   const approvalService = await registerApprovalModule(instance, { pool: opts.pool, eventBus });
+  await registerMasterDataModule(instance, { pool: opts.pool, eventBus });
+  await registerEquipmentModule(instance, { pool: opts.pool, eventBus });
   await registerHomeRoutes(instance, { approvalService });
   return instance;
 }

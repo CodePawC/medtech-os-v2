@@ -35,6 +35,23 @@ function concretePath(path: string, role: string | null): string {
   if (path === '/api/v2/users/:id/roles') return `/api/v2/users/${role ? ROLE_ID[role] : 'USR-0001'}/roles`;
   if (path === '/api/v2/roles/:code/permissions') return '/api/v2/roles/viewer/permissions';
   if (path === '/api/v2/auth/sessions/:id') return '/api/v2/auth/sessions/SES-00000000-0000-0000-0000-000000000000';
+  // 设备台账（S3-a）：具体前缀优先，避免通用 :id 误伤
+  if (path.startsWith('/api/v2/equipment/:id') || path.startsWith('/equipment/:id')) {
+    return path
+      .replace('/api/v2/equipment/:id', '/api/v2/equipment/EQ-00000000000000000000')
+      .replace('/equipment/:id', '/equipment/EQ-00000000000000000000');
+  }
+  // 基础档案（S3-a）
+  if (path === '/api/v2/master-data/departments/:id') return '/api/v2/master-data/departments/DEP-00000000000000000000';
+  if (path === '/api/v2/master-data/staff/:id') return '/api/v2/master-data/staff/STF-00000000000000000000';
+  if (path === '/api/v2/master-data/suppliers/:id') return '/api/v2/master-data/suppliers/SUP-00000000000000000000';
+  if (path === '/api/v2/master-data/dictionaries/:category/:code') return '/api/v2/master-data/dictionaries/device_category/imaging';
+  if (path === '/api/v2/master-data/equipment-categories/:id') return '/api/v2/master-data/equipment-categories/imaging';
+  if (path.startsWith('/master-data/:tab')) {
+    return path
+      .replace(':tab', 'departments')
+      .replace(':id', 'DEP-00000000000000000000');
+  }
   // 审批（S2-b）：路径参数使用合法格式但不存在于库中的 ID（鉴权先于业务 404，避免 allow 循环改动真实数据）
   return path
     .replace(':attachmentId', 'ATT-00000000000000000000')
@@ -47,6 +64,42 @@ function payloadFor(method: string, path: string, role: string | null): unknown 
   if (path === '/api/v2/auth/change-password') return { currentPassword: 'Wrong#Passw0rd!2026', newPassword: 'Other#Passw0rd!2026' };
   if (path === '/api/v2/users/:id/roles') return { roles: [role ?? 'viewer'] };
   if (path === '/api/v2/roles/:code/permissions') return { permissions: [...ROLE_PERMISSION_SEED.viewer] };
+  // 设备台账（S3-a）：合法但不存在的业务载荷（鉴权先于业务 404/400；不产生写入）
+  if (path === '/api/v2/equipment') {
+    return {
+      assetCode: `PROBE-${role ?? 'anon'}`,
+      name: '权限矩阵探针设备',
+      categoryId: 'imaging',
+      status: 'in_stock',
+      assetKind: 'medical',
+      _idempotencyKey: `matrix-${role ?? 'anon'}`,
+    };
+  }
+  if (path === '/api/v2/equipment/:id') {
+    return { expectedVersion: 1, name: '权限矩阵探针设备', status: 'in_stock', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  // 基础档案（S3-a）：API 与 SSR 表单均给合法形状的探针载荷
+  if (path === '/api/v2/master-data/departments' || path === '/master-data/:tab') {
+    return { code: `MD-${role ?? 'anon'}`, name: '权限矩阵探针科室', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/master-data/staff') {
+    return { employeeNo: `E-${role ?? 'anon'}`, name: '权限矩阵探针人员', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/master-data/suppliers') {
+    return { code: `S-${role ?? 'anon'}`, name: '权限矩阵探针供应商', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/master-data/dictionaries') {
+    return { category: 'probe', code: `c_${role ?? 'anon'}`, label: '探针字典项', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/master-data/equipment-categories') {
+    return { id: `probe_${role ?? 'anon'}`, name: '探针分类', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/master-data/departments/:id' || path === '/api/v2/master-data/staff/:id' || path === '/api/v2/master-data/suppliers/:id' || path === '/api/v2/master-data/equipment-categories/:id' || path === '/api/v2/master-data/dictionaries/:category/:code' || path === '/master-data/:tab/:id') {
+    return { expectedVersion: 1, name: '探针更新', isActive: true, _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/master-data/:tab/:id/deactivate') {
+    return { expectedVersion: 1, _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
   // 审批（S2-b）：合法但不存在的业务载荷 → service 返回 404/400（<500），不产生数据写入
   if (path === '/api/v2/approvals' || path === '/approvals') {
     return {

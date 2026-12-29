@@ -9,6 +9,12 @@
 <% if (it.assets.approvalsCss) { %>
   <link rel="stylesheet" href="<%= it.assets.approvalsCss %>">
 <% } %>
+<% if (it.assets.masterDataCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.masterDataCss %>">
+<% } %>
+<% if (it.assets.equipmentCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.equipmentCss %>">
+<% } %>
 </head>
 <body>
   <header class="topbar">
@@ -16,6 +22,8 @@
     <nav class="nav" aria-label="主导航">
       <a href="/">首页</a>
       <a href="/approvals">审批</a>
+      <a href="/equipment">设备台账</a>
+      <a href="/master-data">基础档案</a>
       <a href="/api/health">健康检查</a>
       <a href="/api/v2/docs">API 文档</a>
     </nav>
