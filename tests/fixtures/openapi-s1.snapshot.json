@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "paths": {
     "/": {
@@ -330,6 +330,92 @@
         ]
       }
     },
+    "/api/v2/equipment": {
+      "get": {
+        "tags": [
+          "equipment"
+        ],
+        "summary": "设备台账列表（q 搜索 + 分类/科室/状态/资产类型筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "equipment"
+        ],
+        "summary": "新增医疗设备（仅 asset_kind=medical；非医疗/固定资产 422 EQUIPMENT_READONLY_ASSET；同事务写履历 + 审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/equipment/{id}": {
+      "get": {
+        "tags": [
+          "equipment"
+        ],
+        "summary": "设备详情（含分类/科室/供应商/责任人名称与只读标记）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "equipment"
+        ],
+        "summary": "更新医疗设备（expectedVersion 乐观锁；状态变更/信息更新同事务写履历；非医/固定资产 422）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/equipment/{id}/history": {
+      "get": {
+        "tags": [
+          "equipment"
+        ],
+        "summary": "设备履历时间线（按时间正序；每版本一条）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/api/v2/events": {
       "get": {
         "tags": [
@@ -338,6 +424,266 @@
         "summary": "SSE 事件流（会话 + events:read 权限，心跳 15s）",
         "responses": [
           "200"
+        ]
+      }
+    },
+    "/api/v2/master-data/departments": {
+      "get": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "科室列表（q 搜索 + isActive 筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "新增科室（编码唯一；写操作走命令处理器 + 幂等 + 审计/outbox 同事务）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/master-data/departments/{id}": {
+      "put": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "更新科室（expectedVersion 乐观锁；isActive=false 即停用）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/master-data/dictionaries": {
+      "get": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "字典列表（category/q 筛选 + isActive + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "新增字典项（(category, code) 复合主键唯一；写操作走命令处理器）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/master-data/dictionaries/{category}/{code}": {
+      "put": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "更新字典项（复合主键自定义乐观锁；isActive=false 即停用）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/master-data/equipment-categories": {
+      "get": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "设备分类列表（q 搜索 + isActive 筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "新增设备分类（id 即分类 code；写操作走命令处理器）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/master-data/equipment-categories/{id}": {
+      "put": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "更新设备分类（expectedVersion 乐观锁；isActive=false 即停用）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/master-data/staff": {
+      "get": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "人员列表（q 搜索 + departmentId/isActive 筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "新增人员（工号唯一；departmentId 外键校验；写操作走命令处理器）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/master-data/staff/{id}": {
+      "put": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "更新人员（expectedVersion 乐观锁；isActive=false 即停用）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/master-data/suppliers": {
+      "get": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "供应商列表（q 搜索 + isActive 筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "新增供应商（编码唯一；写操作走命令处理器）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/master-data/suppliers/{id}": {
+      "put": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "更新供应商（expectedVersion 乐观锁；isActive=false 即停用）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
         ]
       }
     },
@@ -575,6 +921,68 @@
         ]
       }
     },
+    "/equipment": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 设备台账列表（医械/非医/固定资产切换 + 筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新增医疗设备表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/equipment/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 设备详情（含履历时间线；非医/固定资产只读）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存设备修改（expectedVersion 乐观锁；状态变更同事务写履历）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/equipment/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑医疗设备表单（非医/固定资产只读 422）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/equipment/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新增医疗设备表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
     "/login": {
       "get": {
         "tags": [
@@ -601,6 +1009,50 @@
           "pages"
         ],
         "summary": "SSR 登出表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/master-data": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 基础档案管理页（科室/人员/供应商/字典/设备分类分区 + 新增/编辑/停用）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/master-data/{tab}": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 基础档案新增表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/master-data/{tab}/{id}": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 基础档案编辑表单提交（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/master-data/{tab}/{id}/deactivate": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 基础档案停用（isActive=false，不物理删除）",
         "responses": [
           "200"
         ]

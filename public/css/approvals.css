@@ -163,6 +163,11 @@
   color: var(--color-muted);
 }
 
+.badge-muted {
+  background: var(--color-bg);
+  color: var(--color-muted);
+}
+
 .badge-pending_dept,
 .badge-pending_engineering,
 .badge-pending_committee {

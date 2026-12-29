@@ -48,18 +48,28 @@ export interface TestHarness {
 }
 
 export async function cleanupTestData(pool: pg.Pool): Promise<void> {
+  // 设备台账/履历（S3-a）：先清履历再清设备（履历对设备 CASCADE，对 users RESTRICT）
+  const equipmentIds = 'SELECT id FROM equipment';
+  await pool.query(`DELETE FROM equipment_history WHERE equipment_id IN (${equipmentIds})`);
+  await pool.query('DELETE FROM equipment');
+  // 基础档案测试数据（S3-a）：按 FK 顺序清理（staff.department_id → departments），保留种子字典与种子设备分类
+  await pool.query('DELETE FROM staff');
+  await pool.query('DELETE FROM suppliers');
+  await pool.query('DELETE FROM departments');
+  await pool.query(`DELETE FROM equipment_categories WHERE id NOT IN ('imaging','life_support','lab','treatment','other')`);
+  await pool.query(`DELETE FROM dictionaries WHERE NOT ((category = 'device_category' AND code IN ('imaging','life_support','lab','treatment','other')))`);
   // 审批测试数据（S2-b）：先清审批子表与审批申请（对 users 为 RESTRICT），再清会话/用户
   const roleCodes = Object.keys(ROLE_PERMISSION_SEED);
   const approvalIds = 'SELECT id FROM approval_applications WHERE applicant_id = ANY($1::text[])';
   await pool.query(
-    `DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR entity_id IN (${approvalIds})`,
+    `DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR entity_id IN (${approvalIds}) OR entity = 'equipment' OR entity IN ('department','staff','supplier','dictionary','equipment_category')`,
     [TEST_IDS],
   );
   await pool.query(
-    `DELETE FROM outbox_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR (entity = 'role' AND entity_id = ANY($2::text[])) OR entity_id IN (${approvalIds})`,
+    `DELETE FROM outbox_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR (entity = 'role' AND entity_id = ANY($2::text[])) OR entity_id IN (${approvalIds}) OR entity = 'equipment' OR entity IN ('department','staff','supplier','dictionary','equipment_category')`,
     [TEST_IDS, roleCodes],
   );
-  await pool.query(`DELETE FROM idempotency_keys WHERE command LIKE 'approvals.%'`);
+  await pool.query(`DELETE FROM idempotency_keys WHERE command LIKE 'approvals.%' OR command LIKE 'master.%' OR command LIKE 'equipment.%'`);
   await pool.query(`DELETE FROM approval_audit_logs WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
   await pool.query(`DELETE FROM approval_attachments WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
   await pool.query(`DELETE FROM approval_procurement_increase_details WHERE application_id IN (${approvalIds})`, [TEST_IDS]);

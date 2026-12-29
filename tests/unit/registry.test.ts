@@ -17,13 +17,22 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
         'auth_sessions',
         'dictionaries',
         'site_settings',
+        'equipment_categories',
+        'departments',
+        'staff',
+        'suppliers',
+        'equipment',
+        'equipment_history',
         'pgmigrations',
       ]),
     );
     for (const t of TABLES) expect(t.backup).toBe(BACKUP_STRATEGY);
-    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003']);
+    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004']);
     expect(MIGRATIONS[1]?.tables).toEqual(
       expect.arrayContaining(['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings']),
+    );
+    expect(MIGRATIONS[3]?.tables).toEqual(
+      expect.arrayContaining(['equipment_categories', 'departments', 'staff', 'suppliers', 'equipment', 'equipment_history']),
     );
   });
 

@@ -85,6 +85,40 @@ export const PERMISSION_MATRIX: readonly MatrixEndpoint[] = [
   { method: 'POST', path: '/approvals/:id/decisions', permission: PERMISSIONS.APPROVAL_DECIDE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_DECIDE) },
   { method: 'POST', path: '/approvals/:id/submit', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },
   { method: 'POST', path: '/approvals/:id/archive', permission: PERMISSIONS.APPROVAL_ARCHIVE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_ARCHIVE) },
+  // ---- 设备台账（S3-a）：API ----
+  { method: 'GET', path: '/api/v2/equipment', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
+  { method: 'POST', path: '/api/v2/equipment', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  { method: 'GET', path: '/api/v2/equipment/:id', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
+  { method: 'PUT', path: '/api/v2/equipment/:id', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  { method: 'GET', path: '/api/v2/equipment/:id/history', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
+  // ---- 设备台账（S3-a）：SSR 页面 ----
+  { method: 'GET', path: '/equipment', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
+  { method: 'GET', path: '/equipment/new', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  { method: 'POST', path: '/equipment', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  { method: 'GET', path: '/equipment/:id', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
+  { method: 'GET', path: '/equipment/:id/edit', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  { method: 'POST', path: '/equipment/:id', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  // ---- 基础档案（S3-a）：API ----
+  { method: 'GET', path: '/api/v2/master-data/departments', permission: PERMISSIONS.MASTER_READ, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_READ) },
+  { method: 'POST', path: '/api/v2/master-data/departments', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  { method: 'PUT', path: '/api/v2/master-data/departments/:id', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  { method: 'GET', path: '/api/v2/master-data/staff', permission: PERMISSIONS.MASTER_READ, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_READ) },
+  { method: 'POST', path: '/api/v2/master-data/staff', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  { method: 'PUT', path: '/api/v2/master-data/staff/:id', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  { method: 'GET', path: '/api/v2/master-data/suppliers', permission: PERMISSIONS.MASTER_READ, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_READ) },
+  { method: 'POST', path: '/api/v2/master-data/suppliers', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  { method: 'PUT', path: '/api/v2/master-data/suppliers/:id', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  { method: 'GET', path: '/api/v2/master-data/dictionaries', permission: PERMISSIONS.MASTER_READ, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_READ) },
+  { method: 'POST', path: '/api/v2/master-data/dictionaries', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  { method: 'PUT', path: '/api/v2/master-data/dictionaries/:category/:code', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  { method: 'GET', path: '/api/v2/master-data/equipment-categories', permission: PERMISSIONS.MASTER_READ, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_READ) },
+  { method: 'POST', path: '/api/v2/master-data/equipment-categories', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  { method: 'PUT', path: '/api/v2/master-data/equipment-categories/:id', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  // ---- 基础档案（S3-a）：SSR 页面 ----
+  { method: 'GET', path: '/master-data', permission: PERMISSIONS.MASTER_READ, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_READ) },
+  { method: 'POST', path: '/master-data/:tab', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  { method: 'POST', path: '/master-data/:tab/:id', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  { method: 'POST', path: '/master-data/:tab/:id/deactivate', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
 ];
 
 /** 从路由源码提取 `app.<method>('<path>', { config: { permission: <expr> ...` 声明。 */

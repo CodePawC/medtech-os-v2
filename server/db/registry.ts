@@ -43,6 +43,12 @@ export const TABLES: readonly TableRegistration[] = [
   { name: 'approval_procurement_increase_details', migration: '0003_approvals_sample', backup: BACKUP_STRATEGY, description: '采购增配审批分类型明细（规范列：预算/金额/供应商/比价/论证）' },
   { name: 'approval_attachments', migration: '0003_approvals_sample', backup: BACKUP_STRATEGY, description: '审批附件元数据（对象键/大小/类型；文件走 MinIO 适配器）' },
   { name: 'approval_audit_logs', migration: '0003_approvals_sample', backup: BACKUP_STRATEGY, description: '审批流转与签批记录（operator_id + 时间 + 意见；只追加）' },
+  { name: 'equipment_categories', migration: '0004_masterdata_equipment', backup: BACKUP_STRATEGY, description: '设备分类（id = 分类 code；equipment.category_id FK）' },
+  { name: 'departments', migration: '0004_masterdata_equipment', backup: BACKUP_STRATEGY, description: '科室基础档案（DEP-xxxx；code 唯一；停用不物理删除）' },
+  { name: 'staff', migration: '0004_masterdata_equipment', backup: BACKUP_STRATEGY, description: '人员基础档案（STF-xxxx；工号唯一；department_id FK）' },
+  { name: 'suppliers', migration: '0004_masterdata_equipment', backup: BACKUP_STRATEGY, description: '供应商基础档案（SUP-xxxx；code 唯一）' },
+  { name: 'equipment', migration: '0004_masterdata_equipment', backup: BACKUP_STRATEGY, description: '设备台账（asset_kind 区分 medical/non_medical/fixed_asset；金额 NUMERIC(14,2)；version 乐观锁）' },
+  { name: 'equipment_history', migration: '0004_masterdata_equipment', backup: BACKUP_STRATEGY, description: '设备履历（equipment_id + 版本；operator_id FK；只追加）' },
   { name: 'pgmigrations', migration: 'node-pg-migrate ledger', backup: BACKUP_STRATEGY, description: '迁移账本（工具维护）' },
 ];
 
@@ -57,6 +63,11 @@ export const MIGRATIONS: readonly { readonly version: string; readonly file: str
     version: '0003',
     file: '0003_approvals_sample.ts',
     tables: ['approval_applications', 'approval_procurement_increase_details', 'approval_attachments', 'approval_audit_logs'],
+  },
+  {
+    version: '0004',
+    file: '0004_masterdata_equipment.ts',
+    tables: ['equipment_categories', 'departments', 'staff', 'suppliers', 'equipment', 'equipment_history'],
   },
 ];
 

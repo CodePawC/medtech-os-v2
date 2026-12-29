@@ -36,6 +36,15 @@ export const SEED_DICTIONARIES: ReadonlyArray<{ category: string; code: string; 
   { category: 'device_category', code: 'other', label: '其他设备', sortOrder: 99 },
 ];
 
+/** 设备分类种子（S3-a equipment_categories 独立表；与 0002 dictionaries 的 device_category 字典项保持一致）。 */
+export const SEED_EQUIPMENT_CATEGORIES: ReadonlyArray<{ id: string; name: string; description: string; sortOrder: number }> = [
+  { id: 'imaging', name: '影像设备', description: '影像诊断类设备（DR/CT/MR 等）', sortOrder: 1 },
+  { id: 'life_support', name: '生命支持设备', description: '生命支持与急救类设备', sortOrder: 2 },
+  { id: 'lab', name: '检验设备', description: '检验与病理类设备', sortOrder: 3 },
+  { id: 'treatment', name: '治疗设备', description: '治疗与康复类设备', sortOrder: 4 },
+  { id: 'other', name: '其他设备', description: '其他医疗设备', sortOrder: 99 },
+];
+
 /** 站点设置种子。 */
 export const SEED_SITE_SETTINGS: ReadonlyArray<{ key: string; value: string; description: string }> = [
   { key: 'site.name', value: 'MEDTECH OS v2', description: '站点名称' },

@@ -43,6 +43,8 @@ export const PERMISSIONS = {
   APPROVAL_CREATE: 'approval:create',
   APPROVAL_DECIDE: 'approval:decide',
   APPROVAL_ARCHIVE: 'approval:archive',
+  MASTER_READ: 'master:read',
+  MASTER_WRITE: 'master:write',
 } as const;
 
 export type KnownPermission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -92,6 +94,8 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: PERMISSIONS.APPROVAL_CREATE, module: 'approval', description: '发起/保存审批申请并提交草稿' },
   { key: PERMISSIONS.APPROVAL_DECIDE, module: 'approval', description: '审批同意/驳回（按节点角色校验）' },
   { key: PERMISSIONS.APPROVAL_ARCHIVE, module: 'approval', description: '归档已通过/已驳回的审批' },
+  { key: PERMISSIONS.MASTER_READ, module: 'master', description: '查看基础档案（科室/人员/供应商/字典/设备分类）' },
+  { key: PERMISSIONS.MASTER_WRITE, module: 'master', description: '维护基础档案（新增/编辑/停用）' },
 ];
 
 export const ROLE_CATALOG: readonly RoleDefinition[] = [
@@ -118,6 +122,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.EQUIPMENT_READ,
     PERMISSIONS.WORKORDER_READ,
     PERMISSIONS.APPROVAL_READ,
+    PERMISSIONS.MASTER_READ,
   ],
   engineer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -135,6 +140,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.APPROVAL_READ,
     PERMISSIONS.APPROVAL_CREATE,
     PERMISSIONS.APPROVAL_DECIDE,
+    PERMISSIONS.MASTER_READ,
   ],
   viewer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -147,6 +153,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.EQUIPMENT_READ,
     PERMISSIONS.WORKORDER_READ,
     PERMISSIONS.APPROVAL_READ,
+    PERMISSIONS.MASTER_READ,
   ],
 };
 
