@@ -5,8 +5,8 @@
 
 ## 当前阶段
 
-- **S1 工程骨架**：已完成（PR #3 合并 `bb405dc`）；**S2-a auth + rbac + audit**：已完成并合并（PR #5 合并 `9580214`）；**S2-b 审批内核最小样板**：已完成并合并（PR #7 合并 `8b76495`，head `abd4c70`）；S2 规范样板模块（auth + rbac + audit + 1 类审批样板）全部完成；**命名规范整改（`chore/naming-standard`）**：已合并（PR #9 合并 `671d2ce`，head `277afff`），移除 Neon 默认库名遗留、库名统一 `medtech_v2*`、容器名统一 `medtech-v2-*`；**SSR 未登录 302 到 `/login?next=…` 并支持登录后回跳**：已合并（PR #10 合并 `654f126`，head `d821e8f`）；**登录后首页改为工作台**：已合并（PR #11 合并 `5bd58f5`，head `0c5c6e5`）
-- `main` 已含 PR #1（`190d601`）、PR #2（`7a8e62c`，pre-push 防直推护栏）、PR #3（`bb405dc`，S1 工程骨架）、PR #4（合并 `d7a2b27`，head `bebadfb`，PROGRESS 记录 S1 完成）、PR #5（合并 `9580214`，S2-a auth + rbac + audit）、PR #6（合并 `3edf55b`，PROGRESS 记录 PR #5 合并与 S2-b 进行中）、PR #7（合并 `8b76495`，head `abd4c70`，S2-b 审批内核最小样板）、PR #8（合并 `28babb6`，head `cbfe0ab`，PROGRESS 记录 PR #7 合并与 S2-b 完成）、PR #9（合并 `671d2ce`，head `277afff`，命名规范整改）、PR #10（合并 `654f126`，head `d821e8f`，SSR 未登录 302 + next 回跳）与 PR #11（合并 `5bd58f5`，head `0c5c6e5`，登录后首页改为工作台）；`main` 当前 `5bd58f5`
+- **S1 工程骨架**：已完成（PR #3 合并 `bb405dc`）；**S2-a auth + rbac + audit**：已完成并合并（PR #5 合并 `9580214`）；**S2-b 审批内核最小样板**：已完成并合并（PR #7 合并 `8b76495`，head `abd4c70`）；S2 规范样板模块（auth + rbac + audit + 1 类审批样板）全部完成；**命名规范整改（`chore/naming-standard`）**：已合并（PR #9 合并 `671d2ce`，head `277afff`），移除 Neon 默认库名遗留、库名统一 `medtech_v2*`、容器名统一 `medtech-v2-*`；**SSR 未登录 302 到 `/login?next=…` 并支持登录后回跳**：已合并（PR #10 合并 `654f126`，head `d821e8f`）；**登录后首页改为工作台**：已合并（PR #11 合并 `5bd58f5`，head `0c5c6e5`）；**PROGRESS 记录 PR #11 合并**：已合并（PR #12 合并 `b28d831`，head `1a1eea1`）
+- `main` 已含 PR #1（`190d601`）、PR #2（`7a8e62c`，pre-push 防直推护栏）、PR #3（`bb405dc`，S1 工程骨架）、PR #4（合并 `d7a2b27`，head `bebadfb`，PROGRESS 记录 S1 完成）、PR #5（合并 `9580214`，S2-a auth + rbac + audit）、PR #6（合并 `3edf55b`，PROGRESS 记录 PR #5 合并与 S2-b 进行中）、PR #7（合并 `8b76495`，head `abd4c70`，S2-b 审批内核最小样板）、PR #8（合并 `28babb6`，head `cbfe0ab`，PROGRESS 记录 PR #7 合并与 S2-b 完成）、PR #9（合并 `671d2ce`，head `277afff`，命名规范整改）、PR #10（合并 `654f126`，head `d821e8f`，SSR 未登录 302 + next 回跳）与 PR #11（合并 `5bd58f5`，head `0c5c6e5`，登录后首页改为工作台）、PR #12（合并 `b28d831`，head `1a1eea1`，PROGRESS 记录 PR #11 合并）；`main` 当前 `b28d831`
 
 ## 已完成
 
@@ -94,6 +94,14 @@
 
 - 2026-12-29 PR #11 `feat/home-workbench`（合并 `5bd58f5`，head `0c5c6e5`，CI push run #52477387091 / pull_request run #52477438740 八 job 全 `success`，16/16 job success，合并后 main push CI run #52480418656 八 job 全 `success`）：登录后首页改为工作台合并进 `main`；`main` 更新至 `5bd58f5`
 
+- 2026-12-29 PR #12 `chore/progress-pr11-merged`（合并 `b28d831`，head `1a1eea1`，CI push run #52481107929 / pull_request run #52481190092 八 job 全 `success`（16/16），合并后 main push CI run #52487476449 8/8 `success`）：PROGRESS 记录 PR #11 合并（`5bd58f5`，head `0c5c6e5`）；`main` 更新至 `b28d831`
+
+- 2026-12-29 **v2 首次部署到 10.200.0.30（PM 按用户授权执行）**：
+  - 入口 `https://10.200.0.30:8443`（HTTP 8444 仅 301 跳转）；独立目录 `/opt/medtech-os-v2`；容器 `medtech-v2-app` / `medtech-v2-postgres` / `medtech-v2-redis` / `medtech-v2-nginx`（独立网络 `medtech-v2-net`）；库 `medtech_v2`，角色 `medtech_v2_owner`（非超管，迁移/DDL）+ `medtech_v2_app`（仅 DML）
+  - 证书由 v1 现有 MEDTECH OS Local Root CA 签发（`v2-server.crt`，SAN 含 `10.200.0.30`/`127.0.0.1`/`10.200.0.200`/`192.168.93.112`/`172.16.1.126`/`localhost`，到期 2029-04-02）；ufw 已放行 8443/8444 内网三段
+  - 迁移 0001-0003 已应用，`users` 种子 `admin` 初始口令 `must_change_password=true`；v1（443、`/opt/medtech-os-deploy`、`medtech-*` 容器、host nginx）未改动、实测仍 200
+  - 验收结果：匿名 `/` 200 系统状态；`admin` 登录 302 `/change-password`；must-change 下 `/api/v2/approvals` 403 `AUTH_PASSWORD_CHANGE_REQUIRED`；登录 POST 无 Origin 可登录，但已登录写请求错 Origin 403 `AUTH_CSRF_FAILED`；`/api/v2/docs` 404（`APP_DOCS_ENABLED=false`）；SSE 未登录 401 且 `x-accel-buffering: no`
+
 ## 进行中
 
 - S2 规范样板模块已完成：S2-a 已合并（PR #5 `9580214`），S2-b 已合并（PR #7 `8b76495`）；命名规范整改已合并（PR #9 `671d2ce`）；SSR 未登录跳转修复已合并（PR #10 `654f126`）；登录后首页工作台已合并（PR #11 `5bd58f5`，head `0c5c6e5`）；下一阶段 S3 P0 模块（master-data、equipment、workorders、approvals 6 类铺开/notices、attachments）待用户/PM 启动
@@ -104,7 +112,7 @@
 - 本机 `gh` CLI 未安装（用 git + GitHub API/HTTPS 凭据）
 - S1 遗留（非阻塞）：Redis/MinIO/LiveKit 仅环境变量占位与适配器接口（S2-a 已接入 Redis 限流/登录锁定与进程内降级）；EventBus 多实例 PG LISTEN/NOTIFY 仅预留；真实 Chrome 109 真机验收与 Win7 终端准备留 S6；`stylelint@18.3.0` 要求 Node ^24.15（本机 v24.14.1 实测可运行，仅安装 EBADENGINE 警告）；nginx 静态资源指纹（immutable）留 S2/S4 接入
 - S2-a 遗留（非阻塞）：`LoginLockout` Redis 路径为读改写（单实例内足够；多实例并发计数存在极小误差，后续可改 Lua 原子）；`server/modules/auth/service.ts` 378 行（≤400，S2-b 扩展前仍建议按会话/密码再拆）；e2e 仅在 Playwright Chromium（`http://127.0.0.1`）验证 Secure Cookie 回传，真实 Chrome 109 真机留 S6；`scripts/migration-drill.ts` 会重建测试库，CI 顺序已保证 `db:drill` 后重跑 `db-prepare-test.ts`
-- `deploy/` 资产需用户本人审阅后按部署机实际路径/证书/口令替换占位符；AI 会话不操作生产
+- 部署机 10.200.0.30 已由 PM 按用户授权部署 v2；`deploy/` 仓库模板仍为通用占位，部署机专用 compose/nginx 配置在 `/opt/medtech-os-v2/deploy`（不入库）
 
 ## 下一步
 
@@ -114,7 +122,7 @@
 4. SSR 未登录 302 到 `/login?next=…` 并支持登录后回跳（`fix/ssr-login-redirect`，PR #10）：已合并 `654f126`（head `d821e8f`，见上）
 5. 登录后首页改为工作台（`feat/home-workbench`，PR #11）：已合并 `5bd58f5`（head `0c5c6e5`，工作台我的待办/我发起的/模块入口/折叠系统状态、匿名与 mustChangePassword 分支保留、审批查询失败降级、单测/集成/e2e 覆盖，见上）
 6. 下一阶段 S3 P0 模块（蓝图 §5：master-data、equipment、workorders、approvals 6 类铺开/notices、attachments）：待用户/PM 启动
-7. 用户本人按 `README.md` / `deploy/` 步骤准备部署机（不向 AI 提供生产密钥）
+7. 部署机 10.200.0.30 首次部署 v2：已完成（2026-12-29，PM 按用户授权执行，见上）
 
 ## PR 记录
 
@@ -131,3 +139,4 @@
 | #9 | chore/naming-standard | chore | 已合并（671d2ce，head `277afff`） | 2026-12-29 | 命名规范整改：移除全仓 Neon 默认库名遗留（库名统一 `medtech_v2*`：主库 `medtech_v2` / 测试 `medtech_v2_test` / CI `medtech_v2_ci` / 演练 `medtech_v2_drill` / 单元占位 `medtech_v2_unit` / 预览 `medtech_v2_preview`）；容器名统一 `medtech-v2-*`（`medtech-v2-app`/`medtech-v2-migrate`/`medtech-v2-postgres`/`medtech-v2-redis`/`medtech-v2-minio`）；新增 `scripts/check-naming.mjs` 门禁（接入 `lint` 与 CI 门禁 1）；蓝图仅改命名相关行；不改业务代码/测试逻辑；CI run #52465954047 / #52466064168 八 job 全 `success` |
 | #10 | fix/ssr-login-redirect | fix | 已合并（654f126，head `d821e8f`） | 2026-12-29 | SSR 未登录 302 到 `/login?next=…` 并支持登录后回跳：`guard.ts` 页面导航请求（GET/HEAD、非 `/api/`、Accept 含 text/html 或 sec-fetch-mode: navigate）未登录 → 302 `/login?next=<encodeURIComponent(原 url)>` + `Cache-Control: no-store`（API/JSON/POST 仍 401 JSON；已登录缺权限 403、mustChangePassword 403 不变）；`schema.ts` 新增 `loginQuerySchema`、`loginFormSchema` 增加 `next`（≤512，保留 `.strict()`）；`pages.ts` `loginVm` 输出 next + `safeNextPath` 防开放重定向（仅站内相对路径，`//`/协议/反斜杠/换行/`/login`/`/api/*` 回退 `/`）+ 失败回显保留 next + no-store；`login.eta` 隐藏域 next（Eta 转义，无内联脚本/样式）；mustChangePassword 忽略 next 仍 302 `/change-password`；测试：unit 21 文件 139 条（guard +2、新增 `login-next.test.ts` 3）、integration 11 文件 65 条（`rbac-matrix` 匿名页面 302/API 401、新增 `auth-login-redirect.test.ts` 7）、e2e 4/4（`auth.spec.ts` 未登录 `/approvals` → `/login?next=…` → 登录回跳 `/approvals` + `next=//evil.com` 回退 `/`）；本地实测 `check:all`、`test`、`test:integration`、`test:e2e`、`test:coverage`（行 96.25%）、`build`、`tsc -p tsconfig.e2e.json`、`check-depcruise-negative`（6/6）全通过；CI run #52472753372 / #52472831888 八 job 全 `success` |
 | #11 | feat/home-workbench | feat | 已合并（5bd58f5，head `0c5c6e5`） | 2026-12-29 | 登录后首页改为工作台（单独 PR，不混 S3）：`home/view-model.ts` 纯函数新增 `mode`/`heading` 与 `HomeWorkbenchView`（我的待办/我发起的最近 5 条 + 总数 + 空态、模块入口按 `hasPermission` 预计算 `canCreate`/修改密码入口、查询失败降级 `warning`）；`home/routes.ts` 接 `ApprovalService.list`（`pending_me`/`my_submitted`，try/catch 降级不 500）；`server/app.ts`（137 行 ≤150）先建 `approvalService` 再注册 home；`home.eta` 匿名保持系统状态页、mustChangePassword 保留提示/去改密/登出表单、工作台含 `<details>/<summary>` 折叠系统状态；`approvals.css` 工作台样式（Chrome 109、热区 ≥44px）；测试：新增 `tests/unit/home-workbench.test.ts` 6 条、`tests/integration/home-workbench.test.ts` 6 条（engineer pending 待办 / viewer 空态 / admin 我发起的 / 匿名不查审批 / mustChangePassword / 坏 pool 降级），更新 `app.test.ts`、`auth-2.test.ts`、`e2e/approvals.spec.ts`、`e2e/auth.spec.ts`；本地 `check:all`、`test`（22 文件 146 条）、`test:integration`（12 文件 71 条）、`test:e2e`（4/4）、`test:coverage`（行 96.25%）、`build`、`tsc -p tsconfig.e2e.json`、`check-depcruise-negative`（6/6）全通过；CI run #52477387091 / #52477438740 八 job 全 `success`（16/16），合并后 main push CI run #52480418656 八 job 全 `success` |
+| #12 | chore/progress-pr11-merged | chore | 已合并（b28d831，head `1a1eea1`） | 2026-12-29 | PROGRESS 记录 PR #11 合并（`5bd58f5`，head `0c5c6e5`）与 `main` 更新至 `b28d831`（+8/-6，仅 docs/PROGRESS.md；CI 16/16 success） |
