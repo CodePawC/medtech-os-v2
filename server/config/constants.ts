@@ -32,8 +32,17 @@ export const S2_TABLES = [
 ] as const;
 export type S2Table = (typeof S2_TABLES)[number];
 
-/** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 基础表 + S2 认证/RBAC 表）。 */
-export const S1_TABLES = ['idempotency_keys', 'outbox_events', 'audit_logs', 'schema_versions', ...S2_TABLES] as const;
+/** S3 审批样板表清单（0003_approvals_sample；与 registry.ts TABLES 同步维护）。 */
+export const S3_TABLES = [
+  'approval_applications',
+  'approval_procurement_increase_details',
+  'approval_attachments',
+  'approval_audit_logs',
+] as const;
+export type S3Table = (typeof S3_TABLES)[number];
+
+/** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 基础表 + S2 认证/RBAC 表 + S3 审批样板表）。 */
+export const S1_TABLES = ['idempotency_keys', 'outbox_events', 'audit_logs', 'schema_versions', ...S2_TABLES, ...S3_TABLES] as const;
 export type S1Table = (typeof S1_TABLES)[number];
 
 export const OUTBOX_STATUS = {

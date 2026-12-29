@@ -18,6 +18,7 @@ import { registerAuthRoutes } from './modules/auth/routes.js';
 import { registerRbacRoutes } from './modules/auth/rbac.routes.js';
 import { registerAuthPages } from './modules/auth/pages.js';
 import { registerAuthGuard } from './modules/auth/guard.js';
+import { registerApprovalModule } from './modules/approvals/index.js';
 import { AuthService } from './modules/auth/service.js';
 import { RbacService } from './modules/auth/rbac.service.js';
 import { assertDatabase } from './modules/health/service.js';
@@ -128,6 +129,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   await registerAuthRoutes(instance, { authService, env });
   await registerRbacRoutes(instance, { rbacService });
   await registerAuthPages(instance, { authService });
+  await registerApprovalModule(instance, { pool: opts.pool, eventBus });
   return instance;
 }
 

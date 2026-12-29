@@ -48,16 +48,22 @@ export interface TestHarness {
 }
 
 export async function cleanupTestData(pool: pg.Pool): Promise<void> {
-  // 会话实体的审计/outbox（entity_id = auth_sessions.id）先于会话删除清理；角色实体的 outbox（entity_id = role code）无 actor 列，一并按测试角色清理
+  // 审批测试数据（S2-b）：先清审批子表与审批申请（对 users 为 RESTRICT），再清会话/用户
   const roleCodes = Object.keys(ROLE_PERMISSION_SEED);
+  const approvalIds = 'SELECT id FROM approval_applications WHERE applicant_id = ANY($1::text[])';
   await pool.query(
-    'DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[]))',
+    `DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR entity_id IN (${approvalIds})`,
     [TEST_IDS],
   );
   await pool.query(
-    `DELETE FROM outbox_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR (entity = 'role' AND entity_id = ANY($2::text[]))`,
+    `DELETE FROM outbox_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR (entity = 'role' AND entity_id = ANY($2::text[])) OR entity_id IN (${approvalIds})`,
     [TEST_IDS, roleCodes],
   );
+  await pool.query(`DELETE FROM idempotency_keys WHERE command LIKE 'approvals.%'`);
+  await pool.query(`DELETE FROM approval_audit_logs WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
+  await pool.query(`DELETE FROM approval_attachments WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
+  await pool.query(`DELETE FROM approval_procurement_increase_details WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
+  await pool.query('DELETE FROM approval_applications WHERE applicant_id = ANY($1::text[])', [TEST_IDS]);
   await pool.query('DELETE FROM auth_sessions WHERE user_id = ANY($1::text[])', [TEST_IDS]);
   await pool.query('DELETE FROM user_roles WHERE user_id = ANY($1::text[])', [TEST_IDS]);
   await pool.query('DELETE FROM users WHERE id = ANY($1::text[])', [TEST_IDS]);

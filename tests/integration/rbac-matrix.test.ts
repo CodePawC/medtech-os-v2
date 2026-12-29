@@ -35,7 +35,10 @@ function concretePath(path: string, role: string | null): string {
   if (path === '/api/v2/users/:id/roles') return `/api/v2/users/${role ? ROLE_ID[role] : 'USR-0001'}/roles`;
   if (path === '/api/v2/roles/:code/permissions') return '/api/v2/roles/viewer/permissions';
   if (path === '/api/v2/auth/sessions/:id') return '/api/v2/auth/sessions/SES-00000000-0000-0000-0000-000000000000';
-  return path;
+  // 审批（S2-b）：路径参数使用合法格式但不存在于库中的 ID（鉴权先于业务 404，避免 allow 循环改动真实数据）
+  return path
+    .replace(':attachmentId', 'ATT-00000000000000000000')
+    .replace(':id', 'APR-00000000000000000000');
 }
 
 function payloadFor(method: string, path: string, role: string | null): unknown {
@@ -44,6 +47,72 @@ function payloadFor(method: string, path: string, role: string | null): unknown 
   if (path === '/api/v2/auth/change-password') return { currentPassword: 'Wrong#Passw0rd!2026', newPassword: 'Other#Passw0rd!2026' };
   if (path === '/api/v2/users/:id/roles') return { roles: [role ?? 'viewer'] };
   if (path === '/api/v2/roles/:code/permissions') return { permissions: [...ROLE_PERMISSION_SEED.viewer] };
+  // 审批（S2-b）：合法但不存在的业务载荷 → service 返回 404/400（<500），不产生数据写入
+  if (path === '/api/v2/approvals' || path === '/approvals') {
+    return {
+      title: '权限矩阵探针申请',
+      department: '影像科',
+      urgency: 'normal',
+      summary: '',
+      deviceName: '探针设备',
+      deviceCategory: 'imaging',
+      deviceModel: '',
+      quantity: 1,
+      unitPrice: '100.00',
+      budgetAmount: '100.00',
+      budgetSource: '测试预算',
+      supplierName: '探针供应商',
+      supplierPhone: '',
+      procurementMethod: 'competitive',
+      comparisonCount: 1,
+      comparisonSummary: '',
+      justification: '',
+      expectedBenefit: '',
+      expectedDeliveryAt: '',
+      contactName: '',
+      contactPhone: '',
+      submit: false,
+      intent: 'draft',
+      _idempotencyKey: `matrix-${role ?? 'anon'}`,
+    };
+  }
+  if (path === '/api/v2/approvals/:id' || path === '/approvals/:id') {
+    return {
+      expectedVersion: 1,
+      title: '权限矩阵探针申请',
+      department: '影像科',
+      urgency: 'normal',
+      summary: '',
+      deviceName: '探针设备',
+      deviceCategory: 'imaging',
+      deviceModel: '',
+      quantity: 1,
+      unitPrice: '100.00',
+      budgetAmount: '100.00',
+      budgetSource: '测试预算',
+      supplierName: '探针供应商',
+      supplierPhone: '',
+      procurementMethod: 'competitive',
+      comparisonCount: 1,
+      comparisonSummary: '',
+      justification: '',
+      expectedBenefit: '',
+      expectedDeliveryAt: '',
+      contactName: '',
+      contactPhone: '',
+      intent: 'draft',
+      _idempotencyKey: `matrix-${role ?? 'anon'}`,
+    };
+  }
+  if (path === '/api/v2/approvals/:id/decisions' || path === '/approvals/:id/decisions') {
+    return { action: 'approve', comment: '同意', expectedVersion: 1, _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/approvals/:id/submit' || path === '/api/v2/approvals/:id/archive' || path === '/approvals/:id/submit' || path === '/approvals/:id/archive') {
+    return { expectedVersion: 1, _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/approvals/:id/attachments') {
+    return { category: 'site_photo', fileName: 'probe.png', contentType: 'image/png', sizeBytes: 1024, objectKey: `probe/${role ?? 'anon'}.png` };
+  }
   return {};
 }
 

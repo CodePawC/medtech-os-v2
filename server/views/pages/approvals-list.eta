@@ -1,0 +1,79 @@
+<section class="hero" aria-labelledby="approvals-title">
+  <h1 id="approvals-title">审批中心</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条</p>
+<% if (it.canCreate) { %>
+  <p><a class="button" href="/approvals/new">发起采购增配申请</a></p>
+<% } %>
+</section>
+
+<nav class="tabs" aria-label="审批筛选">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">筛选</h2>
+  <form method="get" action="/approvals" class="filters">
+    <input type="hidden" name="tab" value="<%= it.filters.tab %>">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="标题 / 设备 / 供应商 / 摘要">
+    </div>
+    <div class="field">
+      <label for="filter-type">类型</label>
+      <select id="filter-type" name="type">
+<% for (const opt of it.filters.typeOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-urgency">紧急度</label>
+      <select id="filter-urgency" name="urgency">
+<% for (const opt of it.filters.urgencyOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+</section>
+
+<section aria-label="审批列表">
+<% if (it.items.length === 0) { %>
+  <p class="empty">暂无符合条件的审批记录。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const item of it.items) { %>
+    <article class="card approval-card">
+      <div class="card-head">
+        <h2><a href="/approvals/<%= item.id %>"><%= item.title %></a></h2>
+        <span class="badge badge-<%= item.status %>"><%= item.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>单号</dt><dd><%= item.id %></dd>
+        <dt>申请人 / 科室</dt><dd><%= item.applicantName %> · <%= item.department %></dd>
+        <dt>设备</dt><dd><%= item.deviceName %></dd>
+        <dt>供应商</dt><dd><%= item.supplierName %></dd>
+        <dt>总金额</dt><dd><%= item.totalAmount %></dd>
+        <dt>紧急度</dt><dd><%= item.urgencyLabel %></dd>
+        <dt>当前节点</dt><dd><%= item.nodeLabel ? item.nodeLabel : '—' %></dd>
+        <dt>更新时间</dt><dd><%= item.updatedAt %></dd>
+      </dl>
+      <p class="card-actions"><a class="button" href="/approvals/<%= item.id %>">查看详情</a></p>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>
