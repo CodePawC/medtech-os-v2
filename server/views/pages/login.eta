@@ -4,6 +4,7 @@
   <p class="form-error" role="alert"><%= it.error %></p>
 <% } %>
   <form method="post" action="/login" class="form">
+    <input type="hidden" name="next" value="<%= it.next %>">
     <label for="username">用户名</label>
     <input id="username" name="username" type="text" autocomplete="username" required autofocus>
 

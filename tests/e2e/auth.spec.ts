@@ -6,7 +6,8 @@ import pg from 'pg';
  * 1) /login 用默认管理员（admin / Medtech#Init2026）登录 → 会话 Cookie 属性 HttpOnly; Secure; SameSite=Lax；
  * 2) 首次登录被重定向到 /change-password（must_change_password）；确认密码不一致报错；成功改密后会话轮换并回到首页；
  * 3) 首页展示已登录用户；登出后 Cookie 清除、旧会话 token 立即失效（/api/v2/auth/me 401）；
- * 4) 测试前后重置默认管理员种子状态，保证可重复运行（不依赖/不污染其他数据）。
+ * 4) 未登录访问受保护页面 /approvals → 302 到 /login?next=%2Fapprovals（隐藏域回填 next）→ 登录后回跳 /approvals；
+ * 5) 测试前后重置默认管理员种子状态，保证可重复运行（不依赖/不污染其他数据）。
  * 真实 Chrome 109 真机验收留给 S6。
  */
 
@@ -125,6 +126,26 @@ test.describe('S2 认证主路径（SSR 登录 → 强制改密 → 首页已登
     // 匿名访问首页：未登录态
     await page.goto('/');
     await expect(page.locator('main')).toContainText('当前未登录');
+
+    // 4) 未登录访问受保护页面 /approvals → 302 到 /login?next=%2Fapprovals；表单隐藏域回填 next；登录后回跳 /approvals
+    await page.goto('/approvals');
+    await page.waitForURL((url) => url.pathname === '/login' && url.searchParams.get('next') === '/approvals');
+    await expect(page.locator('h1')).toHaveText('登录 MEDTECH OS v2');
+    await expect(page.locator('input[name="next"]')).toHaveValue('/approvals');
+    await page.fill('#username', ADMIN_USERNAME);
+    await page.fill('#password', NEW_PASSWORD);
+    await Promise.all([page.waitForURL((url) => url.pathname === '/approvals'), page.click('button[type="submit"]')]);
+    await expect(page.locator('h1')).toHaveText('审批中心');
+
+    // 开放重定向防护（真实浏览器）：next=//evil.com 不回显，登录后回退 /
+    await page.goto('/');
+    await Promise.all([page.waitForURL('**/login'), page.click('form[action="/logout"] button[type="submit"]')]);
+    await page.goto('/login?next=%2F%2Fevil.com');
+    await expect(page.locator('input[name="next"]')).toHaveValue('');
+    await page.fill('#username', ADMIN_USERNAME);
+    await page.fill('#password', NEW_PASSWORD);
+    await Promise.all([page.waitForURL((url) => url.pathname === '/'), page.click('button[type="submit"]')]);
+    await expect(page.locator('h1')).toHaveText('系统状态');
 
     expect(consoleErrors.filter((m) => !m.includes('status of 400'))).toEqual([]);
   });

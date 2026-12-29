@@ -60,6 +60,69 @@ describe('auth/guard 全局守卫（preValidation：认证/权限/强制改密/C
     }
   });
 
+  it('SSR 页面导航未登录：GET/HEAD 非 /api/ 且 Accept 含 text/html 或 sec-fetch-mode: navigate → 302 /login?next=… + no-store；API/POST/JSON 仍 401', async () => {
+    const app = await makeGuardApp(fakeAuth({ [TOKEN]: principal() }), PERMISSIONS.EVENTS_READ);
+    app.get('/approvals', { config: { permission: PERMISSIONS.EVENTS_READ }, schema: { querystring: emptyQuery } }, async () => ({ success: true, data: { ok: true } }));
+    app.get('/api/v2/approvals', { config: { permission: PERMISSIONS.EVENTS_READ }, schema: { querystring: emptyQuery } }, async () => ({ success: true, data: { ok: true } }));
+    try {
+      // 浏览器页面导航（Accept: text/html）：302 到 /login?next=<encodeURIComponent(原 url)> + Cache-Control: no-store
+      const html = await app.inject({ method: 'GET', url: '/approvals?type=all', headers: { accept: 'text/html,application/xhtml+xml' } });
+      expect(html.statusCode).toBe(302);
+      expect(html.headers.location).toBe(`/login?next=${encodeURIComponent('/approvals?type=all')}`);
+      expect(html.headers['cache-control']).toBe('no-store');
+      // HEAD 页面导航同样 302 + no-store
+      const head = await app.inject({ method: 'HEAD', url: '/approvals', headers: { accept: 'text/html' } });
+      expect(head.statusCode).toBe(302);
+      expect(head.headers.location).toBe('/login?next=%2Fapprovals');
+      expect(head.headers['cache-control']).toBe('no-store');
+      // sec-fetch-mode: navigate（无 Accept）同样按页面导航处理
+      const navigate = await app.inject({ method: 'GET', url: '/approvals', headers: { 'sec-fetch-mode': 'navigate' } });
+      expect(navigate.statusCode).toBe(302);
+      expect(navigate.headers.location).toBe('/login?next=%2Fapprovals');
+      // 无效会话 Cookie 的页面导航同样 302（不泄露会话状态）
+      const badCookie = await app.inject({ method: 'GET', url: '/approvals', headers: { accept: 'text/html', cookie: 'session=wrong-token-aaaaaaaaaaaaaaaaaaaa' } });
+      expect(badCookie.statusCode).toBe(302);
+      expect(badCookie.headers.location).toBe('/login?next=%2Fapprovals');
+      // GET /api/* 未登录仍 401 JSON（即使 Accept 含 text/html）
+      const api = await app.inject({ method: 'GET', url: '/api/v2/approvals', headers: { accept: 'text/html' } });
+      expect(api.statusCode).toBe(401);
+      expect(api.json()).toMatchObject({ success: false, error: { code: 'AUTH_SESSION_INVALID' } });
+      // POST 页面路由未登录仍 401（即使 Accept 含 text/html）
+      const post = await app.inject({ method: 'POST', url: '/r', headers: { accept: 'text/html' }, payload: {} });
+      expect(post.statusCode).toBe(401);
+      expect(post.json()).toMatchObject({ success: false, error: { code: 'AUTH_SESSION_INVALID' } });
+      // Accept: application/json 的 GET 页面路由仍 401 JSON
+      const json = await app.inject({ method: 'GET', url: '/approvals', headers: { accept: 'application/json' } });
+      expect(json.statusCode).toBe(401);
+      expect(json.json()).toMatchObject({ success: false, error: { code: 'AUTH_SESSION_INVALID' } });
+      // 无 Accept 且无 sec-fetch-mode 的 GET 仍 401
+      const bare = await app.inject({ method: 'GET', url: '/approvals' });
+      expect(bare.statusCode).toBe(401);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('已登录但 mustChangePassword=true 访问页面路由仍 403 AUTH_PASSWORD_CHANGE_REQUIRED（不 302）；已登录缺权限仍 403', async () => {
+    const must = principal({ mustChangePassword: true, permissions: [PERMISSIONS.EVENTS_READ] });
+    const blocked = await makeGuardApp(fakeAuth({ [TOKEN]: must }), PERMISSIONS.EVENTS_READ);
+    try {
+      const res = await blocked.inject({ method: 'GET', url: '/r', headers: { cookie: `session=${TOKEN}`, accept: 'text/html' } });
+      expect(res.statusCode).toBe(403);
+      expect(res.json()).toMatchObject({ success: false, error: { code: 'AUTH_PASSWORD_CHANGE_REQUIRED' } });
+    } finally {
+      await blocked.close();
+    }
+    const noPerm = await makeGuardApp(fakeAuth({ [TOKEN]: principal() }), PERMISSIONS.AUDIT_READ);
+    try {
+      const res = await noPerm.inject({ method: 'GET', url: '/r', headers: { cookie: `session=${TOKEN}`, accept: 'text/html' } });
+      expect(res.statusCode).toBe(403);
+      expect(res.json()).toMatchObject({ success: false, error: { code: ERROR_CODES.FORBIDDEN } });
+    } finally {
+      await noPerm.close();
+    }
+  });
+
   it('匿名访问受保护路由：401 AUTH_SESSION_INVALID；无效 token 同样 401', async () => {
     const app = await makeGuardApp(fakeAuth({ [TOKEN]: principal() }), PERMISSIONS.EVENTS_READ);
     try {

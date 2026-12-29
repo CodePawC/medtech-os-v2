@@ -5,8 +5,8 @@
 
 ## 当前阶段
 
-- **S1 工程骨架**：已完成（PR #3 合并 `bb405dc`）；**S2-a auth + rbac + audit**：已完成并合并（PR #5 合并 `9580214`）；**S2-b 审批内核最小样板**：已完成并合并（PR #7 合并 `8b76495`，head `abd4c70`）；S2 规范样板模块（auth + rbac + audit + 1 类审批样板）全部完成；**命名规范整改（`chore/naming-standard`）**：移除 Neon 默认库名遗留、库名统一 `medtech_v2*`、容器名统一 `medtech-v2-*`（见下）
-- `main` 已含 PR #1（`190d601`）、PR #2（`7a8e62c`，pre-push 防直推护栏）、PR #3（`bb405dc`，S1 工程骨架）、PR #4（合并 `d7a2b27`，head `bebadfb`，PROGRESS 记录 S1 完成）、PR #5（合并 `9580214`，S2-a auth + rbac + audit）、PR #6（合并 `3edf55b`，PROGRESS 记录 PR #5 合并与 S2-b 进行中）、PR #7（合并 `8b76495`，head `abd4c70`，S2-b 审批内核最小样板）与 PR #8（合并 `28babb6`，head `cbfe0ab`，PROGRESS 记录 PR #7 合并与 S2-b 完成）；`main` 当前 `28babb6`
+- **S1 工程骨架**：已完成（PR #3 合并 `bb405dc`）；**S2-a auth + rbac + audit**：已完成并合并（PR #5 合并 `9580214`）；**S2-b 审批内核最小样板**：已完成并合并（PR #7 合并 `8b76495`，head `abd4c70`）；S2 规范样板模块（auth + rbac + audit + 1 类审批样板）全部完成；**命名规范整改（`chore/naming-standard`）**：已合并（PR #9 合并 `671d2ce`，head `277afff`），移除 Neon 默认库名遗留、库名统一 `medtech_v2*`、容器名统一 `medtech-v2-*`；**SSR 未登录 302 到 `/login?next=…` 并支持登录后回跳**：修复分支 `fix/ssr-login-redirect` 本地门禁全部通过，待开 PR 复核
+- `main` 已含 PR #1（`190d601`）、PR #2（`7a8e62c`，pre-push 防直推护栏）、PR #3（`bb405dc`，S1 工程骨架）、PR #4（合并 `d7a2b27`，head `bebadfb`，PROGRESS 记录 S1 完成）、PR #5（合并 `9580214`，S2-a auth + rbac + audit）、PR #6（合并 `3edf55b`，PROGRESS 记录 PR #5 合并与 S2-b 进行中）、PR #7（合并 `8b76495`，head `abd4c70`，S2-b 审批内核最小样板）、PR #8（合并 `28babb6`，head `cbfe0ab`，PROGRESS 记录 PR #7 合并与 S2-b 完成）与 PR #9（合并 `671d2ce`，head `277afff`，命名规范整改）；`main` 当前 `671d2ce`
 
 ## 已完成
 
@@ -72,9 +72,18 @@
   - 未改业务代码/测试逻辑（`tests/unit/nginx-config.test.ts`、`scripts/check-nginx.mjs`、`tests/integration/app.test.ts` 经核对无旧命名引用，无需改动）
   - 本地实测：`npm run check:all`（typecheck / lint 含 check-naming 166 文件 / check:lines 141 文件 / check-routes 41 条 33 文件 / depcruise 82 modules / check:compat / check:budget 18.9KB）、`npm test`（20 文件 134 条）、`npm run test:coverage`、`npm run db:drill`（`medtech_v2_test` 上 0001–0003 up/down/up + app 角色 42501 + 三超时 ALL PASSED）、`npx tsx scripts/db-prepare-test.ts`、`npm run test:integration`、`npm run test:e2e`（4/4）、`npm run build`、`npx tsc -p tsconfig.e2e.json`、`npm audit --omit=dev`（0 vulnerabilities）；本地测试库已由旧名重命名为 `medtech_v2_test` / `medtech_v2_preview`
 
+- 2026-12-29 PR #9 `chore/naming-standard`（合并 `671d2ce`，head `277afff`，CI run #52465954047 / #52466064168 八 job 全 `success`）：命名规范整改合并进 `main`（库名 `medtech_v2*`、容器名 `medtech-v2-*`、新增 `check:naming` 门禁）；`main` 更新至 `671d2ce`
+
+- 2026-12-29 **SSR 未登录 302 到 `/login?next=…` 并支持登录后回跳（`fix/ssr-login-redirect`，PM 派单方案 1）**：
+  - 根因：全局 `preValidation` 守卫（`server/modules/auth/guard.ts`）对未登录一律抛 401 JSON，`pages.ts` 里 `if (!principal) return reply.redirect('/login')` 永远不可达，浏览器直接访问 `/approvals` 等受保护页面看到 401 JSON 而非登录页
+  - 守卫（`server/modules/auth/guard.ts`）：hook 签名改为 `async (req, reply)`；仅「页面导航请求」未登录做 302：方法 GET/HEAD + `req.url` 不以 `/api/` 开头 + Accept 含 `text/html` 或 `sec-fetch-mode: navigate` → `reply.header('Cache-Control','no-store')` 后 `reply.redirect('/login?next=' + encodeURIComponent(req.url))` 并 `return reply`（不抛错，redirect 后不再鉴权）；其余（API/JSON/POST 表单）仍 401 `AUTH_SESSION_INVALID`；已登录缺权限仍 403 `FORBIDDEN`、`must_change_password=true` 访问非 `allowPasswordChangeRequired` 路由仍 403 `AUTH_PASSWORD_CHANGE_REQUIRED`（不 302）；PUBLIC 路由不受影响
+  - 登录回跳（`server/modules/auth/schema.ts`、`pages.ts`、`server/views/pages/login.eta`）：新增 `loginQuerySchema = z.object({ next: z.string().optional() }).strict()`（GET `/login` 用，未知 query 仍 400；next 安全校验在 `pages.ts` 静默回退，非法/超长不 400）；`loginFormSchema` 增加 `next: z.string().max(512).optional()` 保留 `.strict()`；`loginVm(env, error, next)` 输出 `next` 字段，模板表单内新增隐藏域 `<input type="hidden" name="next" value="<%= it.next %>">`（Eta 转义，无内联脚本/样式）；新增 `safeNextPath(raw)` 安全校验（仅站内相对路径：单个 `/` 开头、非 `//`、无反斜杠、无控制字符/换行、路径部分无冒号、不以 `/login` 或 `/api/` 开头、≤512，否则回退 `/`）；POST `/login` 成功：`mustChangePassword=true` 忽略 `next` 仍 302 `/change-password`，否则 302 `safeNextPath(form.next)`；校验失败 400 / 密码错误 401 回显登录页保留合法 `next` 隐藏域（非法不回显原串）且均 `Cache-Control: no-store`；POST 非表单 415 也补 no-store
+  - 测试：`tests/unit/guard.test.ts` 新增 2 条（GET/HEAD 页面导航 Accept text/html 或 sec-fetch-mode: navigate → 302 `/login?next=…` + no-store、无效 Cookie 同 302、GET `/api/*`/POST/JSON Accept 仍 401；已登录 mustChangePassword 仍 403 `AUTH_PASSWORD_CHANGE_REQUIRED`、缺权限仍 403）；新增 `tests/unit/login-next.test.ts` 3 条（`safeNextPath` 合法路径 + `//evil`、`https://evil`、`/\evil`、换行/控制字符、`/login`、`/api/*`、超长回退 `/`；`loginQuerySchema`/`loginFormSchema` 可选 next 与 `.strict()` 未知字段拒绝）；`tests/integration/rbac-matrix.test.ts` 匿名断言区分：非 public 的 SSR 页面 GET（非 `/api/`）带 `Accept: text/html` 期望 302 `/login?next=<encodeURIComponent(url)>` + no-store，API/POST 保持 401 `AUTH_SESSION_INVALID`；新增 `tests/integration/auth-login-redirect.test.ts` 7 条（未登录 GET `/approvals` → 302 `Location=/login?next=%2Fapprovals` + no-store；查询串整体编码；`GET /login?next=%2Fapprovals` 隐藏域回填与空值、未知 query 400；next HTML 转义与非法 next 不回显；POST 带 next 成功 302 `/approvals`（含查询串）；`//evil.com`、`https://evil.com`、`/\evil`、换行、`/login*`、`/api/*` 等 → 302 `/`；must_change_password 用户带 next 仍 302 `/change-password` 且访问 `/approvals` 仍 403；未知字段 400 / 密码错误 401 回显保留 next + no-store；已登录非强制改密 GET `/login` 仍 302 `/`）；`tests/e2e/auth.spec.ts` 扩展：未登录 `page.goto('/approvals')` → 落到 `/login?next=%2Fapprovals`，隐藏域回填，填 admin 登录后回跳 `/approvals`（审批中心）；真实浏览器验证 `next=//evil.com` 不回显、登录后回退 `/`；现有 `approvals.spec.ts` login helper 直接 goto `/login` 不回归
+  - 本地实测：`npm run check:all`（typecheck / lint 含模板 9 个、check-routes 41 条 33 文件、check-naming 168 文件、check:lines 143 文件 / depcruise 82 modules 235 deps / check:compat / check:budget 首屏 18.9KB）、`npm test`（21 文件 139 条）、`npm run test:integration`（11 文件 65 条）、`npm run test:e2e`（4/4）、`npm run test:coverage`（行 96.25% / 分支 88.01% / 函数 95.65% / 语句 94.63%）、`npm run build`、`npx tsc -p tsconfig.e2e.json`、`node scripts/check-depcruise-negative.mjs`（6/6）
+
 ## 进行中
 
-- S2 规范样板模块已完成：S2-a 已合并（PR #5 `9580214`），S2-b 已合并（PR #7 `8b76495`）；命名规范整改分支 `chore/naming-standard` 本地门禁全部通过，待开 PR 复核；下一阶段 S3 P0 模块（master-data、equipment、workorders、approvals 6 类铺开/notices、attachments）待用户/PM 启动
+- S2 规范样板模块已完成：S2-a 已合并（PR #5 `9580214`），S2-b 已合并（PR #7 `8b76495`）；命名规范整改已合并（PR #9 `671d2ce`）；SSR 未登录跳转修复分支 `fix/ssr-login-redirect` 本地门禁全部通过，待开 PR 复核；下一阶段 S3 P0 模块（master-data、equipment、workorders、approvals 6 类铺开/notices、attachments）待用户/PM 启动
 
 ## 遗留问题
 
@@ -88,9 +97,10 @@
 
 1. S2-a（`feat/s2-auth-rbac`，PR #5）：已合并 `9580214`（auth + rbac + audit 全链路，见上）
 2. S2-b（`feat/s2-approval-sample`，PR #7）：已合并 `8b76495`（head `abd4c70`，`procurement_increase` 审批样板全链路，见上）
-3. 命名规范整改（`chore/naming-standard`）：已完成并待开 PR（移除 Neon 默认库名遗留，库名 `medtech_v2*`、容器名 `medtech-v2-*`，新增 `check:naming` 门禁，见上）
-4. 下一阶段 S3 P0 模块（蓝图 §5：master-data、equipment、workorders、approvals 6 类铺开/notices、attachments）：待用户/PM 启动
-5. 用户本人按 `README.md` / `deploy/` 步骤准备部署机（不向 AI 提供生产密钥）
+3. 命名规范整改（`chore/naming-standard`）：已合并 `671d2ce`（head `277afff`，库名 `medtech_v2*`、容器名 `medtech-v2-*`，新增 `check:naming` 门禁，见上）
+4. SSR 未登录 302 到 `/login?next=…` 并支持登录后回跳（`fix/ssr-login-redirect`）：已完成并待开 PR（守卫页面导航 302 + no-store、`/login` 隐藏域 next 与 `safeNextPath` 开放重定向防护、mustChangePassword 仍走 `/change-password`、单测/集成/e2e 覆盖，见上）
+5. 下一阶段 S3 P0 模块（蓝图 §5：master-data、equipment、workorders、approvals 6 类铺开/notices、attachments）：待用户/PM 启动
+6. 用户本人按 `README.md` / `deploy/` 步骤准备部署机（不向 AI 提供生产密钥）
 
 ## PR 记录
 
@@ -104,4 +114,5 @@
 | #6 | chore/s2a-progress-done | chore | 已合并（3edf55b，head `85f9cc1`） | 2026-12-29 | PROGRESS 记录 PR #5 合并（`9580214`）与 S2-b 进行中（`main` 更新至 `3edf55b`） |
 | #7 | feat/s2-approval-sample | S2-b | 已合并（8b76495，head `abd4c70`） | 2026-12-29 | 审批内核最小样板：0003 迁移 4 张关系表（无 JSONB）+ 4 权限点种子、`procurement_increase` 声明式定义与 7 状态状态机、8 API + 10 SSR（列表/新建/详情/决策页/时间线/归档/附件）、`runCommand` 行锁+版本+幂等+审计/outbox 同事务、脱敏、`approvals.css` 手机端 360/390 热区 ≥44px、权限矩阵 41 条、单测 134 + 集成 58 + e2e 4；CI run #52416468768 / #52416586106 八 job 全 `success`；PM 只读验收补修：编辑保存 schema 接受 `expectedVersion` + 集成/e2e 覆盖、SSR 列表空筛选 `?type=&urgency=` 归一化 200、SSR/全局错误响应统一 `Cache-Control: no-store`（400/403/404/415/422） |
 | #8 | chore/s2b-progress-done | chore | 已合并（28babb6，head `cbfe0ab`） | 2026-12-29 | PROGRESS 记录 PR #7 合并（`8b76495`）与 S2-b 完成（CI run #52461484422 / #52461467121 八 job 全 `success`，合并后 main CI run #52463923519 `success`） |
-| #9 | chore/naming-standard | chore | 已开，待复核 | 2026-12-29 | 命名规范整改：移除全仓 Neon 默认库名遗留（库名统一 `medtech_v2*`：主库 `medtech_v2` / 测试 `medtech_v2_test` / CI `medtech_v2_ci` / 演练 `medtech_v2_drill` / 单元占位 `medtech_v2_unit` / 预览 `medtech_v2_preview`）；容器名统一 `medtech-v2-*`（`medtech-v2-app`/`medtech-v2-migrate`/`medtech-v2-postgres`/`medtech-v2-redis`/`medtech-v2-minio`）；新增 `scripts/check-naming.mjs` 门禁（接入 `lint` 与 CI 门禁 1）；蓝图仅改命名相关行；不改业务代码/测试逻辑 |
+| #9 | chore/naming-standard | chore | 已合并（671d2ce，head `277afff`） | 2026-12-29 | 命名规范整改：移除全仓 Neon 默认库名遗留（库名统一 `medtech_v2*`：主库 `medtech_v2` / 测试 `medtech_v2_test` / CI `medtech_v2_ci` / 演练 `medtech_v2_drill` / 单元占位 `medtech_v2_unit` / 预览 `medtech_v2_preview`）；容器名统一 `medtech-v2-*`（`medtech-v2-app`/`medtech-v2-migrate`/`medtech-v2-postgres`/`medtech-v2-redis`/`medtech-v2-minio`）；新增 `scripts/check-naming.mjs` 门禁（接入 `lint` 与 CI 门禁 1）；蓝图仅改命名相关行；不改业务代码/测试逻辑；CI run #52465954047 / #52466064168 八 job 全 `success` |
+| #10 | fix/ssr-login-redirect | fix | 已开，待复核 | 2026-12-29 | SSR 未登录 302 到 `/login?next=…` 并支持登录后回跳：`guard.ts` 页面导航请求（GET/HEAD、非 `/api/`、Accept 含 text/html 或 sec-fetch-mode: navigate）未登录 → 302 `/login?next=<encodeURIComponent(原 url)>` + `Cache-Control: no-store`（API/JSON/POST 仍 401 JSON；已登录缺权限 403、mustChangePassword 403 不变）；`schema.ts` 新增 `loginQuerySchema`、`loginFormSchema` 增加 `next`（≤512，保留 `.strict()`）；`pages.ts` `loginVm` 输出 next + `safeNextPath` 防开放重定向（仅站内相对路径，`//`/协议/反斜杠/换行/`/login`/`/api/*` 回退 `/`）+ 失败回显保留 next + no-store；`login.eta` 隐藏域 next（Eta 转义，无内联脚本/样式）；mustChangePassword 忽略 next 仍 302 `/change-password`；测试：unit 21 文件 139 条（guard +2、新增 `login-next.test.ts` 3）、integration 11 文件 65 条（`rbac-matrix` 匿名页面 302/API 401、新增 `auth-login-redirect.test.ts` 7）、e2e 4/4（`auth.spec.ts` 未登录 `/approvals` → `/login?next=…` → 登录回跳 `/approvals` + `next=//evil.com` 回退 `/`）；本地实测 `check:all`、`test`、`test:integration`、`test:e2e`、`test:coverage`（行 96.25%）、`build`、`tsc -p tsconfig.e2e.json`、`check-depcruise-negative`（6/6）全通过 |
