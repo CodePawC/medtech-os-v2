@@ -5,8 +5,8 @@
 
 ## 当前阶段
 
-- **S1 工程骨架**：已完成（PR #3 合并 `bb405dc`）；**S2-a auth + rbac + audit**：已完成并合并（PR #5 合并 `9580214`）；**S2-b 审批内核最小样板**：已完成（分支 `feat/s2-approval-sample`，PR #7 已开，本地十项门禁全部通过 + CI 全绿，待复核）
-- `main` 已含 PR #1（`190d601`）、PR #2（`7a8e62c`，pre-push 防直推护栏）、PR #3（`bb405dc`，S1 工程骨架）、PR #4（合并 `d7a2b27`，head `bebadfb`，PROGRESS 记录 S1 完成）、PR #5（合并 `9580214`，S2-a auth + rbac + audit）与 PR #6（合并 `3edf55b`，PROGRESS 记录 PR #5 合并与 S2-b 进行中）；`main` 当前 `3edf55b`
+- **S1 工程骨架**：已完成（PR #3 合并 `bb405dc`）；**S2-a auth + rbac + audit**：已完成并合并（PR #5 合并 `9580214`）；**S2-b 审批内核最小样板**：已完成并合并（PR #7 合并 `8b76495`，head `abd4c70`）；S2 规范样板模块（auth + rbac + audit + 1 类审批样板）全部完成
+- `main` 已含 PR #1（`190d601`）、PR #2（`7a8e62c`，pre-push 防直推护栏）、PR #3（`bb405dc`，S1 工程骨架）、PR #4（合并 `d7a2b27`，head `bebadfb`，PROGRESS 记录 S1 完成）、PR #5（合并 `9580214`，S2-a auth + rbac + audit）、PR #6（合并 `3edf55b`，PROGRESS 记录 PR #5 合并与 S2-b 进行中）与 PR #7（合并 `8b76495`，head `abd4c70`，S2-b 审批内核最小样板）；`main` 当前 `8b76495`
 
 ## 已完成
 
@@ -59,9 +59,11 @@
     3. 错误响应 no-store：`pages.ts` 抽出 `viewPage`/`renderError`/`notFoundView` 统一 `Cache-Control: no-store`（400/403/404/422 错误回显与 `notFoundView`），5 处 415 纯文本与 2 处 400 重定向也补 header；`server/error-handler.ts` 与 `server/shared/http.ts` 全局错误/404 响应同样设置 `Cache-Control: no-store`（覆盖全局守卫 403/401 与框架 400）；集成测试覆盖 400/403/404/415/422 响应头
     - 补修后本地实测：`npm run check:all`（check:lines 140 文件 / check-routes 41 条 33 文件 / 模板 9 个 / depcruise 82 modules / 首屏 18.9KB）、`npm test`（20 文件 134 条）、`npm run test:integration`（10 文件 58 条）、`npm run test:e2e`（4/4）、`npm run test:coverage`（行 96.25%）、`npm run build`、`npx tsc -p tsconfig.e2e.json`、`node scripts/check-depcruise-negative.mjs`（6/6）
 
+- 2026-12-29 PR #7 `feat/s2-approval-sample`（合并 `8b76495`，head `abd4c70`，4 commits：`756301c` + `ab14a3c` + `4bfb42a` + `abd4c70`，CI run #52416468768 / #52416586106 八 job 全 `success`）：S2-b 审批内核最小样板合并进 `main`（含 PM 验收补修 `abd4c70`：编辑保存 schema 接受 `expectedVersion`、列表空筛选 `?type=&urgency=` 归一化、SSR/全局错误响应 `Cache-Control: no-store`；补修后单测 20 文件 134 条 / 集成 10 文件 58 条 / e2e 4 条 / 行覆盖 96.25% / 分支覆盖 88.01%）；`main` 更新至 `8b76495`
+
 ## 进行中
 
-- **S2 规范样板模块**：S2-a 已合并（PR #5 `9580214`）；S2-b `feat/s2-approval-sample` 已完成并待开 PR（1 类审批声明式定义 → renderer → 命令 → 行锁/版本/幂等 → 审计/outbox → SSR 表单/时间线/手机端）
+- S2 规范样板模块已完成：S2-a 已合并（PR #5 `9580214`），S2-b 已合并（PR #7 `8b76495`）；下一阶段 S3 P0 模块（master-data、equipment、workorders、approvals 6 类铺开/notices、attachments）待用户/PM 启动
 
 ## 遗留问题
 
@@ -74,8 +76,9 @@
 ## 下一步
 
 1. S2-a（`feat/s2-auth-rbac`，PR #5）：已合并 `9580214`（auth + rbac + audit 全链路，见上）
-2. S2-b（`feat/s2-approval-sample`）：已完成并开 PR #7（`procurement_increase` 审批样板全链路，见上），CI 全绿，等待 PM 复核后由用户授权合并
-3. 用户本人按 `README.md` / `deploy/` 步骤准备部署机（不向 AI 提供生产密钥）
+2. S2-b（`feat/s2-approval-sample`，PR #7）：已合并 `8b76495`（head `abd4c70`，`procurement_increase` 审批样板全链路，见上）
+3. 下一阶段 S3 P0 模块（蓝图 §5：master-data、equipment、workorders、approvals 6 类铺开/notices、attachments）：待用户/PM 启动
+4. 用户本人按 `README.md` / `deploy/` 步骤准备部署机（不向 AI 提供生产密钥）
 
 ## PR 记录
 
@@ -87,4 +90,4 @@
 | #4 | chore/s1-progress-done | chore | 已合并（d7a2b27，head `bebadfb`） | 2026-12-28 | 记录 PR #3 合并与 S1 完成（PROGRESS 小 PR，CI run #6/#7 success） |
 | #5 | feat/s2-auth-rbac | S2-a | 已合并（9580214，head `4084cc4`） | 2026-12-29 | auth + rbac + audit 全链路：0002 迁移与种子、scrypt + timingSafeEqual、auth_sessions 会话 Cookie/轮换/撤销、Origin + X-Requested-With CSRF、权限点 RBAC + 每接口×每角色矩阵、check-routes lint、审计同事务、Redis 限流/登录锁定 + 进程内降级、OpenAPI 快照、e2e 登录改密登出；PM 验收补修（`4084cc4`）：nginx `$http_host` + 安全头（`check-nginx` 门禁）、表单/按钮样式、check-routes 覆盖 `withTypeProvider`（22 条）、mustChangePassword 首页登出、PROGRESS 更正、favicon、会话过期测试；CI run #52398053501 / #52398042629 八 job 全 `success` |
 | #6 | chore/s2a-progress-done | chore | 已合并（3edf55b，head `85f9cc1`） | 2026-12-29 | PROGRESS 记录 PR #5 合并（`9580214`）与 S2-b 进行中（`main` 更新至 `3edf55b`） |
-| #7 | feat/s2-approval-sample | S2-b | 已开，待复核（含 PM 验收补修） | 2026-12-29 | 审批内核最小样板：0003 迁移 4 张关系表（无 JSONB）+ 4 权限点种子、`procurement_increase` 声明式定义与 7 状态状态机、8 API + 10 SSR（列表/新建/详情/决策页/时间线/归档/附件）、`runCommand` 行锁+版本+幂等+审计/outbox 同事务、脱敏、`approvals.css` 手机端 360/390 热区 ≥44px、权限矩阵 41 条、单测 134 + 集成 58 + e2e 4；CI run #52416468768 / #52416586106 八 job 全 `success`；PM 只读验收补修：编辑保存 schema 接受 `expectedVersion` + 集成/e2e 覆盖、SSR 列表空筛选 `?type=&urgency=` 归一化 200、SSR/全局错误响应统一 `Cache-Control: no-store`（400/403/404/415/422） |
+| #7 | feat/s2-approval-sample | S2-b | 已合并（8b76495，head `abd4c70`） | 2026-12-29 | 审批内核最小样板：0003 迁移 4 张关系表（无 JSONB）+ 4 权限点种子、`procurement_increase` 声明式定义与 7 状态状态机、8 API + 10 SSR（列表/新建/详情/决策页/时间线/归档/附件）、`runCommand` 行锁+版本+幂等+审计/outbox 同事务、脱敏、`approvals.css` 手机端 360/390 热区 ≥44px、权限矩阵 41 条、单测 134 + 集成 58 + e2e 4；CI run #52416468768 / #52416586106 八 job 全 `success`；PM 只读验收补修：编辑保存 schema 接受 `expectedVersion` + 集成/e2e 覆盖、SSR 列表空筛选 `?type=&urgency=` 归一化 200、SSR/全局错误响应统一 `Cache-Control: no-store`（400/403/404/415/422） |
