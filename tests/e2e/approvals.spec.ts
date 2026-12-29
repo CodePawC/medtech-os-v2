@@ -51,7 +51,7 @@ async function login(page: Page, username: string): Promise<void> {
   await page.fill('#username', username);
   await page.fill('#password', E2E_PASSWORD);
   await Promise.all([page.waitForURL('/'), page.click('button[type="submit"]')]);
-  await expect(page.locator('h1')).toHaveText('系统状态');
+  await expect(page.locator('h1')).toHaveText('工作台');
 }
 
 async function logout(page: Page): Promise<void> {

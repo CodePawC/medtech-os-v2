@@ -148,14 +148,32 @@ describe('app routes + CSP (integration)', () => {
     expect(html).toContain('/api/health');
   });
 
-  it('首页登录态：匿名显示未登录；带有效会话显示已登录用户名', async () => {
+  it('首页登录态：匿名显示未登录；带有效会话显示工作台（已登录用户名/我的待办/我发起的/模块入口/折叠系统状态）', async () => {
     const anon = await app.inject({ method: 'GET', url: '/' });
+    expect(anon.statusCode).toBe(200);
     expect(anon.body).toContain('当前未登录');
+    expect(anon.body).toContain('<h1 id="home-title">系统状态</h1>');
+    expect(anon.body).not.toContain('我的待办');
     const token = await login('it_viewer');
     const authed = await app.inject({ method: 'GET', url: '/', headers: { cookie: `${SESSION_COOKIE}=${token}` } });
     expect(authed.statusCode).toBe(200);
+    expect(authed.body).toContain('<h1 id="home-title">工作台</h1>');
     expect(authed.body).toContain('已登录');
     expect(authed.body).toContain('it_viewer');
+    // 工作台内容：我的待办（viewer 无待办 → 空态）/ 我发起的 / 模块入口 / 折叠系统状态
+    expect(authed.body).toContain('我的待办');
+    expect(authed.body).toContain('暂无待办');
+    expect(authed.body).toContain('我发起的');
+    expect(authed.body).toContain('暂无发起的申请');
+    expect(authed.body).toContain('模块入口');
+    expect(authed.body).toContain('href="/approvals"');
+    expect(authed.body).toContain('href="/api/health"');
+    expect(authed.body).toContain('href="/api/v2/docs"');
+    // viewer 无 approval:create：不展示“发起申请”入口
+    expect(authed.body).not.toContain('href="/approvals/new"');
+    expect(authed.body).toMatch(/<details[^>]*>[\s\S]*<summary>系统状态<\/summary>/);
+    expect(authed.body).toContain('运行正常');
+    expect(authed.headers['cache-control']).toBe('no-store');
   });
 
   it('静态资源：htmx.min.js 为 1.9.12 原版（未改源码），htmx-init.js 含 allowEval=false / allowScriptTags=false', async () => {

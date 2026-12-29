@@ -161,10 +161,12 @@ describe('auth 集成：改密 / 首次强制改密 / 审计日志', () => {
       // 首页：已登录但需改密 → 提示去改密 + 允许直接登出
       const home1 = await h.app.inject({ method: 'GET', url: '/', headers: cookie });
       expect(home1.statusCode).toBe(200);
+      expect(home1.body).toContain('<h1 id="home-title">工作台</h1>');
       expect(home1.body).toContain('已登录');
       expect(home1.body).toContain('首次登录需修改密码');
       expect(home1.body).toContain('去修改密码');
       expect(home1.body).toMatch(/<form method="post" action="\/logout" class="inline-form">[\s\S]*?<button type="submit" class="button">退出登录<\/button>/);
+      expect(home1.body).not.toContain('我的待办');
       expect((await h.app.inject({ method: 'GET', url: '/login', headers: cookie })).statusCode).toBe(200);
 
       const cpPage = await h.app.inject({ method: 'GET', url: '/change-password', headers: cookie });
@@ -189,9 +191,12 @@ describe('auth 集成：改密 / 首次强制改密 / 审计日志', () => {
       // 首页已登录且可退出；GET /login 302 /
       const home2 = await h.app.inject({ method: 'GET', url: '/', headers: newCookie });
       expect(home2.statusCode).toBe(200);
+      expect(home2.body).toContain('<h1 id="home-title">工作台</h1>');
       expect(home2.body).toContain('已登录');
       expect(home2.body).toContain('退出登录');
       expect(home2.body).not.toContain('首次登录需修改密码');
+      expect(home2.body).toContain('我的待办');
+      expect(home2.body).toContain('我发起的');
       const loginRedirect = await h.app.inject({ method: 'GET', url: '/login', headers: newCookie });
       expect(loginRedirect.statusCode).toBe(302);
       expect(loginRedirect.headers.location).toBe('/');

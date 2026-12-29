@@ -1,25 +1,157 @@
-/** 首页视图模型：所有状态/文案在 service 层准备，模板只做展示（模板不算状态）。 */
+/**
+ * 首页视图模型（纯函数，无 SQL / 无 IO）：
+ * - 匿名：保持系统状态页（h1“系统状态”）；
+ * - 已登录且 mustChangePassword：保留首次登录提示/去改密/登出；
+ * - 已登录：工作台（我的待办 / 我发起的 / 模块入口 / 折叠系统状态），列表/文案/链接全部在此预计算，模板只展示。
+ */
+import type { RequestPrincipal } from '../../shared/request-auth.js';
+import { hasPermission, PERMISSIONS } from '../../shared/rbac.js';
+
+export type HomeMode = 'anonymous' | 'mustChangePassword' | 'workbench';
+
 export interface HomeViewModel {
   readonly title: string;
   readonly appVersion: string;
   readonly environment: string;
+  readonly heading: string;
+  readonly mode: HomeMode;
   readonly statusState: 'ok' | 'warn';
   readonly statusLabel: string;
   readonly dbLabel: string;
   readonly checks: ReadonlyArray<{ readonly label: string; readonly value: string; readonly state: 'ok' | 'warn' }>;
-  readonly assets: { readonly css: string; readonly htmx: string; readonly htmxInit: string; readonly appJs: string };
+  readonly assets: { readonly css: string; readonly htmx: string; readonly htmxInit: string; readonly appJs: string; readonly approvalsCss?: string };
   readonly user: { readonly displayName: string; readonly mustChangePassword: boolean } | null;
+  readonly workbench: HomeWorkbenchView | null;
+}
+
+/** 审批列表项的最小结构（与 ApprovalService.list 返回项结构兼容；避免跨模块导入内部 schema）。 */
+export interface HomeApprovalSource {
+  readonly id: string;
+  readonly type: string;
+  readonly title: string;
+  readonly status: string;
+  readonly statusLabel: string;
+  readonly applicantName: string;
+  readonly updatedAt: string;
+}
+
+export interface HomeApprovalList {
+  readonly items: readonly HomeApprovalSource[];
+  readonly total: number;
+}
+
+export interface HomeApprovalItem {
+  readonly id: string;
+  readonly title: string;
+  readonly typeLabel: string;
+  readonly status: string;
+  readonly statusLabel: string;
+  readonly applicantName: string;
+  readonly updatedAt: string;
+  readonly href: string;
+}
+
+export interface HomeApprovalSection {
+  readonly total: number;
+  readonly items: readonly HomeApprovalItem[];
+  readonly isEmpty: boolean;
+  readonly emptyText: string;
+  readonly emptyLinkLabel: string;
+  readonly emptyLinkHref: string;
+}
+
+export interface HomeEntry {
+  readonly label: string;
+  readonly href: string;
+}
+
+export interface HomeWorkbenchView {
+  readonly pending: HomeApprovalSection;
+  readonly submitted: HomeApprovalSection;
+  readonly allSubmittedHref: string;
+  readonly entries: readonly HomeEntry[];
+  readonly canCreate: boolean;
+  readonly warning: string | null;
+}
+
+export interface HomeWorkbenchInput {
+  readonly principal: Pick<RequestPrincipal, 'userId' | 'role' | 'permissions'>;
+  /** null 表示审批列表查询失败/不可用（降级为空态 + 警告，不让首页 500）。 */
+  readonly pending: HomeApprovalList | null;
+  readonly submitted: HomeApprovalList | null;
+}
+
+const HOME_LIST_LIMIT = 5;
+const APPROVAL_TYPE_LABELS: Readonly<Record<string, string>> = { procurement_increase: '采购增配' };
+const WORKBENCH_UNAVAILABLE = '审批数据暂时不可用，请稍后刷新重试。';
+const EMPTY_PRINCIPAL: Pick<RequestPrincipal, 'userId' | 'role' | 'permissions'> = { userId: '', role: 'anonymous', permissions: [] };
+
+/** 审批列表项 → 首页条目（类型文案、详情链接、状态标签均在 VM 预计算）。 */
+export function toHomeApprovalItem(item: HomeApprovalSource): HomeApprovalItem {
+  return {
+    id: item.id,
+    title: item.title,
+    typeLabel: APPROVAL_TYPE_LABELS[item.type] ?? item.type,
+    status: item.status,
+    statusLabel: item.statusLabel,
+    applicantName: item.applicantName,
+    updatedAt: item.updatedAt,
+    href: `/approvals/${item.id}`,
+  };
+}
+
+function toSection(list: HomeApprovalList | null, emptyText: string, emptyLinkLabel: string, emptyLinkHref: string): HomeApprovalSection {
+  const items = list ? list.items.slice(0, HOME_LIST_LIMIT).map(toHomeApprovalItem) : [];
+  return {
+    total: list ? list.total : 0,
+    items,
+    isEmpty: items.length === 0,
+    emptyText,
+    emptyLinkLabel,
+    emptyLinkHref,
+  };
+}
+
+/** 工作台视图（纯函数）：权限预计算 canCreate/入口；查询失败降级空态并给出警告。 */
+export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbenchView {
+  const { principal } = input;
+  const canCreate = hasPermission(principal, PERMISSIONS.APPROVAL_CREATE);
+  const canChangePassword = hasPermission(principal, PERMISSIONS.AUTH_CHANGE_PASSWORD);
+  const pending = toSection(input.pending, '暂无待办', '前往审批中心', '/approvals');
+  const submitted = toSection(
+    input.submitted,
+    '暂无发起的申请',
+    canCreate ? '发起申请' : '前往审批中心',
+    canCreate ? '/approvals/new' : '/approvals',
+  );
+  const entries: HomeEntry[] = [
+    { label: '审批中心', href: '/approvals' },
+    ...(canCreate ? [{ label: '发起申请', href: '/approvals/new' }] : []),
+    { label: '健康检查', href: '/api/health' },
+    { label: 'API 文档', href: '/api/v2/docs' },
+    ...(canChangePassword ? [{ label: '修改密码', href: '/change-password' }] : []),
+  ];
+  const warning = input.pending === null || input.submitted === null ? WORKBENCH_UNAVAILABLE : null;
+  return { pending, submitted, allSubmittedHref: '/approvals?tab=my_submitted', entries, canCreate, warning };
 }
 
 export function buildHomeViewModel(
   env: { APP_ENV: string },
   dbOk: boolean,
   user: { displayName: string; mustChangePassword: boolean } | null = null,
+  workbenchInput: HomeWorkbenchInput | null = null,
 ): HomeViewModel {
+  const mode: HomeMode = user === null ? 'anonymous' : user.mustChangePassword ? 'mustChangePassword' : 'workbench';
+  const workbench =
+    mode === 'workbench'
+      ? buildHomeWorkbenchView(workbenchInput ?? { principal: EMPTY_PRINCIPAL, pending: null, submitted: null })
+      : null;
   return {
     title: 'MEDTECH OS v2',
     appVersion: '0.1.0',
     environment: env.APP_ENV,
+    heading: mode === 'anonymous' ? '系统状态' : '工作台',
+    mode,
     statusState: dbOk ? 'ok' : 'warn',
     statusLabel: dbOk ? '运行正常' : '数据库不可用',
     dbLabel: dbOk ? 'PostgreSQL 已连接' : 'PostgreSQL 未连接',
@@ -31,10 +163,12 @@ export function buildHomeViewModel(
     ],
     assets: {
       css: '/public/css/tokens.css',
+      ...(workbench ? { approvalsCss: '/public/css/approvals.css' } : {}),
       htmx: '/public/htmx/htmx.min.js',
       htmxInit: '/public/js/htmx-init.js',
       appJs: '/public/js/app.js',
     },
     user,
+    workbench,
   };
 }

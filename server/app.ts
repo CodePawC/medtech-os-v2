@@ -124,12 +124,12 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
 
   const dbProbe = opts.dbProbe ?? (async () => { await assertDatabase(instance.pg); });
   await registerHealthRoutes(instance, { dbProbe });
-  await registerHomeRoutes(instance);
   await registerEventsRoutes(instance, { eventBus, env });
   await registerAuthRoutes(instance, { authService, env });
   await registerRbacRoutes(instance, { rbacService });
   await registerAuthPages(instance, { authService });
-  await registerApprovalModule(instance, { pool: opts.pool, eventBus });
+  const approvalService = await registerApprovalModule(instance, { pool: opts.pool, eventBus });
+  await registerHomeRoutes(instance, { approvalService });
   return instance;
 }
 

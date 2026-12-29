@@ -1,27 +1,57 @@
 import type { ZodTypeProvider } from '@fastify/type-provider-zod';
 import type { AppInstance } from '../../shared/types.js';
+import type { RequestPrincipal } from '../../shared/request-auth.js';
 import { ok } from '../../shared/response.js';
 import { getPrincipal } from '../../shared/request-auth.js';
 import { PUBLIC_PERMISSION } from '../../shared/rbac.js';
 import { probeDatabase } from '../health/service.js';
-import { buildHomeViewModel } from './view-model.js';
+import type { ApprovalService } from '../approvals/service.js';
+import { buildHomeViewModel, type HomeApprovalList, type HomeWorkbenchInput } from './view-model.js';
 import { z } from 'zod';
 
 const homeQuerySchema = z.object({}).strict();
 const pageResponseSchema = z.any();
+const WORKBENCH_LIST_LIMIT = 5;
+
+export interface HomeRoutesDeps {
+  /** 审批服务（工作台“我的待办/我发起的”数据源；跨模块只走 service 公开入口）。 */
+  readonly approvalService?: ApprovalService;
+}
+
+/** 查询工作台审批数据：单次查询失败降级为 null（首页展示空态 + 警告，不 500）。 */
+async function loadWorkbench(approvalService: ApprovalService | undefined, principal: RequestPrincipal): Promise<HomeWorkbenchInput> {
+  const safeList = async (tab: 'pending_me' | 'my_submitted'): Promise<HomeApprovalList | null> => {
+    if (!approvalService) return null;
+    try {
+      return await approvalService.list(principal, { tab, page: 1, pageSize: WORKBENCH_LIST_LIMIT });
+    } catch {
+      return null;
+    }
+  };
+  const [pending, submitted] = await Promise.all([safeList('pending_me'), safeList('my_submitted')]);
+  return { principal, pending, submitted };
+}
 
 /**
- * GET /：SSR 首页（系统状态 / 健康检查摘要 + 登录态入口），无内联脚本/样式。
- * 登录态由全局 auth 守卫（public 路由可选解析会话 Cookie）写入 request-auth；视图模型在 service/VM 构建。
+ * GET /：SSR 首页。匿名展示系统状态；已登录展示工作台（我的待办 / 我发起的 / 模块入口 / 折叠系统状态）；
+ * mustChangePassword 保留首次登录改密提示与登出。无内联脚本/样式，视图模型在 VM 纯函数预计算。
  */
-export async function registerHomeRoutes(app: AppInstance): Promise<void> {
+export async function registerHomeRoutes(app: AppInstance, deps: HomeRoutesDeps = {}): Promise<void> {
   app.withTypeProvider<ZodTypeProvider>().get(
     '/',
     { config: { permission: PUBLIC_PERMISSION }, schema: { tags: ['pages'], summary: 'SSR 首页', querystring: homeQuerySchema, response: { 200: pageResponseSchema } } },
     async (req, reply) => {
       const dbOk = await probeDatabase(app.pg);
       const principal = getPrincipal(req);
-      const vm = buildHomeViewModel(app.env, dbOk, principal ? { displayName: principal.displayName, mustChangePassword: principal.mustChangePassword } : null);
+      let vm;
+      if (!principal) {
+        vm = buildHomeViewModel(app.env, dbOk, null);
+      } else if (principal.mustChangePassword) {
+        vm = buildHomeViewModel(app.env, dbOk, { displayName: principal.displayName, mustChangePassword: true });
+      } else {
+        const workbenchInput = await loadWorkbench(deps.approvalService, principal);
+        vm = buildHomeViewModel(app.env, dbOk, { displayName: principal.displayName, mustChangePassword: false }, workbenchInput);
+      }
       return reply.header('Cache-Control', 'no-store').view('pages/home', vm, { layout: 'layouts/base' });
     },
   );
