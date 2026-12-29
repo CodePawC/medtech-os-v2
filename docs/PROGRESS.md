@@ -5,8 +5,8 @@
 
 ## 当前阶段
 
-- **S1 工程骨架**：已完成（PR #3 合并 `bb405dc`）；**S2-a auth + rbac + audit**：已完成并合并（PR #5 合并 `9580214`）；**S2-b 审批规范样板**：进行中（分支 `feat/s2-approval-sample`，独立 worktree `F:\Medtech OS\medtech-os-v2-s2b`，基于 `main` `9580214`）
-- `main` 已含 PR #1（`190d601`）、PR #2（`7a8e62c`，pre-push 防直推护栏）、PR #3（`bb405dc`，S1 工程骨架）、PR #4（合并 `d7a2b27`，head `bebadfb`，PROGRESS 记录 S1 完成）与 PR #5（合并 `9580214`，S2-a auth + rbac + audit）；`main` 当前 `9580214`
+- **S1 工程骨架**：已完成（PR #3 合并 `bb405dc`）；**S2-a auth + rbac + audit**：已完成并合并（PR #5 合并 `9580214`）；**S2-b 审批内核最小样板**：已完成（分支 `feat/s2-approval-sample`，本地十项门禁全部通过，待开 PR 复核）
+- `main` 已含 PR #1（`190d601`）、PR #2（`7a8e62c`，pre-push 防直推护栏）、PR #3（`bb405dc`，S1 工程骨架）、PR #4（合并 `d7a2b27`，head `bebadfb`，PROGRESS 记录 S1 完成）、PR #5（合并 `9580214`，S2-a auth + rbac + audit）与 PR #6（合并 `3edf55b`，PROGRESS 记录 PR #5 合并与 S2-b 进行中）；`main` 当前 `3edf55b`
 
 ## 已完成
 
@@ -44,9 +44,19 @@
 
 - 2026-12-29 PR #5 `feat/s2-auth-rbac`（合并 `9580214`，head `4084cc4`，CI run #52398053501 / #52398042629 八 job 全 `success`）：S2-a auth + rbac + audit 全链路合并进 `main`（含 PM 验收补修 `4084cc4`，PM 复核阻塞项与全部建议项均已修复）；`main` 更新至 `9580214`
 
+- 2026-12-29 **S2-b 审批内核最小样板（`feat/s2-approval-sample`，本地十项门禁全部通过）**：
+  - 迁移 `0003_approvals_sample`（`server/db/migrations/0003_approvals_sample.ts`）：4 张关系表 `approval_applications`（公共列 + status + current_node + version + 时间戳）/ `approval_procurement_increase_details`（全部规范列，金额 `NUMERIC(14,2)`、`total_amount = unit_price × quantity` CHECK、无 JSONB）/ `approval_attachments` / `approval_audit_logs`（`(application_id, application_version)` 唯一、驳回必须有意见 CHECK）；状态/节点一致性 CHECK；4 个权限点 `approval:read/create/decide/archive` 与 `role_permissions` 种子（ON CONFLICT DO NOTHING）；`registry.ts`（`TABLES`/`MIGRATIONS`/JSONB 白名单）与 `scripts/migration-drill.ts` 同步登记（0003 up/down/up + app 角色 42501 + 三超时）
+  - 声明式定义 `server/modules/approvals/definitions/{workflow,procurement-increase}.ts`：7 状态 `draft→pending_dept→pending_engineering→pending_committee→approved/rejected→archived`，节点角色（科室/工程 admin+engineer、委员会仅 admin）、守卫（申请人不得自审、提交需单价>0 且论证≥10 字、驳回必须有意见）；`procurement_increase` 字段 schema + 字段元数据（标签/必填/选项/inputmode）+ 金额按分计算（拒绝浮点误差与超限）；快捷审批意见模板
+  - 模块拆分 `server/modules/approvals/`：`routes.ts`（8 条 API：列表/创建/详情/更新草稿/提交/决策/归档/附件登记+下载）、`pages.ts`（10 条 SSR：列表/新建/创建/详情/编辑/保存/决策页/决策提交/提交/归档）、`service.ts`、`commands.ts`（`ApprovalCommands` 全部走 `runCommand`：事务 + `SELECT ... FOR UPDATE` + `version` 乐观锁 + `idempotency_key` + 审计/outbox 同事务）、`transition.ts`（状态机 `executeTransition` + `approval_audit_logs` 同事务）、`repository.ts`（唯一 SQL 位置）、`view-model.ts`（纯函数：状态/节点/动作/脱敏/时间）、`schema.ts`、`constants.ts`、`types.ts`、`index.ts`
+  - 决策接口 `POST /api/v2/approvals/:id/decisions`（带 `Idempotency-Key`，事务内锁行校验节点角色 + 状态机 + 版本，同事务写 `approval_audit_logs`、`audit_logs`、`outbox_events`；同 key 重放返回首次结果 `replayed=true` 且不重复写；同 key 不同载荷/不同用户 409 `IDEMPOTENCY_MISMATCH`；并发双决策仅一个成功，另一个 409 `VERSION_CONFLICT`）；`decisions`/`archive` 响应含 `replayed`，创建/决策返回 `Idempotency-Replayed` 头
+  - SSR：模板 `approvals-list/approval-form/approval-detail/approval-decide/not-found.eta`（无内联脚本/样式/hx-on/`hx-vals="js:"`）；`base.eta` 增加审批导航与条件加载 `public/css/approvals.css`（306 行，`tokens.css` 恢复 301 行）；`public/js/app.src.js` 外链增强脚本实现决策页快捷模板点击填入；审批样式触控热区 ≥44px、360/390px 无横向溢出；详情/列表金额与手机号按权限脱敏（仅 `approval:read` 的 viewer/auditor 看到 `¥ ****` 与 `138****8000`，admin/engineer 见明文）
+  - 权限矩阵与守卫：`server/shared/rbac.ts` 权限点 18 → 22、`role_perms` 60（admin 22 / auditor 13 / engineer 15 / viewer 10）；`tests/helpers/permission-matrix.ts` 41 条路由（9 API + 10 SSR + 既有 22）；`tests/integration/rbac-matrix.test.ts` 适配审批路由载荷（7/7）
+  - 测试：unit 20 文件 133 条（新增 `approvals-definitions.test.ts` 11 条；权限矩阵 41 条、registry 快照、OpenAPI 快照 35 paths 同步更新；行覆盖 96.24%）；integration 9 文件 54 条（新增 `approvals.test.ts` 6 条 + `approvals-fixture.ts`：完整链路/驳回守卫与草稿乐观锁/提交守卫/决策幂等与不重复审计/并发双决策/403/404/400 与脱敏；migration-drill 4/4 含 0003）；e2e 3 条（新增 `approvals.spec.ts`：engineer 发起并提交 → admin 决策页快捷模板同意 → 时间线/状态/脱敏/360-390 无溢出/热区 ≥44px/无内联脚本/CSP 无 unsafe）
+  - 本地实测：`npm run check:all`（typecheck / lint 含 check-templates 9 模板 + check-routes 41 条 33 文件 + check-nginx / check:lines 139 文件 / depcruise 82 modules 235 deps / check:compat / check:budget 18.9KB）、`node scripts/check-depcruise-negative.mjs`（6/6）、`npm run build`、`npx tsc -p tsconfig.e2e.json`、`npm test`、`npm run test:coverage`、`npm run db:drill`（0003 up/down/up + 42501 + 三超时 ALL PASSED）、`npm run test:integration`（9 文件 54/54）、`npm run test:e2e`（3/3）、`npm audit --omit=dev`（0 vulnerabilities）
+
 ## 进行中
 
-- **S2-b 审批规范样板**（分支 `feat/s2-approval-sample`，独立 worktree `F:\Medtech OS\medtech-os-v2-s2b`，基于 `main` `9580214`）：1 类审批（建议 `procurement_increase`）声明式定义 → 通用 renderer → 命令 → 行锁/版本/幂等 → 审计/outbox → SSR 表单/时间线/手机端；由新开发会话负责，本仓库 `F:\Medtech OS\medtech-os-v2` 仅维护 PROGRESS/协作记录，避免冲突
+- **S2 规范样板模块**：S2-a 已合并（PR #5 `9580214`）；S2-b `feat/s2-approval-sample` 已完成并待开 PR（1 类审批声明式定义 → renderer → 命令 → 行锁/版本/幂等 → 审计/outbox → SSR 表单/时间线/手机端）
 
 ## 遗留问题
 
@@ -59,7 +69,7 @@
 ## 下一步
 
 1. S2-a（`feat/s2-auth-rbac`，PR #5）：已合并 `9580214`（auth + rbac + audit 全链路，见上）
-2. S2-b（`feat/s2-approval-sample`，worktree `F:\Medtech OS\medtech-os-v2-s2b`）：1 类审批（建议 `procurement_increase`）声明式定义 → 通用 renderer → 命令（行锁/版本/幂等）→ 审计/outbox → SSR 表单/时间线/手机端，作为后续模块模板；进行中，由新开发会话负责
+2. S2-b（`feat/s2-approval-sample`）：已完成并待开 PR（`procurement_increase` 审批样板全链路，见上），等待 CI 全绿与 PM 复核后由用户授权合并
 3. 用户本人按 `README.md` / `deploy/` 步骤准备部署机（不向 AI 提供生产密钥）
 
 ## PR 记录
@@ -71,3 +81,4 @@
 | #3 | feat/s1-scaffold | S1 | 已合并（bb405dc） | 2026-12-28 | S1 工程骨架：Fastify + kernel 骨架 + 迁移/角色演练 + htmx/CSP + CI 十项门禁 + 部署资产（含 PM 验收修正 `f9912fc`：app.ts 108 行 / server.ts 66 行 / 专属行数门禁 / registry.ts / health repository / init-roles.sh `#!/bin/ash`） |
 | #4 | chore/s1-progress-done | chore | 已合并（d7a2b27，head `bebadfb`） | 2026-12-28 | 记录 PR #3 合并与 S1 完成（PROGRESS 小 PR，CI run #6/#7 success） |
 | #5 | feat/s2-auth-rbac | S2-a | 已合并（9580214，head `4084cc4`） | 2026-12-29 | auth + rbac + audit 全链路：0002 迁移与种子、scrypt + timingSafeEqual、auth_sessions 会话 Cookie/轮换/撤销、Origin + X-Requested-With CSRF、权限点 RBAC + 每接口×每角色矩阵、check-routes lint、审计同事务、Redis 限流/登录锁定 + 进程内降级、OpenAPI 快照、e2e 登录改密登出；PM 验收补修（`4084cc4`）：nginx `$http_host` + 安全头（`check-nginx` 门禁）、表单/按钮样式、check-routes 覆盖 `withTypeProvider`（22 条）、mustChangePassword 首页登出、PROGRESS 更正、favicon、会话过期测试；CI run #52398053501 / #52398042629 八 job 全 `success` |
+| #7 | feat/s2-approval-sample | S2-b | 已开，待复核 | 2026-12-29 | 审批内核最小样板：0003 迁移 4 张关系表（无 JSONB）+ 4 权限点种子、`procurement_increase` 声明式定义与 7 状态状态机、8 API + 10 SSR（列表/新建/详情/决策页/时间线/归档/附件）、`runCommand` 行锁+版本+幂等+审计/outbox 同事务、脱敏、`approvals.css` 手机端 360/390 热区 ≥44px、权限矩阵 41 条、单测 133 + 集成 54 + e2e 3 |
