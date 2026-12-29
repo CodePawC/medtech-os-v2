@@ -1,28 +1,14 @@
+<% if (it.mode === 'anonymous') { %>
 <section class="hero" aria-labelledby="home-title">
-  <h1 id="home-title">系统状态</h1>
+  <h1 id="home-title"><%= it.heading %></h1>
   <p class="lead">当前状态：<strong class="state-<%= it.statusState %>"><%= it.statusLabel %></strong></p>
   <p class="muted"><%= it.dbLabel %></p>
 </section>
 
 <section class="panel" aria-labelledby="account-title">
   <h2 id="account-title">账户</h2>
-<% if (it.user) { %>
-  <p>已登录：<strong><%= it.user.displayName %></strong></p>
-<% if (it.user.mustChangePassword) { %>
-  <p class="muted">首次登录需修改密码后才能继续使用系统。</p>
-  <p><a class="button" href="/change-password">去修改密码</a></p>
-  <form method="post" action="/logout" class="inline-form">
-    <button type="submit" class="button">退出登录</button>
-  </form>
-<% } else { %>
-  <form method="post" action="/logout" class="inline-form">
-    <button type="submit" class="button">退出登录</button>
-  </form>
-<% } %>
-<% } else { %>
   <p class="muted">当前未登录。</p>
   <p><a class="button" href="/login">登录</a></p>
-<% } %>
 </section>
 
 <section class="cards" aria-label="运行信息">
@@ -55,3 +41,128 @@
 <% } %>
   </ul>
 </section>
+<% } else if (it.mode === 'mustChangePassword') { %>
+<section class="hero" aria-labelledby="home-title">
+  <h1 id="home-title"><%= it.heading %></h1>
+  <p class="lead">已登录：<strong><%= it.user.displayName %></strong></p>
+</section>
+
+<section class="panel" aria-labelledby="account-title">
+  <h2 id="account-title">账户</h2>
+  <p class="muted">首次登录需修改密码后才能继续使用系统。</p>
+  <p><a class="button" href="/change-password">去修改密码</a></p>
+  <form method="post" action="/logout" class="inline-form">
+    <button type="submit" class="button">退出登录</button>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="status-title">
+  <h2 id="status-title">系统状态</h2>
+  <p class="lead">当前状态：<strong class="state-<%= it.statusState %>"><%= it.statusLabel %></strong></p>
+  <p class="muted"><%= it.dbLabel %></p>
+</section>
+<% } else { %>
+<section class="hero" aria-labelledby="home-title">
+  <h1 id="home-title"><%= it.heading %></h1>
+  <p class="lead">已登录：<strong><%= it.user.displayName %></strong></p>
+  <form method="post" action="/logout" class="inline-form">
+    <button type="submit" class="button">退出登录</button>
+  </form>
+</section>
+
+<% if (it.workbench.warning) { %>
+<p class="form-error" role="alert"><%= it.workbench.warning %></p>
+<% } %>
+
+<section class="panel" aria-labelledby="pending-title">
+  <h2 id="pending-title">我的待办（<%= it.workbench.pending.total %>）</h2>
+<% if (it.workbench.pending.isEmpty) { %>
+  <p class="empty"><%= it.workbench.pending.emptyText %>。<a href="<%= it.workbench.pending.emptyLinkHref %>"><%= it.workbench.pending.emptyLinkLabel %></a></p>
+<% } else { %>
+  <ul class="workbench-list">
+<% for (const item of it.workbench.pending.items) { %>
+    <li class="workbench-item">
+      <div class="workbench-main">
+        <a class="workbench-title" href="<%= item.href %>"><%= item.title %></a>
+        <span class="badge badge-<%= item.status %>"><%= item.statusLabel %></span>
+      </div>
+      <div class="workbench-meta muted">
+        <span><%= item.typeLabel %></span>
+        <span>提交人：<%= item.applicantName %></span>
+        <span><%= item.updatedAt %></span>
+        <a href="<%= item.href %>">查看详情</a>
+      </div>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="submitted-title">
+  <div class="workbench-head">
+    <h2 id="submitted-title">我发起的（<%= it.workbench.submitted.total %>）</h2>
+    <a href="<%= it.workbench.allSubmittedHref %>">全部</a>
+  </div>
+<% if (it.workbench.submitted.isEmpty) { %>
+  <p class="empty"><%= it.workbench.submitted.emptyText %>。<a href="<%= it.workbench.submitted.emptyLinkHref %>"><%= it.workbench.submitted.emptyLinkLabel %></a></p>
+<% } else { %>
+  <ul class="workbench-list">
+<% for (const item of it.workbench.submitted.items) { %>
+    <li class="workbench-item">
+      <div class="workbench-main">
+        <a class="workbench-title" href="<%= item.href %>"><%= item.title %></a>
+        <span class="badge badge-<%= item.status %>"><%= item.statusLabel %></span>
+      </div>
+      <div class="workbench-meta muted">
+        <span><%= item.typeLabel %></span>
+        <span>提交人：<%= item.applicantName %></span>
+        <span><%= item.updatedAt %></span>
+        <a href="<%= item.href %>">查看详情</a>
+      </div>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="entries-title">
+  <h2 id="entries-title">模块入口</h2>
+  <div class="workbench-entries">
+<% for (const entry of it.workbench.entries) { %>
+    <a class="button" href="<%= entry.href %>"><%= entry.label %></a>
+<% } %>
+  </div>
+</section>
+
+<details class="panel workbench-status">
+  <summary>系统状态</summary>
+  <p class="lead">当前状态：<strong class="state-<%= it.statusState %>"><%= it.statusLabel %></strong></p>
+  <p class="muted"><%= it.dbLabel %></p>
+  <ul class="checklist">
+<% for (const item of it.checks) { %>
+    <li class="check check-<%= item.state %>">
+      <span class="check-label"><%= item.label %></span>
+      <span class="check-value"><%= item.value %></span>
+    </li>
+<% } %>
+  </ul>
+  <div class="cards workbench-cards">
+    <article class="card">
+      <h2>应用</h2>
+      <dl class="kv">
+        <dt>版本</dt><dd><%= it.appVersion %></dd>
+        <dt>环境</dt><dd><%= it.environment %></dd>
+        <dt>运行时</dt><dd>Node 24 LTS · Fastify 5</dd>
+      </dl>
+    </article>
+    <article class="card">
+      <h2>接口</h2>
+      <dl class="kv">
+        <dt>健康检查</dt><dd><a href="/api/health">/api/health</a></dd>
+        <dt>事件流</dt><dd>/api/v2/events</dd>
+        <dt>API 文档</dt><dd><a href="/api/v2/docs">/api/v2/docs</a></dd>
+      </dl>
+    </article>
+  </div>
+</details>
+<% } %>

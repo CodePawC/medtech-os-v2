@@ -98,7 +98,7 @@ test.describe('S2 认证主路径（SSR 登录 → 强制改密 → 首页已登
     await page.fill('#newPassword', NEW_PASSWORD);
     await page.fill('#confirmPassword', NEW_PASSWORD);
     await Promise.all([page.waitForURL('/'), page.click('button[type="submit"]')]);
-    await expect(page.locator('h1')).toHaveText('系统状态');
+    await expect(page.locator('h1')).toHaveText('工作台');
     await expect(page.locator('main')).toContainText('已登录：系统管理员');
     await expect(page.locator('main')).not.toContainText('首次登录需修改密码');
 
@@ -145,7 +145,7 @@ test.describe('S2 认证主路径（SSR 登录 → 强制改密 → 首页已登
     await page.fill('#username', ADMIN_USERNAME);
     await page.fill('#password', NEW_PASSWORD);
     await Promise.all([page.waitForURL((url) => url.pathname === '/'), page.click('button[type="submit"]')]);
-    await expect(page.locator('h1')).toHaveText('系统状态');
+    await expect(page.locator('h1')).toHaveText('工作台');
 
     expect(consoleErrors.filter((m) => !m.includes('status of 400'))).toEqual([]);
   });
