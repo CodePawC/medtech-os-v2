@@ -54,6 +54,16 @@
   - 共享文件（`server/app.ts`、`server/shared/`、`package.json`、`docs/PROGRESS.md`）由串行 PR 修改。
 - **严格避免多个会话同时改同一分支/同一文件**；每个会话开工前 `git status` + `git fetch`，确认自己的分支与目录边界。
 
+## 5.1 命名规范（2026-12-29 用户确认）
+
+| 对象 | 规范 | 示例 |
+|---|---|---|
+| 仓库 / npm 包 / 镜像 / 文档 | `medtech-os-v2`（kebab） | `medtech-os-v2`、`medtech-os-v2:local`、`docs/medtech-os-v2-*.md` |
+| 容器 | `medtech-v2-*`（kebab） | `medtech-v2-app`、`medtech-v2-migrate`、`medtech-v2-postgres`、`medtech-v2-redis`、`medtech-v2-minio`、`medtech-v2-pg-test` |
+| PG 库名 / 角色 / nginx upstream | `medtech_v2*`（snake） | 库 `medtech_v2`、`medtech_v2_test`、`medtech_v2_ci`、`medtech_v2_drill`、`medtech_v2_unit`、`medtech_v2_preview`；角色 `medtech_v2_owner` / `medtech_v2_app`；upstream `medtech_v2_app` |
+
+- 不再使用 Neon 默认库名遗留（旧 `*_v2` 前缀）；`scripts/check-naming.mjs`（`npm run check:naming`，接入 `npm run lint` 与 CI 门禁 1）防回归。
+
 ## 6. PR 与验收
 
 - PR 标题：`<阶段>: <一句话>`，如 `S1: scaffold Fastify + kernel skeleton + CI gates`。

@@ -7,7 +7,7 @@ if (!adminUrl) {
   console.error('DATABASE_URL_ADMIN 未设置（仅本地/CI 临时 PG 管理员连接）');
   process.exit(1);
 }
-const dbName = process.env.APP_DB_NAME ?? 'neondb_v2_test';
+const dbName = process.env.APP_DB_NAME ?? 'medtech_v2_test';
 const ownerPassword = process.env.OWNER_PASSWORD ?? 'owner_local_dev';
 const appPassword = process.env.APP_PASSWORD ?? 'app_local_dev';
 

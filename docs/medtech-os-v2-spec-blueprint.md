@@ -2,14 +2,14 @@
 
 > 状态：**已定稿（2026-12-28，按路径 A 收敛）**。
 > 用户决策：① 旧系统冻结、保持现状不改动；② 从零按规范重写；③ 本轮**只出规范蓝图**；④ 新系统**不迁旧数据**；⑤ 新库新容器并行运行，验收后再切入口；⑥ 终端现实：Win10 约 300+ 台、Win7 约 250 台、XP 极少；**XP 放弃，主应用支持基线 = Chrome 109**（Win7 可装 Chrome 109，为最后支持 Win7 的版本；Win10 可持续更新到最新 Chrome）；⑦ **新建专职“v2 重写”会话实施，本会话只做 PM 督办与只读验收**；⑧ **语音来电模块暂搁置**（最后改动不详，不纳入 v2 范围）；⑨ **没有公网域名，纯内网 IP 访问**（自签 CA 可接受，无公网 TLS 问题）；⑩ **架构按路径 A 收敛**（业务内核 + 声明式业务定义 + 薄 UI + 适配器），不再保留 SPA/Express 等备选。
-> 本文件是重写蓝图，不含任何代码改动。所有现状数据来自只读检查；旧系统冻结基线镜像 `medtech-os-app:latest = 59ed8d4e4c61`（2026-12-27 20:42:36 构建，含门户移动端与语音模块）；PG 18.7 `neondb` 19 张表、26MB；设备 1366 / 人员 496 / 工单 206 / 审批 7 / 通知 19 / 议价 1 单。
+> 本文件是重写蓝图，不含任何代码改动。所有现状数据来自只读检查；旧系统冻结基线镜像 `medtech-os-app:latest = 59ed8d4e4c61`（2026-12-27 20:42:36 构建，含门户移动端与语音模块）；PG 18.7 v1 旧库 19 张表、26MB；设备 1366 / 人员 496 / 工单 206 / 审批 7 / 通知 19 / 议价 1 单。
 
 ---
 
 ## 0. 一页结论
 
 - **旧系统（v1）**：冻结为只读参考，不再接受功能改动；保留现镜像与数据作回滚与对照。**冻结基线 = 当前线上镜像 `medtech-os-app:latest = 59ed8d4e4c61`（20:42:36 构建）+ 当前 `app/` 工作区 + 当前 PG 快照**；因最后改动清单不详（`HANDOVER.md` 止于 13.12 第 776 行），冻结以“镜像+工作区+数据”三者现状为准，事后只读核对并补记，不再改动。未上线/进行中改动（UI P1-3/P1-4 等）全部停止；**语音来电模块（`voice-20261227`，已随 59ed8d4e4c61 上线）暂搁置**，不纳入 v2 范围，v1 侧也不再继续开发/联调。
-- **新系统（v2）**：全新代码库、全新数据库（`neondb_v2`）、新容器（`medtech-app-v2`）、独立内网入口（`https://10.200.0.30:8443`）；按本蓝图分阶段实施，验收后切换内网入口（无公网域名，不存在公网切流）。
+- **新系统（v2）**：全新代码库、全新数据库（`medtech_v2`）、新容器（`medtech-v2-app`）、独立内网入口（`https://10.200.0.30:8443`）；按本蓝图分阶段实施，验收后切换内网入口（无公网域名，不存在公网切流）。
 - **架构路线（路径 A，2026-12-28 拍板）**：**业务逻辑是核心资产，界面与框架是可替换薄层**——领域内核（状态机/命令/事务/幂等/审计/outbox）+ 声明式业务定义（审批流程与表单 schema）+ 薄 UI（SSR 表单 + htmx + 原生 CSS）+ 适配器（LiveKit/MinIO/PDA）；实时用 **SSE + 轮询兜底**，不自建 WS hub；手机端必做议价房间与审批（§3.6）。选型已全部收敛，无待确认项。
 - **旧数据**：不迁移，新库从空库启动；旧库只读保留作为业务对照。
 - **最大技术约束**：**浏览器支持基线 Chrome 109**（Win7 上限、Win10 最新 Chrome 完整可用）；**XP 不纳入支持范围**（不承诺、不做专门页面，建议换机）。兼容靠四条腿：① 前端走 **SSR（Eta）+ htmx 1.9.12 + 原生 CSS**，不选 Tailwind 4（其 `oklch/color-mix` 需 Chrome 111+，109 也不支持）；② CSS/JS 禁用清单 + CI 门禁；③ 约 250 台 Win7 批量安装 Chrome 109 离线包；④ 真实 Chrome 109 真机验收。
@@ -47,7 +47,7 @@
    ▼
 nginx（静态直出 + gzip/gzip_static + /api 反代 + SSE 关缓冲 + 安全头）
    ▼
-medtech-app-v2（Node 24 LTS，TypeScript，模块化单体，Fastify 5）
+medtech-v2-app（Node 24 LTS，TypeScript，模块化单体，Fastify 5）
    ├─ kernel/            领域内核：显式状态机、命令处理器（事务/行锁/版本/幂等）、审计、outbox、事件
    ├─ modules/<domain>/
    │   ├─ definitions/   声明式业务定义：审批流程 + 表单 schema（TS 常量 + zod）
@@ -199,7 +199,7 @@ v2/
 
 ### 2.7 部署与运维
 
-- **并行隔离**：新库 `neondb_v2`、新容器 `medtech-app-v2`、新目录 `/opt/medtech-os-v2/deploy`（不碰 `/opt/medtech-os-deploy`）、独立角色 `medtech_v2_owner`（迁移/DDL）+ `medtech_v2_app`（仅 DML）、独立内网入口 `https://10.200.0.30:8443`；v2 验收前原入口（`https://10.200.0.30`）仍指 v1，**验收后切换的是内网入口**（无公网域名，不存在公网切流）。
+- **并行隔离**：新库 `medtech_v2`、新容器 `medtech-v2-app`、新目录 `/opt/medtech-os-v2/deploy`（不碰 `/opt/medtech-os-deploy`）、独立角色 `medtech_v2_owner`（迁移/DDL）+ `medtech_v2_app`（仅 DML）、独立内网入口 `https://10.200.0.30:8443`；v2 验收前原入口（`https://10.200.0.30`）仍指 v1，**验收后切换的是内网入口**（无公网域名，不存在公网切流）。
 - **静态资源与压缩**：nginx 直出 `public/` 静态资源：`gzip on; gzip_types text/css application/javascript application/json image/svg+xml; gzip_vary on; gzip_static on;`（有 brotli 模块则加 br）；**移除 v1 的 Node 进程内 `gzipSync` + `gzipCache`**；带 hash 的资源 `Cache-Control: public, max-age=31536000, immutable`；HTML `no-store`；API JSON 也走 gzip。
 - **SSE 与异步任务**：nginx 对 `/api/v2/events` 单独 `proxy_buffering off; proxy_cache off; proxy_read_timeout 1h; add_header X-Accel-Buffering no;`，业务实时不配 WebSocket upgrade；**outbox worker 内置于应用进程（单实例 PG advisory lock 选主），SIGTERM 一并 drain**；多实例时再拆独立进程。
 - **录制适配器**：LiveKit Egress 为可选服务（v1 `docker-compose.livekit.yml` 已含 egress 定义）；部署则录制落 MinIO，未部署则议价录制功能不可用并明确提示，**不退回浏览器 `MediaRecorder`/`getDisplayMedia`**。
@@ -386,8 +386,8 @@ v2 规范（路径 A）：
 
 ## 6. 不迁数据的具体安排
 
-- 新库 `neondb_v2` 空库启动，仅由种子脚本写入**系统内置数据**：角色、权限点、默认管理员账号（首次登录强制改密）、字典（设备分类/科室可后续导入）、站点设置。
-- 旧库 `neondb` 只读保留；v1 容器与镜像保留（回滚/对照），不再接受写入。
+- 新库 `medtech_v2` 空库启动，仅由种子脚本写入**系统内置数据**：角色、权限点、默认管理员账号（首次登录强制改密）、字典（设备分类/科室可后续导入）、站点设置。
+- 旧库（v1 库）只读保留；v1 容器与镜像保留（回滚/对照），不再接受写入。
 - 旧系统里的基础档案（设备 1366、人员 496）如院方后续需要，可另做一次性导入脚本（按 v2 规范校验后导入），不在本轮范围。
 
 ---
@@ -400,7 +400,7 @@ v2 规范（路径 A）：
 |---|---|
 | 架构路线 | **路径 A**：业务内核 + 声明式业务定义 + 薄 UI（SSR 表单 + htmx + 原生 CSS）+ 适配器；**不做 SPA、不做图形化低代码/BPMN、不自建 WS hub、手机不做浏览器录屏** |
 | 旧系统冻结 | 冻结现状（镜像 `59ed8d4e4c61` + `app/` 工作区 + PG 快照），不再改动；最后改动清单不详，事后只读核对补记 |
-| 数据 | 不迁旧数据；新库 `neondb_v2` 空库，仅种子写系统内置数据 |
+| 数据 | 不迁旧数据；新库 `medtech_v2` 空库，仅种子写系统内置数据 |
 | 运行方式 | 新库新容器并行、验收后切入口；**无公网域名，纯内网 IP + 自签 CA**，切换的是内网入口 |
 | 终端 | XP 放弃；基线 Chrome 109；Win7 约 250 台批量装 Chrome 109；Win10 约 300+ 台用最新 Chrome |
 | 技术栈 | Node 24 LTS；Fastify 5；TypeScript；node-pg-migrate；zod；pg + 手写 Repository；pino；Vitest + Playwright；outbox（可选 pg-boss，S1 锁定版本） |
