@@ -114,12 +114,13 @@ export const updateApplicationBodySchema = z
   .strict();
 export type UpdateApplicationBody = z.infer<typeof updateApplicationBodySchema>;
 
-/** SSR 扁平表单 schema（application/x-www-form-urlencoded 全部为字符串）。 */
+/** SSR 扁平表单 schema（application/x-www-form-urlencoded 全部为字符串；编辑模式携带隐藏域 expectedVersion）。 */
 export const procurementIncreaseFormSchema = z
   .object({
     ...applicationShape,
     ...detailsShape,
     intent: z.enum(['draft', 'submit']).default('draft'),
+    expectedVersion: z.coerce.number().int().min(1).optional(),
     _idempotencyKey: z.string().trim().max(128).optional(),
   })
   .strict();

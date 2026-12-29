@@ -242,4 +242,61 @@ test.describe('S2-b 审批主路径（发起 → 提交 → 决策页快捷模�
 
     expect(consoleErrors).toEqual([]);
   });
+
+  test('engineer 真实浏览器编辑草稿（隐藏域 expectedVersion）→ 保存草稿 v2 → 保存并提交 v4 → 时间线正确', async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+
+    await login(page, ENG.username);
+    await page.goto('/approvals/new');
+    await fillNewForm(page);
+    await Promise.all([page.waitForURL(/\/approvals\/APR-/), page.click('button[name="intent"][value="draft"]')]);
+    const approvalId = /\/approvals\/(APR-[A-Za-z0-9_-]+)/.exec(page.url())?.[1] ?? '';
+    expect(approvalId).not.toBe('');
+    await expect(page.locator('.badge')).toHaveText('草稿');
+    await expect(page.locator('main')).toContainText('版本 v1');
+    await expect(page.locator('.timeline-item')).toHaveCount(1);
+
+    // 进入编辑页：隐藏域 expectedVersion 与库中版本一致；保存草稿 → v2（PM 验收阻塞项的真实浏览器路径）
+    await expect(page.locator('a.button', { hasText: '编辑草稿' })).toBeVisible();
+    await page.click('a.button:has-text("编辑草稿")');
+    await expect(page.locator('h1')).toHaveText('编辑审批草稿');
+    await expect(page.locator('input[name="expectedVersion"]')).toHaveValue('1');
+    await assertCleanHtml(page, '/approvals/:id/edit');
+    await page.fill('#f-title', `${TITLE}（已编辑）`);
+    await page.fill('#f-quantity', '3');
+    await Promise.all([page.waitForURL(new RegExp(`/approvals/${approvalId}$`)), page.click('button[name="intent"][value="draft"]')]);
+    await expect(page.locator('h1')).toHaveText(`${TITLE}（已编辑）`);
+    await expect(page.locator('.badge')).toHaveText('草稿');
+    await expect(page.locator('main')).toContainText('版本 v2');
+    await expect(page.locator('main')).toContainText('¥3703.68');
+    await expect(page.locator('.timeline-item')).toHaveCount(2);
+    await expect(page.locator('.timeline')).toContainText('修改草稿');
+
+    // 再次编辑并「保存并提交」：updateDraft v2→v3，submit v3→v4
+    await page.click('a.button:has-text("编辑草稿")');
+    await expect(page.locator('input[name="expectedVersion"]')).toHaveValue('2');
+    await page.fill('#f-title', TITLE);
+    await page.fill('#f-quantity', '2');
+    await Promise.all([page.waitForURL(new RegExp(`/approvals/${approvalId}$`)), page.click('button[name="intent"][value="submit"]')]);
+    await expect(page.locator('h1')).toHaveText(TITLE);
+    await expect(page.locator('.badge')).toHaveText('待科室审批');
+    await expect(page.locator('main')).toContainText('版本 v4');
+    await expect(page.locator('main')).toContainText('¥2469.12');
+    await expect(page.locator('.timeline-item')).toHaveCount(4);
+    await expect(page.locator('.timeline')).toContainText('修改草稿');
+    await expect(page.locator('.timeline')).toContainText('提交审批');
+
+    // 列表清空筛选（?type=&urgency= 空字符串归一化）在 360/390 无横向滚动、热区 ≥44px
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/approvals?type=&urgency=');
+      await assertNoHorizontalOverflow(page, `列表空筛选 ${width}px`);
+      await assertTouchTargets(page, `列表空筛选 ${width}px`);
+    }
+    expect(consoleErrors).toEqual([]);
+  });
 });

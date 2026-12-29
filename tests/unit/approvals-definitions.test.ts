@@ -8,6 +8,7 @@ import {
   procurementIncreaseFormSchema,
 } from '../../server/modules/approvals/definitions/procurement-increase.js';
 import { canExecute } from '../../server/kernel/state-machine.js';
+import { listApprovalsQuerySchema, listPageQuerySchema } from '../../server/modules/approvals/schema.js';
 import { maskMoney, maskPhone } from '../../server/shared/pii.js';
 
 const details = {
@@ -98,7 +99,35 @@ describe('approvals/definitions：采购增配声明式定义', () => {
     expect(procurementIncreaseFormSchema.safeParse({ ...base, evil: '1' }).success).toBe(false);
     expect(procurementIncreaseFormSchema.safeParse({ ...base, expectedDeliveryAt: '2026/03/01' }).success).toBe(false);
     expect(procurementIncreaseFormSchema.safeParse({ ...base, unitPrice: '1.234' }).success).toBe(false);
-    expect(procurementIncreaseFormSchema.safeParse({ ...base, intent: 'submit' }).success).toBe(true);
+    const submitOk = procurementIncreaseFormSchema.safeParse({ ...base, intent: 'submit' });
+    expect(submitOk.success).toBe(true);
+    // 编辑模式隐藏域 expectedVersion：字符串数字 → number；非法值拒绝（SSR 编辑保存必须接受该字段）
+    const editOk = procurementIncreaseFormSchema.safeParse({ ...base, intent: 'draft', expectedVersion: '3', _idempotencyKey: 'ssr-edit-1' });
+    expect(editOk.success).toBe(true);
+    if (editOk.success) expect(editOk.data.expectedVersion).toBe(3);
+    expect(procurementIncreaseFormSchema.safeParse({ ...base, expectedVersion: '0' }).success).toBe(false);
+    expect(procurementIncreaseFormSchema.safeParse({ ...base, expectedVersion: '1.5' }).success).toBe(false);
+    expect(procurementIncreaseFormSchema.safeParse({ ...base, expectedVersion: 'abc' }).success).toBe(false);
+  });
+});
+
+describe('approvals/definitions：SSR 列表筛选归一化（空字符串 type/urgency → undefined）', () => {
+  it('listPageQuerySchema：清空筛选（?type=&urgency=）通过并归一化为 undefined；API schema 仍严格拒绝空字符串；未知参数/非法枚举拒绝', () => {
+    const cleared = listPageQuerySchema.safeParse({ tab: 'all', type: '', urgency: '', q: '', page: '1', pageSize: '20' });
+    expect(cleared.success).toBe(true);
+    if (cleared.success) {
+      expect(cleared.data.type).toBeUndefined();
+      expect(cleared.data.urgency).toBeUndefined();
+      expect(cleared.data.tab).toBe('all');
+    }
+    expect(listPageQuerySchema.safeParse({ type: '', urgency: 'urgent' }).success).toBe(true);
+    expect(listPageQuerySchema.safeParse({ type: 'procurement_increase', urgency: '' }).success).toBe(true);
+    expect(listPageQuerySchema.safeParse({ type: 'bogus' }).success).toBe(false);
+    expect(listPageQuerySchema.safeParse({ urgency: 'bogus' }).success).toBe(false);
+    expect(listPageQuerySchema.safeParse({ type: '', evil: '1' }).success).toBe(false);
+    // API 列表契约保持严格：空字符串不是合法枚举
+    expect(listApprovalsQuerySchema.safeParse({ type: '' }).success).toBe(false);
+    expect(listApprovalsQuerySchema.safeParse({ urgency: '' }).success).toBe(false);
   });
 });
 

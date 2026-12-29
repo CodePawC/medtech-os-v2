@@ -246,8 +246,17 @@ export const attachmentResponseSchema = okEnvelope(
   }),
 );
 
-/** SSR 页面查询 schema（列表筛选 + 分页）。 */
-export const listPageQuerySchema = listApprovalsQuerySchema;
+/** SSR 列表筛选：清空筛选（表单“全部”选项提交空字符串）归一化为 undefined，再走与 API 相同的严格规则。 */
+function dropEmptyListFilters(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const out: Record<string, unknown> = { ...(raw as Record<string, unknown>) };
+  if (out.type === '') delete out.type;
+  if (out.urgency === '') delete out.urgency;
+  return out;
+}
+
+/** SSR 页面查询 schema（列表筛选 + 分页；空字符串 type/urgency 归一化为 undefined）。 */
+export const listPageQuerySchema = z.preprocess(dropEmptyListFilters, listApprovalsQuerySchema);
 export const detailPageQuerySchema = z.object({}).strict();
 export const newPageQuerySchema = z.object({}).strict();
 export const decidePageQuerySchema = z.object({ action: z.enum(['approve', 'reject']).default('approve') }).strict();

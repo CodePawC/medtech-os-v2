@@ -94,12 +94,21 @@ function flattenForm(body: unknown): Record<string, string> {
 export async function registerApprovalPages(app: AppInstance, deps: ApprovalPagesDeps): Promise<void> {
   const svc = deps.approvalService;
   const env = deps.env ?? app.env;
-  const render = (reply: { header: (k: string, v: string) => unknown; view: (t: string, vm: Record<string, unknown>, o: Record<string, unknown>) => unknown }, template: string, vm: Record<string, unknown>) => {
-    (reply as { header: (k: string, v: string) => void }).header('Cache-Control', NO_STORE);
-    return (reply as { view: (t: string, vm: Record<string, unknown>, o: Record<string, unknown>) => unknown }).view(template, vm, { layout: 'layouts/base' });
+  type PageReply = {
+    status: (code: number) => PageReply;
+    header: (k: string, v: string) => PageReply;
+    view: (t: string, vm: Record<string, unknown>, o: Record<string, unknown>) => unknown;
   };
-  const notFoundView = (reply: { status: (code: number) => { view: (t: string, vm: Record<string, unknown>, o: Record<string, unknown>) => unknown } }, code: number, title: string, message: string, backHref: string) =>
-    reply.status(code).view('pages/not-found', { ...baseVm(env, title), message, backHref }, { layout: 'layouts/base' });
+  // 所有 SSR 响应（含 400/403/404/415/422 错误回显与 notFoundView）统一 Cache-Control: no-store。
+  const viewPage = (reply: PageReply, template: string, vm: Record<string, unknown>, code?: number): unknown => {
+    const target = code === undefined ? reply : reply.status(code);
+    target.header('Cache-Control', NO_STORE);
+    return target.view(template, vm, { layout: 'layouts/base' });
+  };
+  const render = (reply: PageReply, template: string, vm: Record<string, unknown>): unknown => viewPage(reply, template, vm);
+  const renderError = (reply: PageReply, code: number, template: string, vm: Record<string, unknown>): unknown => viewPage(reply, template, vm, code);
+  const notFoundView = (reply: PageReply, code: number, title: string, message: string, backHref: string): unknown =>
+    viewPage(reply, 'pages/not-found', { ...baseVm(env, title), message, backHref }, code);
 
   app.get(
     '/approvals',
@@ -141,18 +150,18 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
       const principal = getPrincipal(req);
       if (!principal) return reply.redirect('/login');
       const r = req as unknown as FormRequest;
-      if (!isFormPost(r)) return reply.status(415).type('text/plain; charset=utf-8').send('仅支持表单提交');
+      if (!isFormPost(r)) return reply.status(415).header('Cache-Control', NO_STORE).type('text/plain; charset=utf-8').send('仅支持表单提交');
       const parsed = procurementIncreaseFormSchema.safeParse(r.body ?? {});
       if (!parsed.success) {
         const vm = svc.newPage();
-        return reply.status(400).view('pages/approval-form', { ...baseVm(env, '发起申请 · MEDTECH OS v2'), ...vm, values: { ...(vm.values as Record<string, string>), ...flattenForm(r.body) }, error: '请检查必填项与格式（金额最多两位小数，数量/比价家数为正整数）' }, { layout: 'layouts/base' });
+        return renderError(reply, 400, 'pages/approval-form', { ...baseVm(env, '发起申请 · MEDTECH OS v2'), ...vm, values: { ...(vm.values as Record<string, string>), ...flattenForm(r.body) }, error: '请检查必填项与格式（金额最多两位小数，数量/比价家数为正整数）' });
       }
       try {
         const out = await svc.saveForm(principal, parsed.data, {}, reqCtx(r));
         return reply.redirect(`/approvals/${out.approval.id}`);
       } catch (err) {
         const vm = svc.newPage();
-        return reply.status(statusOf(err, 400)).view('pages/approval-form', { ...baseVm(env, '发起申请 · MEDTECH OS v2'), ...vm, values: { ...(vm.values as Record<string, string>), ...flattenForm(r.body) }, error: messageOf(err, '保存失败') }, { layout: 'layouts/base' });
+        return renderError(reply, statusOf(err, 400), 'pages/approval-form', { ...baseVm(env, '发起申请 · MEDTECH OS v2'), ...vm, values: { ...(vm.values as Record<string, string>), ...flattenForm(r.body) }, error: messageOf(err, '保存失败') });
       }
     },
   );
@@ -207,21 +216,21 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
       if (!principal) return reply.redirect('/login');
       const r = req as unknown as FormRequest;
       const { id } = req.params as { id: string };
-      if (!isFormPost(r)) return reply.status(415).type('text/plain; charset=utf-8').send('仅支持表单提交');
+      if (!isFormPost(r)) return reply.status(415).header('Cache-Control', NO_STORE).type('text/plain; charset=utf-8').send('仅支持表单提交');
       const parsed = procurementIncreaseFormSchema.safeParse(r.body ?? {});
       const formVm = async (): Promise<Record<string, unknown>> => ({ ...(await svc.editPage(principal, id).catch(() => svc.newPage())) });
       if (!parsed.success) {
         const vm = await formVm();
-        return reply.status(400).view('pages/approval-form', { ...baseVm(env, '编辑草稿 · MEDTECH OS v2'), ...vm, values: { ...((vm.values as Record<string, string>) ?? {}), ...flattenForm(r.body) }, error: '请检查必填项与格式（金额最多两位小数，数量/比价家数为正整数）' }, { layout: 'layouts/base' });
+        return renderError(reply, 400, 'pages/approval-form', { ...baseVm(env, '编辑草稿 · MEDTECH OS v2'), ...vm, values: { ...((vm.values as Record<string, string>) ?? {}), ...flattenForm(r.body) }, error: '请检查必填项与格式（金额最多两位小数，数量/比价家数为正整数）' });
       }
-      const expectedVersion = Number((r.body as Record<string, unknown>).expectedVersion);
+      const expectedVersion = parsed.data.expectedVersion;
       try {
-        if (!Number.isInteger(expectedVersion) || expectedVersion < 1) throw new Error('缺少 expectedVersion');
+        if (expectedVersion === undefined) throw new Error('缺少 expectedVersion');
         const out = await svc.saveForm(principal, parsed.data, { id, expectedVersion }, reqCtx(r));
         return reply.redirect(`/approvals/${out.approval.id}`);
       } catch (err) {
         const vm = await formVm();
-        return reply.status(statusOf(err, 400)).view('pages/approval-form', { ...baseVm(env, '编辑草稿 · MEDTECH OS v2'), ...vm, values: { ...((vm.values as Record<string, string>) ?? {}), ...flattenForm(r.body) }, error: messageOf(err, '保存失败') }, { layout: 'layouts/base' });
+        return renderError(reply, statusOf(err, 400), 'pages/approval-form', { ...baseVm(env, '编辑草稿 · MEDTECH OS v2'), ...vm, values: { ...((vm.values as Record<string, string>) ?? {}), ...flattenForm(r.body) }, error: messageOf(err, '保存失败') });
       }
     },
   );
@@ -258,7 +267,7 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
       if (!principal) return reply.redirect('/login');
       const r = req as unknown as FormRequest;
       const { id } = req.params as { id: string };
-      if (!isFormPost(r)) return reply.status(415).type('text/plain; charset=utf-8').send('仅支持表单提交');
+      if (!isFormPost(r)) return reply.status(415).header('Cache-Control', NO_STORE).type('text/plain; charset=utf-8').send('仅支持表单提交');
       const parsed = decisionFormSchema.safeParse(r.body ?? {});
       if (!parsed.success) return notFoundView(reply, 400, '决策失败 · MEDTECH OS v2', '表单参数无效，请返回重试', `/approvals/${id}`);
       const form = parsed.data;
@@ -269,7 +278,7 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
       } catch (err) {
         try {
           const vm = await svc.decidePage(principal, id, form.action);
-          return reply.status(statusOf(err, 422)).view('pages/approval-decide', { ...baseVm(env, `${vm.actionLabel as string}审批 · MEDTECH OS v2`), ...vm, comment: form.comment, error: messageOf(err, '提交失败') }, { layout: 'layouts/base' });
+          return renderError(reply, statusOf(err, 422), 'pages/approval-decide', { ...baseVm(env, `${vm.actionLabel as string}审批 · MEDTECH OS v2`), ...vm, comment: form.comment, error: messageOf(err, '提交失败') });
         } catch {
           return notFoundView(reply, statusOf(err, 422), '决策失败 · MEDTECH OS v2', messageOf(err, '提交失败'), `/approvals/${id}`);
         }
@@ -288,9 +297,9 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
       if (!principal) return reply.redirect('/login');
       const r = req as unknown as FormRequest;
       const { id } = req.params as { id: string };
-      if (!isFormPost(r)) return reply.status(415).type('text/plain; charset=utf-8').send('仅支持表单提交');
+      if (!isFormPost(r)) return reply.status(415).header('Cache-Control', NO_STORE).type('text/plain; charset=utf-8').send('仅支持表单提交');
       const parsed = submitFormSchema.safeParse(r.body ?? {});
-      if (!parsed.success) return reply.status(400).redirect(`/approvals/${id}`);
+      if (!parsed.success) return reply.status(400).header('Cache-Control', NO_STORE).redirect(`/approvals/${id}`);
       try {
         const out = await svc.submitFromForm(principal, id, parsed.data, reqCtx(r));
         return reply.redirect(`/approvals/${out.approval.id}`);
@@ -311,9 +320,9 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
       if (!principal) return reply.redirect('/login');
       const r = req as unknown as FormRequest;
       const { id } = req.params as { id: string };
-      if (!isFormPost(r)) return reply.status(415).type('text/plain; charset=utf-8').send('仅支持表单提交');
+      if (!isFormPost(r)) return reply.status(415).header('Cache-Control', NO_STORE).type('text/plain; charset=utf-8').send('仅支持表单提交');
       const parsed = archiveFormSchema.safeParse(r.body ?? {});
-      if (!parsed.success) return reply.status(400).redirect(`/approvals/${id}`);
+      if (!parsed.success) return reply.status(400).header('Cache-Control', NO_STORE).redirect(`/approvals/${id}`);
       try {
         const out = await svc.archiveFromForm(principal, id, parsed.data, reqCtx(r));
         return reply.redirect(`/approvals/${out.approval.id}`);

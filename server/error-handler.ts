@@ -7,6 +7,8 @@ import type { AppInstance } from './shared/types.js';
 /** 统一错误处理：AppError → 统一失败包；校验错误 → 400；未知错误不泄露堆栈（蓝图 §2.4）。 */
 export function registerErrorHandlers(instance: AppInstance): void {
   instance.setErrorHandler((err, req, reply) => {
+    // 错误响应一律禁止缓存（含 SSR 400/401/403/422 守卫/校验错误）。
+    reply.header('Cache-Control', 'no-store');
     if (err instanceof AppError) {
       return reply.status(err.status).send(fail(err.toBody()));
     }
