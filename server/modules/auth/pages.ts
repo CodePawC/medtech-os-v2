@@ -42,6 +42,7 @@ function baseVm(env: Pick<AppEnv, 'APP_ENV'> | undefined, title: string): Record
     appVersion: '0.1.0',
     environment: env?.APP_ENV ?? 'unknown',
     showNoticesNav: false,
+    navKey: 'home',
     assets: {
       css: '/public/css/tokens.css',
       htmx: '/public/htmx/htmx.min.js',

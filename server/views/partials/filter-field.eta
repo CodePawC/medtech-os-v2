@@ -1,0 +1,4 @@
+<div class="field">
+  <label for="<%= it.field.id %>"><%= it.field.label %></label>
+  <input id="<%= it.field.id %>" name="<%= it.field.name %>" type="<%= it.field.type %>" value="<%= it.field.value %>" maxlength="<%= it.field.maxLength %>" placeholder="<%= it.field.placeholder %>">
+</div>

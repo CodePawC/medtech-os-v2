@@ -9,7 +9,7 @@
 
 <nav class="tabs" aria-label="资产类型切换">
 <% for (const tab of it.kindTabs) { %>
-  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+  <%~ include("../partials/tabs", { tab: tab }) %>
 <% } %>
 </nav>
 
@@ -17,41 +17,17 @@
   <h2 id="filter-title">筛选</h2>
   <form method="get" action="/equipment" class="filters">
     <input type="hidden" name="kind" value="<%= it.filters.kind %>">
-    <div class="field">
-      <label for="eq-q">搜索</label>
-      <input id="eq-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="资产编码 / 名称 / 型号 / 序列号 / 厂家">
-    </div>
-    <div class="field">
-      <label for="eq-category">分类</label>
-      <select id="eq-category" name="categoryId">
-<% for (const opt of it.selects.categoryOptions) { %>
-        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
-<% } %>
-      </select>
-    </div>
-    <div class="field">
-      <label for="eq-dept">科室</label>
-      <select id="eq-dept" name="departmentId">
-<% for (const opt of it.selects.departmentOptions) { %>
-        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
-<% } %>
-      </select>
-    </div>
-    <div class="field">
-      <label for="eq-status">状态</label>
-      <select id="eq-status" name="status">
-<% for (const opt of it.selects.statusOptions) { %>
-        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
-<% } %>
-      </select>
-    </div>
+    <%~ include("../partials/filter-field", { field: { id: "eq-q", label: "搜索", name: "q", type: "search", value: it.filters.q, maxLength: 100, placeholder: "资产编码 / 名称 / 型号 / 序列号 / 厂家" } }) %>
+    <%~ include("../partials/filter-select", { field: { id: "eq-category", label: "分类", name: "categoryId", options: it.selects.categoryOptions } }) %>
+    <%~ include("../partials/filter-select", { field: { id: "eq-dept", label: "科室", name: "departmentId", options: it.selects.departmentOptions } }) %>
+    <%~ include("../partials/filter-select", { field: { id: "eq-status", label: "状态", name: "status", options: it.selects.statusOptions } }) %>
     <button type="submit" class="button">应用筛选</button>
   </form>
 </section>
 
 <section aria-label="设备台账列表">
 <% if (it.rows.length === 0) { %>
-  <p class="empty">暂无符合条件的设备记录。</p>
+  <%~ include("../partials/empty-state", { empty: { text: "暂无符合条件的设备记录。", href: "", linkLabel: "" } }) %>
 <% } else { %>
   <div class="cards">
 <% for (const row of it.rows) { %>
@@ -80,12 +56,4 @@
 <% } %>
 </section>
 
-<nav class="pagination" aria-label="分页">
-  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
-<% if (it.pagination.hasPrev) { %>
-  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
-<% } %>
-<% if (it.pagination.hasNext) { %>
-  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
-<% } %>
-</nav>
+<%~ include("../partials/pagination", { pagination: it.pagination }) %>

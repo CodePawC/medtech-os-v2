@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="decide-title">
+<section class="hero approval-decide" aria-labelledby="decide-title">
   <p><a href="<%= it.backHref %>">← 返回审批详情</a></p>
   <h1 id="decide-title"><%= it.actionLabel %>审批</h1>
   <p class="lead"><%= it.approval.title %> · <span class="badge badge-<%= it.approval.status %>"><%= it.approval.statusLabel %></span></p>
@@ -6,7 +6,7 @@
 </section>
 
 <% if (it.error) { %>
-  <p class="form-error" role="alert"><%= it.error %></p>
+  <%~ include("../partials/form-error", { error: it.error }) %>
 <% } %>
 
 <section class="panel" aria-labelledby="decide-form-title">

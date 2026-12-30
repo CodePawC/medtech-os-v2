@@ -9,9 +9,6 @@
 <% if (it.assets.approvalsCss) { %>
   <link rel="stylesheet" href="<%= it.assets.approvalsCss %>">
 <% } %>
-<% if (it.assets.approvalFormsCss) { %>
-  <link rel="stylesheet" href="<%= it.assets.approvalFormsCss %>">
-<% } %>
 <% if (it.assets.masterDataCss) { %>
   <link rel="stylesheet" href="<%= it.assets.masterDataCss %>">
 <% } %>
@@ -26,30 +23,40 @@
 <% } %>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
   <header class="topbar">
     <div class="brand"><%= it.title %></div>
     <nav class="nav" aria-label="主导航">
-      <a href="/">首页</a>
-      <a href="/approvals">审批</a>
-      <a href="/equipment">设备台账</a>
+      <a<% if (it.navKey === 'home') { %> aria-current="page"<% } %> href="/">首页</a>
+      <a<% if (it.navKey === 'approvals') { %> aria-current="page"<% } %> href="/approvals">审批</a>
+      <a<% if (it.navKey === 'equipment') { %> aria-current="page"<% } %> href="/equipment">设备台账</a>
 <% if (it.showWorkordersNav) { %>
-      <a href="/workorders">工单</a>
+      <a<% if (it.navKey === 'workorders') { %> aria-current="page"<% } %> href="/workorders">工单</a>
 <% } %>
-      <a href="/master-data">基础档案</a>
+      <a<% if (it.navKey === 'master-data') { %> aria-current="page"<% } %> href="/master-data">基础档案</a>
 <% if (it.showNoticesNav) { %>
-      <a href="/notices">通知公告</a>
+      <a<% if (it.navKey === 'notices') { %> aria-current="page"<% } %> href="/notices">通知公告</a>
 <% } %>
       <a href="/api/health">健康检查</a>
       <a href="/api/v2/docs">API 文档</a>
     </nav>
   </header>
-  <main class="page">
+  <main id="main-content" class="page">
     <%~ it.body %>
   </main>
   <footer class="footer">
     <span>MEDTECH OS v2 · v<%= it.appVersion %></span>
     <span>环境：<%= it.environment %></span>
   </footer>
+  <nav class="bottom-nav" aria-label="底部导航">
+    <a<% if (it.navKey === 'home') { %> aria-current="page"<% } %> href="/">首页</a>
+    <a<% if (it.navKey === 'approvals') { %> aria-current="page"<% } %> href="/approvals">审批</a>
+    <a<% if (it.navKey === 'equipment') { %> aria-current="page"<% } %> href="/equipment">设备</a>
+<% if (it.showWorkordersNav) { %>
+    <a<% if (it.navKey === 'workorders') { %> aria-current="page"<% } %> href="/workorders">工单</a>
+<% } %>
+    <a<% if (it.navKey === 'master-data') { %> aria-current="page"<% } %> href="/master-data">档案</a>
+  </nav>
   <script src="<%= it.assets.htmx %>" defer></script>
   <script src="<%= it.assets.htmxInit %>" defer></script>
   <script src="<%= it.assets.appJs %>" defer></script>

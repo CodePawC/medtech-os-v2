@@ -1,4 +1,6 @@
-/* 通知公告样式（S3-d）：列表/详情/表单/置顶/未读徽标；触控热区 ≥44px；Chrome 109 兼容 */
+/* 通知公告样式（S4）：公共原语已迁入 tokens.css；本文件仅保留公告卡片/置顶/未读/详情特化。
+ * 触控热区 ≥44px；Chrome 109 兼容。 */
+
 .notice-card .action-bar {
   margin-top: var(--space-3);
 }
@@ -48,26 +50,6 @@
 .notice-actions .inline-form {
   display: inline-flex;
   margin: 0;
-}
-
-.badge-ok {
-  background: var(--color-ok-soft);
-  color: var(--color-ok);
-}
-
-.badge-warn {
-  background: var(--color-warn-soft);
-  color: var(--color-warn);
-}
-
-.badge-danger {
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-}
-
-.badge-muted {
-  background: var(--color-bg);
-  color: var(--color-muted);
 }
 
 .notice-detail .notice-content {

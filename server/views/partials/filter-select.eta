@@ -1,0 +1,8 @@
+<div class="field">
+  <label for="<%= it.field.id %>"><%= it.field.label %></label>
+  <select id="<%= it.field.id %>" name="<%= it.field.name %>">
+<% for (const opt of it.field.options) { %>
+    <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+  </select>
+</div>

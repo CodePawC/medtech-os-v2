@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="form-title">
+<section class="hero approval-form" aria-labelledby="form-title">
   <h1 id="form-title"><%= it.title %></h1>
   <p class="muted">字段由声明式 schema 驱动渲染；提交与决策均走命令处理器（行锁 + 版本 + 幂等 + 审计/outbox 同事务）。</p>
 </section>
@@ -12,7 +12,7 @@
 <% } %>
 
 <% if (it.error) { %>
-  <p class="form-error" role="alert"><%= it.error %></p>
+  <%~ include("../partials/form-error", { error: it.error }) %>
 <% } %>
 
 <section class="panel" aria-labelledby="form-panel-title">

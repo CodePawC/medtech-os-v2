@@ -5,7 +5,7 @@
 </section>
 
 <% if (it.error) { %>
-  <p class="form-error" role="alert"><%= it.error %></p>
+  <%~ include("../partials/form-error", { error: it.error }) %>
 <% } %>
 
 <section class="panel" aria-labelledby="form-panel-title">
@@ -18,18 +18,18 @@
 <% for (const field of it.form.fields) { %>
   <% if (field.type === 'textarea') { %>
     <label for="e-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
-    <textarea id="e-<%= field.name %>" name="<%= field.name %>" rows="3" maxlength="<%= field.maxLength %>"<%= field.required ? ' required' : '' %>><%= field.value %></textarea>
+    <textarea id="e-<%= field.name %>" name="<%= field.name %>" rows="3"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.required) { %> required<% } %>><%= field.value %></textarea>
     <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
   <% } else if (field.type === 'select') { %>
     <label for="e-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
-    <select id="e-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+    <select id="e-<%= field.name %>" name="<%= field.name %>"<% if (field.required) { %> required<% } %>>
     <% for (const opt of field.options) { %>
       <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
     <% } %>
     </select>
   <% } else { %>
     <label for="e-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
-    <input id="e-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<%= field.maxLength ? ` maxlength="${field.maxLength}"` : '' %><%= field.placeholder ? ` placeholder="${field.placeholder}"` : '' %><%= field.readOnly ? ' readonly' : '' %><%= field.required ? ' required' : '' %>>
+    <input id="e-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><% if (field.readOnly) { %> readonly<% } %><% if (field.required) { %> required<% } %>>
     <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
   <% } %>
 <% } %>

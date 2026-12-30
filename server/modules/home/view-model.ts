@@ -21,6 +21,8 @@ export interface HomeViewModel {
   readonly checks: ReadonlyArray<{ readonly label: string; readonly value: string; readonly state: 'ok' | 'warn' }>;
   readonly assets: { readonly css: string; readonly htmx: string; readonly htmxInit: string; readonly appJs: string; readonly approvalsCss?: string };
   readonly showNoticesNav: boolean;
+  /** 当前页导航高亮键（纯展示；匿名/mustChangePassword 为 home）。 */
+  readonly navKey: string;
   readonly user: { readonly displayName: string; readonly mustChangePassword: boolean } | null;
   readonly workbench: HomeWorkbenchView | null;
   /** 顶部导航是否显示「工单」入口（仅工作台模式且用户有 workorder:read 权限时显示）。 */
@@ -208,6 +210,7 @@ export function buildHomeViewModel(
     },
     showNoticesNav,
     showWorkordersNav,
+    navKey: 'home',
     user,
     workbench,
   };

@@ -1,289 +1,182 @@
-﻿/* 审批模块样式（S2-b）：标签/筛选/卡片/时间线/徽标；触控热区 ≥44px；Chrome 109 兼容 */
+/* 审批模块样式（S4）：公共原语已迁入 tokens.css；本文件仅保留审批列表/表单/详情/打印的特化规则。
+ * 触控热区 ≥44px；Chrome 109 兼容。 */
 
-/* ---- 审批（S2-b）：标签/筛选/卡片/时间线/徽标 ---- */
-.tabs {
+/* ---- 审批列表：卡片为纵向弹性布局，动作条贴底对齐 ---- */
+.approval-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.approval-card .card-head {
+  margin-bottom: 0;
+}
+
+.approval-card .summary {
+  margin-top: 0;
+}
+
+.approval-card .action-bar {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+/* 审批类型徽标/紧急度徽标在卡片头部成组排列 */
+.approval-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+/* ---- 审批详情：标题/状态徽标/动作条 ---- */
+.approval-detail .hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.approval-detail .hero h1 {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.approval-detail .action-bar {
+  margin-bottom: var(--space-4);
+}
+
+.approval-detail .badge {
+  flex: none;
+  margin-top: var(--space-1);
+}
+
+/* ---- 审批表单：6 类通用表单的快捷模板、附件拍照、草稿/提交动作 ---- */
+.approval-form .quick-templates {
+  margin-top: var(--space-2);
+}
+
+.approval-form .form-group .hint {
+  margin-bottom: var(--space-1);
+}
+
+.approval-form .form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: var(--space-3) 0;
+  background: var(--color-bg);
+}
+
+/* ---- 审批决策页：快捷意见模板/动作条 ---- */
+.approval-decide .quick-templates {
+  margin-top: var(--space-2);
+}
+
+.approval-decide .action-bar {
+  margin-top: var(--space-4);
+}
+
+/* ---- 打印页：返回/打印按钮条（打印时由 tokens.css @media print 隐藏） ---- */
+.approval-print-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-bottom: var(--space-4);
 }
 
-.tab {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-min);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  text-decoration: none;
-  font-weight: 600;
+@media (max-width: 768px) {
+  .approval-detail .action-bar .button,
+  .approval-detail .action-bar .inline-form,
+  .approval-detail .action-bar .inline-form .button {
+    flex: 1 1 100%;
+  }
+
+  .approval-form .form-actions {
+    padding-bottom: calc(var(--space-3) + var(--space-1));
+  }
 }
 
-.tab:hover {
-  border-color: var(--color-primary);
+/* ---- 首页工作台特化（原 approval-forms.css 合并：工作台已加载 approvals.css，匿名不加载） ---- */
+.workbench-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.tab-active {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: #fff;
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-}
-
-.filters .field {
-  display: flex;
-  flex: 1 1 180px;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.filters label {
-  font-weight: 600;
-}
-
-.filters input,
-.filters select,
-.form select,
-.form textarea {
-  width: 100%;
-  min-height: var(--touch-min);
-  padding: var(--space-2) var(--space-3);
+.workbench-item {
+  padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 1rem;
 }
 
-.form textarea {
-  resize: vertical;
+.workbench-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.form-wide {
-  max-width: 720px;
+.workbench-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-.form-actions {
+.workbench-meta {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.form .form-actions .button {
-  align-self: auto;
-  margin-top: 0;
-}
-
-.hint {
-  margin: 0;
-  color: var(--color-muted);
+  margin-top: var(--space-1);
   font-size: 0.875rem;
 }
 
-.button-secondary {
-  background: var(--color-surface);
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+.workbench-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
 }
 
-.button-secondary:hover {
-  background: var(--color-primary-soft);
-  border-color: var(--color-primary-strong);
-  color: var(--color-primary-strong);
+.workbench-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
-.button-ghost {
-  background: transparent;
-  border-color: var(--color-border);
-  color: var(--color-text);
+.workbench-head h2 {
+  margin: 0;
 }
 
-.button-ghost:hover {
-  background: var(--color-bg);
-  border-color: var(--color-muted);
+.workbench-head a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
 }
 
-.button-danger {
-  background: var(--color-danger);
-  border-color: var(--color-danger);
-  color: #fff;
-}
-
-.button-danger:hover {
-  background: #7f1d22;
-  border-color: #7f1d22;
-}
-
-.action-bar {
+.workbench-entries {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.workbench-status summary {
+  padding: var(--space-2) 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.workbench-status .lead,
+.workbench-status .checklist {
   margin-top: var(--space-3);
 }
 
-.card-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-}
-
-.card-head h2 {
-  margin: 0;
-  font-size: 1.0625rem;
-  overflow-wrap: anywhere;
-}
-
-.card-actions {
-  margin: var(--space-3) 0 0;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px var(--space-2);
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
-  background: var(--color-bg);
-  color: var(--color-muted);
-}
-
-.badge-pending_dept,
-.badge-pending_engineering,
-.badge-pending_committee {
-  background: var(--color-warn-soft);
-  color: var(--color-warn);
-}
-
-.badge-approved,
-.badge-archived {
-  background: var(--color-ok-soft);
-  color: var(--color-ok);
-}
-
-.badge-rejected {
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-}
-
-.pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin: var(--space-4) 0;
-}
-
-.empty {
-  padding: var(--space-5);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-muted);
-  text-align: center;
-}
-
-.summary {
-  margin: var(--space-3) 0 0;
-  overflow-wrap: anywhere;
-}
-
-.attachments {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.attachment {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-}
-
-.attachment-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.timeline {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 0 var(--space-4);
-  border-left: 2px solid var(--color-border);
-  display: grid;
-  gap: var(--space-3);
-}
-
-.timeline-item {
-  position: relative;
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-bg);
-  border-radius: var(--radius-sm);
-}
-
-.timeline-item::before {
-  content: "";
-  position: absolute;
-  top: var(--space-3);
-  left: calc(-1 * var(--space-4) - 6px);
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--color-primary);
-}
-
-.timeline-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: baseline;
-}
-
-.timeline-meta {
-  color: var(--color-muted);
-  font-size: 0.875rem;
-  overflow-wrap: anywhere;
-}
-
-.timeline-comment {
-  margin: var(--space-1) 0 0;
-  overflow-wrap: anywhere;
-}
-
-.template-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.template-btn {
-  max-width: 100%;
-  height: auto;
-  padding: var(--space-2) var(--space-3);
-  text-align: left;
-  white-space: normal;
+.workbench-cards {
+  margin-top: var(--space-4);
+  margin-bottom: 0;
 }

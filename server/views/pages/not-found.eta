@@ -1,5 +1,5 @@
 <section class="panel" aria-labelledby="nf-title">
   <h1 id="nf-title">无法完成操作</h1>
-  <p class="form-error" role="alert"><%= it.message %></p>
+  <%~ include("../partials/form-error", { error: it.message }) %>
   <p><a class="button" href="<%= it.backHref %>">返回</a></p>
 </section>
