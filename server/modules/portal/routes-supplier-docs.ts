@@ -23,7 +23,6 @@ import {
   orderResponseSchema,
 } from './schema.js';
 import {
-  contractIdParamSchema,
   createContractBodySchema,
   createInvoiceBodySchema,
   createOrderBodySchema,

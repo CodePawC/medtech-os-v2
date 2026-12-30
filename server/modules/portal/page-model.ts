@@ -3,31 +3,10 @@
  * 院内公开门户管理页（/portal）、供应商协同页（/portal/supplier）的预计算视图模型。
  * 模板只做展示循环（for/each），不做状态/权限/格式判断。
  */
-import {
-  ANNOUNCEMENT_AUDIENCES,
-  ANNOUNCEMENT_CATEGORY_LABELS,
-  ANNOUNCEMENT_STATUSES,
-  ANNOUNCEMENT_STATUS_LABELS,
-  CERT_TYPES,
-  CERT_TYPE_LABELS,
-  FEEDBACK_CATEGORIES,
-  FEEDBACK_CATEGORY_LABELS,
-  MESSAGE_CATEGORIES,
-  MESSAGE_CATEGORY_LABELS,
-  ORDER_ACTIONS,
-  ORDER_STATUS_LABELS,
-  PORTAL_SECTIONS,
-  PORTAL_SECTION_LABELS,
-  SUPPLIER_PROFILE_STATUSES,
-} from './constants.js';
+import { PORTAL_SECTIONS, PORTAL_SECTION_LABELS } from './constants.js';
 import type {
   AnnouncementView,
   ContactView,
-  ContractView,
-  FeedbackView,
-  InvoiceView,
-  MessageView,
-  OrderView,
   PublicContentView,
   QualificationView,
   SupplierProfileView,

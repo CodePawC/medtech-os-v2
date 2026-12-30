@@ -23,7 +23,6 @@ import type {
 } from './schema-supplier.js';
 import { PortalSupplierCommandsPart1 } from './commands-supplier.js';
 import {
-  PortalCommandBase,
   baseCtx,
   invalidTransition,
   mapWriteError,

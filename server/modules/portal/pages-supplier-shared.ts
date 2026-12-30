@@ -1,7 +1,6 @@
 /**
  * portal SSR 供应商自助页面共享依赖与助手（pages-supplier.ts / pages-supplier-docs.ts 复用）。
  */
-import type { AppEnv } from '../../config/env.js';
 import { emptyQuerySchema } from './schema.js';
 import {
   statusOf,

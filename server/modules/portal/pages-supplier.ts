@@ -6,8 +6,6 @@
 import type { AppInstance } from '../../shared/types.js';
 import { PERMISSIONS } from '../../shared/rbac.js';
 import { getPrincipal } from '../../shared/request-auth.js';
-import type { PortalService } from './service.js';
-import type { PortalSupplierService } from './service-supplier.js';
 import type { SupplierBinding } from './types.js';
 import {
   rejectNonForm,
@@ -24,7 +22,7 @@ import {
 } from './page-model-forms.js';
 import { toQualificationCardVm, toReminderVm } from './page-model.js';
 import { newSsrKey } from './page-service.js';
-import type { AnnouncementView, QualificationView, SupplierProfileView } from './schema.js';
+import type { QualificationView, SupplierProfileView } from './schema.js';
 import {
   FORM_QUERY,
   bindingError,

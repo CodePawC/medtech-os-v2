@@ -21,7 +21,6 @@ import {
   orderListResponseSchema,
   orderResponseSchema,
   contractListResponseSchema,
-  contractResponseSchema,
   qualificationListResponseSchema,
   qualificationResponseSchema,
   publicAnnouncementListResponseSchema,

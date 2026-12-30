@@ -20,28 +20,10 @@ import {
 } from './schema.js';
 import {
   bindAccountBodySchema,
-  contractIdParamSchema,
-  createContractBodySchema,
-  createInvoiceBodySchema,
-  createOrderBodySchema,
   createQualificationBodySchema,
   createSupplierBodySchema,
-  feedbackIdParamSchema,
-  handleFeedbackBodySchema,
-  invoiceIdParamSchema,
-  invoiceTransitionBodySchema,
-  listContractsQuerySchema,
-  listFeedbackQuerySchema,
-  listInvoicesQuerySchema,
-  listMessagesQuerySchema,
-  listOrdersQuerySchema,
   listQualificationsQuerySchema,
   listSuppliersQuerySchema,
-  messageIdParamSchema,
-  orderIdParamSchema,
-  orderTransitionBodySchema,
-  qualificationIdParamSchema,
-  replyMessageBodySchema,
   supplierProfileIdParamSchema,
 } from './schema-supplier.js';
 import type { PortalService, RequestCtx } from './service.js';
@@ -68,6 +50,7 @@ export async function registerPortalSupplierAdminRoutes(app: AppServer, deps: Po
   const typed = app.withTypeProvider<ZodTypeProvider>();
   const svc = deps.portalService;
   const sup = deps.portalSupplierService;
+  void sup;
 
   // ================= 供应商协同管理（院内） =================
   typed.get(

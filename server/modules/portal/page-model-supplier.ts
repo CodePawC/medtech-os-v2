@@ -25,7 +25,6 @@ import type {
   InvoiceView,
   MessageView,
   OrderView,
-  QualificationView,
 } from './schema.js';
 import { toneOf } from './view-model.js';
 import { optionsFrom, type SelectOptionVm } from './page-model.js';
