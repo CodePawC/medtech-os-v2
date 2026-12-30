@@ -47,6 +47,12 @@ export function baseVm(env: Pick<AppEnv, 'APP_ENV'> | undefined, title: string):
     environment: env?.APP_ENV ?? 'unknown',
     showNoticesNav: true,
     showWorkordersNav: true,
+    showInspectionsNav: true,
+    showLifecycleNav: true,
+    showProjectsNav: true,
+    showPortalNav: true,
+    showFinanceNav: true,
+    showIncentiveNav: true,
     showNegotiationNav: true,
     navKey: 'negotiations',
     assets: {

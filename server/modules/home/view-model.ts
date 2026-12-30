@@ -31,6 +31,16 @@ export interface HomeViewModel {
   readonly showInspectionsNav: boolean;
   /** 顶部导航是否显示「全生命周期」入口（仅工作台模式且用户有 lifecycle:read 权限时显示）。 */
   readonly showLifecycleNav: boolean;
+  /** 顶部导航是否显示「项目」入口（仅工作台模式且用户有 project:read 权限时显示）。 */
+  readonly showProjectsNav: boolean;
+  /** 顶部导航是否显示「阳光议价」入口（仅工作台模式且用户有 negotiation:read 权限时显示）。 */
+  readonly showNegotiationNav: boolean;
+  /** 顶部导航是否显示「公开门户」入口（仅工作台模式显示；公开门户匿名可读）。 */
+  readonly showPortalNav: boolean;
+  /** 顶部导航是否显示「财务」入口（仅工作台模式且用户有 finance:read 权限时显示）。 */
+  readonly showFinanceNav: boolean;
+  /** 顶部导航是否显示「报修积分」入口（仅工作台模式且用户有 incentive:read 权限时显示）。 */
+  readonly showIncentiveNav: boolean;
 }
 
 /** 审批列表项的最小结构（与 ApprovalService.list 返回项结构兼容；避免跨模块导入内部 schema）。 */
@@ -142,6 +152,12 @@ export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbench
   const canReadNotices = hasPermission(principal, PERMISSIONS.NOTICE_READ);
   const canReadWorkorders = hasPermission(principal, PERMISSIONS.WORKORDER_READ);
   const canWriteWorkorders = hasPermission(principal, PERMISSIONS.WORKORDER_WRITE);
+  const canReadInspections = hasPermission(principal, PERMISSIONS.INSPECTION_READ);
+  const canReadLifecycle = hasPermission(principal, PERMISSIONS.LIFECYCLE_READ);
+  const canReadProjects = hasPermission(principal, PERMISSIONS.PROJECT_READ);
+  const canReadFinance = hasPermission(principal, PERMISSIONS.FINANCE_READ);
+  const canReadNegotiation = hasPermission(principal, PERMISSIONS.NEGOTIATION_READ);
+  const canReadIncentive = hasPermission(principal, PERMISSIONS.INCENTIVE_READ);
   const unread = canReadNotices ? (input.noticeUnread ?? null) : null;
   const workorderTotal = canReadWorkorders ? (input.workorderTotal ?? null) : null;
   const pending = toSection(input.pending, '暂无待办', '前往审批中心', '/approvals');
@@ -157,6 +173,13 @@ export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbench
     ...(canReadNotices ? [{ label: unread !== null && unread > 0 ? `通知公告（未读 ${unread}）` : '通知公告', href: '/notices' }] : []),
     ...(canReadWorkorders ? [{ label: workorderTotal !== null && workorderTotal > 0 ? `工单池（${workorderTotal}）` : '工单池', href: '/workorders' }] : []),
     ...(canWriteWorkorders ? [{ label: '报修', href: '/workorders/new' }] : []),
+    ...(canReadInspections ? [{ label: '巡检', href: '/inspections' }] : []),
+    ...(canReadLifecycle ? [{ label: '全生命周期', href: '/lifecycle' }] : []),
+    ...(canReadProjects ? [{ label: '项目', href: '/projects' }] : []),
+    ...(canReadFinance ? [{ label: '财务', href: '/finance' }] : []),
+    ...(canReadNegotiation ? [{ label: '阳光议价', href: '/negotiations' }] : []),
+    { label: '公开门户', href: '/portal/public' },
+    ...(canReadIncentive ? [{ label: '报修积分', href: '/incentive' }] : []),
     { label: '健康检查', href: '/api/health' },
     { label: 'API 文档', href: '/api/v2/docs' },
     ...(canChangePassword ? [{ label: '修改密码', href: '/change-password' }] : []),
@@ -192,6 +215,11 @@ export function buildHomeViewModel(
   const showWorkordersNav = mode === 'workbench' && workbench !== null && workbench.workorders.canRead;
   const showInspectionsNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.INSPECTION_READ);
   const showLifecycleNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.LIFECYCLE_READ);
+  const showProjectsNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.PROJECT_READ);
+  const showNegotiationNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.NEGOTIATION_READ);
+  const showPortalNav = mode === 'workbench';
+  const showFinanceNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.FINANCE_READ);
+  const showIncentiveNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.INCENTIVE_READ);
   return {
     title: 'MEDTECH OS v2',
     appVersion: '0.1.0',
@@ -219,6 +247,11 @@ export function buildHomeViewModel(
     navKey: 'home',
     showInspectionsNav,
     showLifecycleNav,
+    showProjectsNav,
+    showNegotiationNav,
+    showPortalNav,
+    showFinanceNav,
+    showIncentiveNav,
     user,
     workbench,
   };

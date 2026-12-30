@@ -89,6 +89,13 @@ describe('finance SSR：财务概览与合同台账（列表/新建/详情/编�
     expect(res.body).toContain('href="/finance/budgets/new"');
     expect(res.body).toContain('href="/finance/fixed-assets/new"');
     expect(FORM_BASE(res.body)).toBe(true);
+    // 顶部导航含全部 S5 模块入口（公开门户 + 阳光议价等）
+    for (const href of ['/inspections', '/lifecycle', '/projects', '/negotiations', '/portal/public', '/incentive']) {
+      expect(res.body).toContain(`href="${href}"`);
+    }
+    expect(res.body).toContain('href="/negotiations">阳光议价</a>');
+    expect(res.body).toContain('href="/portal/public">公开门户</a>');
+    expect(res.body).toContain('href="/incentive">报修积分</a>');
     NO_INLINE(res.body);
     // auditor / viewer：只读，无新建入口
     for (const token of [auditor, viewer]) {

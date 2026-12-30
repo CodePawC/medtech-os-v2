@@ -70,6 +70,12 @@ describe('inspections SSR 工作台与任务列表', () => {
     expect(res.body).toContain('/public/css/inspections.css');
     expect(res.body).toContain('/public/css/tokens.css');
     expect(res.body).toContain('>巡检</a>');
+    expect(res.body).toContain('href="/lifecycle">全生命周期</a>');
+    expect(res.body).toContain('href="/projects">项目</a>');
+    expect(res.body).toContain('href="/negotiations">阳光议价</a>');
+    expect(res.body).toContain('href="/portal/public">公开门户</a>');
+    expect(res.body).toContain('href="/finance">财务</a>');
+    expect(res.body).toContain('href="/incentive">报修积分</a>');
     expect(res.body).toContain(tag);
     expect(res.body).toContain(`href="/inspections/tasks/${task.id}"`);
     expect(res.body).toContain(risk.title);

@@ -81,6 +81,13 @@ describe('incentive SSR：概览与规则页面/表单', () => {
     expect(res.body).not.toContain('href="/incentive/rules/new"');
     expect(res.body).not.toContain('>去兑换<');
     expectCleanHtml(res.body);
+    // 顶部导航含全部 S5 模块入口
+    for (const href of ['/inspections', '/lifecycle', '/projects', '/negotiations', '/portal/public', '/finance']) {
+      expect(res.body).toContain(`href="${href}"`);
+    }
+    expect(res.body).toContain('href="/negotiations">阳光议价</a>');
+    expect(res.body).toContain('href="/portal/public">公开门户</a>');
+    expect(res.body).toContain('href="/incentive">报修积分</a>');
     // admin 可见写入口
     const adminRes = await getPageWithHeaders(admin, '/incentive');
     expect(adminRes.statusCode).toBe(200);
