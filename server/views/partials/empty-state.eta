@@ -1,0 +1,1 @@
+<p class="empty"><%= it.empty.text %><% if (it.empty.href) { %><a href="<%= it.empty.href %>"><%= it.empty.linkLabel %></a><% } %></p>

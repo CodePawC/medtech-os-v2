@@ -69,10 +69,10 @@ function baseVm(env: Pick<AppEnv, 'APP_ENV'> | undefined, title: string): Record
     environment: env?.APP_ENV ?? 'unknown',
     showNoticesNav: true,
     showWorkordersNav: true,
+    navKey: 'approvals',
     assets: {
       css: '/public/css/tokens.css',
       approvalsCss: '/public/css/approvals.css',
-      approvalFormsCss: '/public/css/approval-forms.css',
       htmx: '/public/htmx/htmx.min.js',
       htmxInit: '/public/js/htmx-init.js',
       appJs: '/public/js/app.js',

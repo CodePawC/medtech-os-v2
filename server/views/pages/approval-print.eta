@@ -1,4 +1,8 @@
 <section class="print-sheet" aria-labelledby="print-title">
+  <div class="approval-print-actions">
+    <a class="button button-neutral" href="/approvals/<%= it.approval.id %>">返回详情</a>
+    <button type="button" class="button" data-print-trigger>打印</button>
+  </div>
   <header class="print-header">
     <p class="print-red"><%= it.approval.print.redHeader %></p>
     <h1 id="print-title"><%= it.approval.print.title %></h1>
@@ -50,6 +54,5 @@
 
   <footer class="print-footer">
     <p class="muted"><%= it.approval.print.footerNote %></p>
-    <p><a class="button button-neutral" href="/approvals/<%= it.approval.id %>">返回详情</a></p>
   </footer>
 </section>

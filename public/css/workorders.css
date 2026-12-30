@@ -1,4 +1,6 @@
-/* 工单样式（S3-b）：列表/详情/表单/流转动作/历史时间线；触控热区 ≥44px；Chrome 109 兼容 */
+/* 工单样式（S4）：公共原语已迁入 tokens.css；本文件仅保留工单卡片/流转动作/历史时间线特化。
+ * 触控热区 ≥44px；Chrome 109 兼容。 */
+
 .wo-card .action-bar {
   margin-top: var(--space-3);
 }
@@ -66,9 +68,9 @@
 }
 
 .wo-history {
-  list-style: none;
   margin: var(--space-2) 0 0;
   padding: 0;
+  list-style: none;
 }
 
 .wo-history-item {

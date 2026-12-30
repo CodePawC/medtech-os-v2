@@ -1,0 +1,1 @@
+<a class="tab<%= it.tab.active ? ' tab-active' : '' %>" href="<%= it.tab.href %>"><%= it.tab.label %></a>

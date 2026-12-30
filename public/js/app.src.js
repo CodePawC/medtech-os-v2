@@ -28,9 +28,20 @@
     }
   }
 
+  function bindPrintTrigger() {
+    const buttons = document.querySelectorAll('[data-print-trigger]');
+    for (let i = 0; i < buttons.length; i += 1) {
+      const btn = buttons[i];
+      btn.addEventListener('click', function () {
+        if (typeof window.print === 'function') window.print();
+      });
+    }
+  }
+
   function init() {
     markHtmxReady();
     bindQuickTemplates();
+    bindPrintTrigger();
   }
 
   if (document.readyState === 'loading') {

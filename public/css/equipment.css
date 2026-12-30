@@ -1,13 +1,5 @@
-/* 设备台账样式（S3-a）：只读提示/卡片/操作条；触控热区 ≥44px；Chrome 109 兼容 */
-.readonly-notice {
-  margin: var(--space-2) 0;
-  padding: var(--space-3);
-  border: 1px solid var(--color-warn);
-  border-radius: var(--radius-sm);
-  background: var(--color-warn-soft);
-  color: var(--color-warn);
-  font-weight: 600;
-}
+/* 设备台账样式（S4）：公共原语已迁入 tokens.css；本文件仅保留设备卡片特化。
+ * 触控热区 ≥44px；Chrome 109 兼容。 */
 
 .equipment-card .action-bar {
   margin-top: var(--space-3);

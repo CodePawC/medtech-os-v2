@@ -8,7 +8,7 @@
 
 <nav class="tabs" aria-label="审批筛选">
 <% for (const tab of it.tabs) { %>
-  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+  <%~ include("../partials/tabs", { tab: tab }) %>
 <% } %>
 </nav>
 
@@ -16,26 +16,9 @@
   <h2 id="filter-title">筛选</h2>
   <form method="get" action="/approvals" class="filters">
     <input type="hidden" name="tab" value="<%= it.filters.tab %>">
-    <div class="field">
-      <label for="filter-q">搜索</label>
-      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="标题 / 设备 / 供应商 / 摘要">
-    </div>
-    <div class="field">
-      <label for="filter-type">类型</label>
-      <select id="filter-type" name="type">
-<% for (const opt of it.filters.typeOptions) { %>
-        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
-<% } %>
-      </select>
-    </div>
-    <div class="field">
-      <label for="filter-urgency">紧急度</label>
-      <select id="filter-urgency" name="urgency">
-<% for (const opt of it.filters.urgencyOptions) { %>
-        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
-<% } %>
-      </select>
-    </div>
+    <%~ include("../partials/filter-field", { field: { id: "filter-q", label: "搜索", name: "q", type: "search", value: it.filters.q, maxLength: 100, placeholder: "标题 / 设备 / 供应商 / 摘要" } }) %>
+    <%~ include("../partials/filter-select", { field: { id: "filter-type", label: "类型", name: "type", options: it.filters.typeOptions } }) %>
+    <%~ include("../partials/filter-select", { field: { id: "filter-urgency", label: "紧急度", name: "urgency", options: it.filters.urgencyOptions } }) %>
     <div class="field">
       <button type="submit" class="button button-primary">应用筛选</button>
     </div>
@@ -43,7 +26,7 @@
 </section>
 
 <% if (it.items.length === 0) { %>
-  <p class="empty">暂无符合条件的审批申请。</p>
+  <%~ include("../partials/empty-state", { empty: { text: "暂无符合条件的审批申请。", href: "", linkLabel: "" } }) %>
 <% } else { %>
 <section class="cards" aria-label="审批列表">
 <% for (const item of it.items) { %>
@@ -63,16 +46,14 @@
       <dt>当前节点</dt><dd><%= item.nodeLabel ? item.nodeLabel : '—' %></dd>
       <dt>更新时间</dt><dd><%= item.updatedAt %></dd>
     </dl>
-    <p><a class="button button-neutral" href="/approvals/<%= item.id %>">查看详情</a></p>
+    <div class="action-bar">
+      <a class="button button-neutral" href="/approvals/<%= item.id %>">查看详情</a>
+    </div>
   </article>
 <% } %>
 </section>
 <% } %>
 
 <% if (it.pagination.totalPages > 1) { %>
-<nav class="pagination" aria-label="分页">
-  <% if (it.pagination.hasPrev) { %><a class="button button-neutral" href="<%= it.pagination.prevHref %>">上一页</a><% } %>
-  <span>第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
-  <% if (it.pagination.hasNext) { %><a class="button button-neutral" href="<%= it.pagination.nextHref %>">下一页</a><% } %>
-</nav>
+<%~ include("../partials/pagination", { pagination: it.pagination }) %>
 <% } %>

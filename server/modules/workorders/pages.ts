@@ -73,6 +73,7 @@ function baseVm(env: Pick<AppEnv, 'APP_ENV'> | undefined, title: string): Record
     environment: env?.APP_ENV ?? 'unknown',
     showNoticesNav: true,
     showWorkordersNav: true,
+    navKey: 'workorders',
     assets: {
       css: '/public/css/tokens.css',
       approvalsCss: '/public/css/approvals.css',
