@@ -125,6 +125,16 @@
 <% } %>
 </section>
 
+<% if (it.workbench.notices.canRead) { %>
+<section class="panel" aria-labelledby="notices-title">
+  <div class="workbench-head">
+    <h2 id="notices-title">通知公告</h2>
+    <a href="<%= it.workbench.notices.href %>">查看全部</a>
+  </div>
+  <p class="lead"><a href="<%= it.workbench.notices.href %>"><%= it.workbench.notices.summary %></a></p>
+</section>
+<% } %>
+
 <section class="panel" aria-labelledby="entries-title">
   <h2 id="entries-title">模块入口</h2>
   <div class="workbench-entries">

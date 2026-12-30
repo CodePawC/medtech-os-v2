@@ -15,6 +15,9 @@
 <% if (it.assets.equipmentCss) { %>
   <link rel="stylesheet" href="<%= it.assets.equipmentCss %>">
 <% } %>
+<% if (it.assets.noticesCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.noticesCss %>">
+<% } %>
 </head>
 <body>
   <header class="topbar">
@@ -24,6 +27,9 @@
       <a href="/approvals">审批</a>
       <a href="/equipment">设备台账</a>
       <a href="/master-data">基础档案</a>
+<% if (it.showNoticesNav) { %>
+      <a href="/notices">通知公告</a>
+<% } %>
       <a href="/api/health">健康检查</a>
       <a href="/api/v2/docs">API 文档</a>
     </nav>

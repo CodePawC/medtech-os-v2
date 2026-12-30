@@ -6,6 +6,7 @@ import { getPrincipal } from '../../shared/request-auth.js';
 import { PUBLIC_PERMISSION } from '../../shared/rbac.js';
 import { probeDatabase } from '../health/service.js';
 import type { ApprovalService } from '../approvals/service.js';
+import type { NoticesService } from '../notices/service.js';
 import { buildHomeViewModel, type HomeApprovalList, type HomeWorkbenchInput } from './view-model.js';
 import { z } from 'zod';
 
@@ -16,10 +17,12 @@ const WORKBENCH_LIST_LIMIT = 5;
 export interface HomeRoutesDeps {
   /** 审批服务（工作台“我的待办/我发起的”数据源；跨模块只走 service 公开入口）。 */
   readonly approvalService?: ApprovalService;
+  /** 公告服务（工作台未读公告入口/数量；跨模块只走 service 公开入口）。 */
+  readonly noticesService?: NoticesService;
 }
 
 /** 查询工作台审批数据：单次查询失败降级为 null（首页展示空态 + 警告，不 500）。 */
-async function loadWorkbench(approvalService: ApprovalService | undefined, principal: RequestPrincipal): Promise<HomeWorkbenchInput> {
+async function loadWorkbench(approvalService: ApprovalService | undefined, noticesService: NoticesService | undefined, principal: RequestPrincipal): Promise<HomeWorkbenchInput> {
   const safeList = async (tab: 'pending_me' | 'my_submitted'): Promise<HomeApprovalList | null> => {
     if (!approvalService) return null;
     try {
@@ -28,8 +31,16 @@ async function loadWorkbench(approvalService: ApprovalService | undefined, princ
       return null;
     }
   };
-  const [pending, submitted] = await Promise.all([safeList('pending_me'), safeList('my_submitted')]);
-  return { principal, pending, submitted };
+  const safeUnread = async (): Promise<number | null> => {
+    if (!noticesService) return null;
+    try {
+      return await noticesService.unreadCount(principal);
+    } catch {
+      return null;
+    }
+  };
+  const [pending, submitted, noticeUnread] = await Promise.all([safeList('pending_me'), safeList('my_submitted'), safeUnread()]);
+  return { principal, pending, submitted, noticeUnread };
 }
 
 /**
@@ -49,7 +60,7 @@ export async function registerHomeRoutes(app: AppInstance, deps: HomeRoutesDeps 
       } else if (principal.mustChangePassword) {
         vm = buildHomeViewModel(app.env, dbOk, { displayName: principal.displayName, mustChangePassword: true });
       } else {
-        const workbenchInput = await loadWorkbench(deps.approvalService, principal);
+        const workbenchInput = await loadWorkbench(deps.approvalService, deps.noticesService, principal);
         vm = buildHomeViewModel(app.env, dbOk, { displayName: principal.displayName, mustChangePassword: false }, workbenchInput);
       }
       return reply.header('Cache-Control', 'no-store').view('pages/home', vm, { layout: 'layouts/base' });

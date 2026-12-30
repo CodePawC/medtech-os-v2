@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "paths": {
     "/": {
@@ -687,6 +687,146 @@
         ]
       }
     },
+    "/api/v2/notices": {
+      "get": {
+        "tags": [
+          "notices"
+        ],
+        "summary": "公告列表（q 搜索 + 分类/级别/状态/已读/置顶筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "notices"
+        ],
+        "summary": "新建公告草稿（version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/notices/{id}": {
+      "get": {
+        "tags": [
+          "notices"
+        ],
+        "summary": "公告详情（含发布人显示名与当前用户已读状态）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "notices"
+        ],
+        "summary": "编辑公告（expectedVersion 乐观锁；已归档 422 只读）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/notices/{id}/archive": {
+      "post": {
+        "tags": [
+          "notices"
+        ],
+        "summary": "归档公告（仅已发布可归档；expectedVersion 乐观锁；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/notices/{id}/publish": {
+      "post": {
+        "tags": [
+          "notices"
+        ],
+        "summary": "发布公告（仅草稿可发布；expectedVersion 乐观锁；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/notices/{id}/read": {
+      "post": {
+        "tags": [
+          "notices"
+        ],
+        "summary": "标记公告已读（幂等：重复已读不改写 read_at；首次已读写审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/notices/unread-count": {
+      "get": {
+        "tags": [
+          "notices"
+        ],
+        "summary": "当前用户未读公告数（已发布、未过期、未读）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/api/v2/permissions": {
       "get": {
         "tags": [
@@ -1053,6 +1193,101 @@
           "pages"
         ],
         "summary": "SSR 基础档案停用（isActive=false，不物理删除）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/notices": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 公告列表（已读/未读/全部 + 分类/级别/状态/置顶筛选 + 分页 + 未读徽标）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建公告表单提交（保存草稿）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/notices/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 公告详情（发布/归档/标记已读/编辑入口按权限与状态预计算）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存公告修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/notices/{id}/archive": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 归档公告表单（仅已发布；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/notices/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑公告表单（已归档 422 只读）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/notices/{id}/publish": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 发布公告表单（仅草稿；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/notices/{id}/read": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 标记公告已读表单（幂等）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/notices/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建公告表单",
         "responses": [
           "200"
         ]

@@ -119,6 +119,25 @@ export const PERMISSION_MATRIX: readonly MatrixEndpoint[] = [
   { method: 'POST', path: '/master-data/:tab', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
   { method: 'POST', path: '/master-data/:tab/:id', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
   { method: 'POST', path: '/master-data/:tab/:id/deactivate', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  // ---- 通知公告（S3-d）：API ----
+  { method: 'GET', path: '/api/v2/notices', permission: PERMISSIONS.NOTICE_READ, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_READ) },
+  { method: 'GET', path: '/api/v2/notices/unread-count', permission: PERMISSIONS.NOTICE_READ, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_READ) },
+  { method: 'GET', path: '/api/v2/notices/:id', permission: PERMISSIONS.NOTICE_READ, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_READ) },
+  { method: 'POST', path: '/api/v2/notices', permission: PERMISSIONS.NOTICE_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_WRITE) },
+  { method: 'PUT', path: '/api/v2/notices/:id', permission: PERMISSIONS.NOTICE_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_WRITE) },
+  { method: 'POST', path: '/api/v2/notices/:id/publish', permission: PERMISSIONS.NOTICE_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_WRITE) },
+  { method: 'POST', path: '/api/v2/notices/:id/archive', permission: PERMISSIONS.NOTICE_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_WRITE) },
+  { method: 'POST', path: '/api/v2/notices/:id/read', permission: PERMISSIONS.NOTICE_READ, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_READ) },
+  // ---- 通知公告（S3-d）：SSR 页面 ----
+  { method: 'GET', path: '/notices', permission: PERMISSIONS.NOTICE_READ, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_READ) },
+  { method: 'GET', path: '/notices/new', permission: PERMISSIONS.NOTICE_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_WRITE) },
+  { method: 'POST', path: '/notices', permission: PERMISSIONS.NOTICE_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_WRITE) },
+  { method: 'GET', path: '/notices/:id', permission: PERMISSIONS.NOTICE_READ, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_READ) },
+  { method: 'GET', path: '/notices/:id/edit', permission: PERMISSIONS.NOTICE_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_WRITE) },
+  { method: 'POST', path: '/notices/:id', permission: PERMISSIONS.NOTICE_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_WRITE) },
+  { method: 'POST', path: '/notices/:id/publish', permission: PERMISSIONS.NOTICE_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_WRITE) },
+  { method: 'POST', path: '/notices/:id/archive', permission: PERMISSIONS.NOTICE_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_WRITE) },
+  { method: 'POST', path: '/notices/:id/read', permission: PERMISSIONS.NOTICE_READ, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_READ) },
 ];
 
 /** 从路由源码提取 `app.<method>('<path>', { config: { permission: <expr> ...` 声明。 */

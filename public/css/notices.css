@@ -1,0 +1,89 @@
+/* 通知公告样式（S3-d）：列表/详情/表单/置顶/未读徽标；触控热区 ≥44px；Chrome 109 兼容 */
+.notice-card .action-bar {
+  margin-top: var(--space-3);
+}
+
+.notice-card h2 {
+  overflow-wrap: anywhere;
+}
+
+.notice-pinned {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.notice-unread {
+  border-left: 4px solid var(--color-primary);
+}
+
+.notice-title-link {
+  color: var(--color-primary-strong);
+}
+
+.notice-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+.notice-content {
+  margin: var(--space-3) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notice-detail .kv dd {
+  overflow-wrap: anywhere;
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+
+.notice-actions .inline-form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.badge-ok {
+  background: var(--color-ok-soft);
+  color: var(--color-ok);
+}
+
+.badge-warn {
+  background: var(--color-warn-soft);
+  color: var(--color-warn);
+}
+
+.badge-danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.badge-muted {
+  background: var(--color-bg);
+  color: var(--color-muted);
+}
+
+.notice-detail .notice-content {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+@media (max-width: 768px) {
+  .notice-meta {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .notice-actions .button {
+    flex: 1 1 auto;
+  }
+}

@@ -52,6 +52,12 @@ function concretePath(path: string, role: string | null): string {
       .replace(':tab', 'departments')
       .replace(':id', 'DEP-00000000000000000000');
   }
+  // 通知公告（S3-d）：合法格式但不存在于库中的 ID（鉴权先于业务 404，避免 allow 循环改动真实数据）
+  if (path.startsWith('/api/v2/notices/:id') || path.startsWith('/notices/:id')) {
+    return path
+      .replace('/api/v2/notices/:id', '/api/v2/notices/NT-00000000000000000000')
+      .replace('/notices/:id', '/notices/NT-00000000000000000000');
+  }
   // 审批（S2-b）：路径参数使用合法格式但不存在于库中的 ID（鉴权先于业务 404，避免 allow 循环改动真实数据）
   return path
     .replace(':attachmentId', 'ATT-00000000000000000000')
