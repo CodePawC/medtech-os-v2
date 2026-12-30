@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "paths": {
     "/": {
@@ -1018,6 +1018,218 @@
         ]
       }
     },
+    "/api/v2/workorders": {
+      "get": {
+        "tags": [
+          "workorders"
+        ],
+        "summary": "工单列表（q 搜索 + 状态/优先级/设备/派工对象筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "workorders"
+        ],
+        "summary": "报修（创建工单 pending_dispatch；version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/workorders/{id}": {
+      "get": {
+        "tags": [
+          "workorders"
+        ],
+        "summary": "工单详情",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "workorders"
+        ],
+        "summary": "编辑工单（仅待派工可编辑；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/workorders/{id}/accept": {
+      "post": {
+        "tags": [
+          "workorders"
+        ],
+        "summary": "接单（仅已派工可接单；expectedVersion 乐观锁；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/workorders/{id}/arrive": {
+      "post": {
+        "tags": [
+          "workorders"
+        ],
+        "summary": "到场（仅已接单可到场；expectedVersion 乐观锁；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/workorders/{id}/cancel": {
+      "post": {
+        "tags": [
+          "workorders"
+        ],
+        "summary": "取消工单（待派工/已派工/已接单/已到场可取消；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/workorders/{id}/clinical-accept": {
+      "post": {
+        "tags": [
+          "workorders"
+        ],
+        "summary": "临床验收（仅已完工可验收；expectedVersion 乐观锁；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/workorders/{id}/close": {
+      "post": {
+        "tags": [
+          "workorders"
+        ],
+        "summary": "关闭工单（仅临床已验收可关闭；expectedVersion 乐观锁；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/workorders/{id}/complete": {
+      "post": {
+        "tags": [
+          "workorders"
+        ],
+        "summary": "完工（仅已到场可完工；expectedVersion 乐观锁；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/workorders/{id}/dispatch": {
+      "post": {
+        "tags": [
+          "workorders"
+        ],
+        "summary": "派工（仅待派工可派工；expectedVersion 乐观锁；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/workorders/{id}/history": {
+      "get": {
+        "tags": [
+          "workorders"
+        ],
+        "summary": "工单流转历史（按时间正序）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/approvals": {
       "get": {
         "tags": [
@@ -1371,6 +1583,145 @@
           "pages"
         ],
         "summary": "SSR 新建公告表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/workorders": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 工单列表（状态/优先级筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建报修表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/workorders/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 工单详情（流转动作按权限与状态预计算）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存工单修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/workorders/{id}/accept": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 接单表单（仅已派工；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/workorders/{id}/arrive": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 到场表单（仅已接单；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/workorders/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 取消工单表单（待派工/已派工/已接单/已到场；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/workorders/{id}/clinical-accept": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 临床验收表单（仅已完工；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/workorders/{id}/close": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 关闭工单表单（仅临床已验收；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/workorders/{id}/complete": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 完工表单（仅已到场；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/workorders/{id}/dispatch": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 派工表单（仅待派工；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/workorders/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑工单表单（仅待派工）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/workorders/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建报修工单表单",
         "responses": [
           "200"
         ]

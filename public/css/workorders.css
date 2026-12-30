@@ -1,0 +1,114 @@
+/* 工单样式（S3-b）：列表/详情/表单/流转动作/历史时间线；触控热区 ≥44px；Chrome 109 兼容 */
+.wo-card .action-bar {
+  margin-top: var(--space-3);
+}
+
+.wo-card h2 {
+  overflow-wrap: anywhere;
+}
+
+.wo-title-link {
+  color: var(--color-primary-strong);
+}
+
+.wo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+.wo-detail .kv dd {
+  overflow-wrap: anywhere;
+}
+
+.wo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+
+.wo-actions .inline-form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.wo-action-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.wo-action-form label {
+  font-weight: 600;
+}
+
+.wo-action-form textarea,
+.wo-action-form select,
+.wo-action-form input[type="text"] {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.wo-history {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+
+.wo-history-item {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.wo-history-item:last-child {
+  border-bottom: 0;
+}
+
+.wo-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.wo-history-comment {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.wo-description {
+  margin: var(--space-3) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .wo-meta {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .wo-actions .button {
+    flex: 1 1 auto;
+  }
+
+  .wo-action-form .button {
+    width: 100%;
+  }
+}

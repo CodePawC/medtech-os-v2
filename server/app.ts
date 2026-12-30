@@ -23,6 +23,7 @@ import { registerMasterDataModule } from './modules/master-data/index.js';
 import { registerEquipmentModule } from './modules/equipment/index.js';
 import { registerNoticesModule } from './modules/notices/index.js';
 import { registerAttachmentsModule } from './modules/attachments/index.js';
+import { registerWorkordersModule } from './modules/workorders/index.js';
 import { registerMultipart } from './modules/attachments/plugin.js';
 import { configureStorageFromEnv, type ObjectStorageAdapter } from './adapters/minio/index.js';
 import { AuthService } from './modules/auth/service.js';
@@ -61,12 +62,11 @@ async function registerDocs(app: AppInstance): Promise<void> {
   await app.register(fastifySwagger, {
     openapi: {
       openapi: '3.1.0',
-      info: { title: 'MEDTECH OS v2 API', version: '0.5.0', description: 'S2 auth/RBAC/audit + S2-b approvals + S3-a master-data/equipment + S3-d notices + S3-e attachments 契约（内网文档）' },
+      info: { title: 'MEDTECH OS v2 API', version: '0.6.0', description: 'S2 auth/RBAC/audit + S2-b approvals + S3-a master-data/equipment + S3-b workorders + S3-d notices + S3-e attachments 契约（内网文档）' },
     },
   });
   await app.register(fastifySwaggerUi, { routePrefix: DOCS_PATH.replace(/^\//, '') });
 }
-
 /**
  * 组装 Fastify 实例并注册模块（≤150 行，蓝图 §2.2）。
  * 启动/运行期不 import 迁移模块；数据库连接由调用方（server.ts）注入到 app.pg。
@@ -131,7 +131,6 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   const authService = opts.authService ?? new AuthService({ pool: opts.pool as import('pg').Pool, env, redis });
   const rbacService = opts.rbacService ?? new RbacService({ pool: opts.pool as import('pg').Pool });
   registerAuthGuard(instance, { getAuthService: () => authService });
-
   const dbProbe = opts.dbProbe ?? (async () => { await assertDatabase(instance.pg); });
   await registerHealthRoutes(instance, { dbProbe });
   await registerEventsRoutes(instance, { eventBus, env });
@@ -142,8 +141,9 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   await registerMasterDataModule(instance, { pool: opts.pool, eventBus });
   await registerEquipmentModule(instance, { pool: opts.pool, eventBus });
   const noticesService = await registerNoticesModule(instance, { pool: opts.pool, eventBus });
+  const workordersService = await registerWorkordersModule(instance, { pool: opts.pool, eventBus });
   await registerAttachmentsModule(instance, { pool: opts.pool, eventBus, storage });
-  await registerHomeRoutes(instance, { approvalService, noticesService });
+  await registerHomeRoutes(instance, { approvalService, noticesService, workordersService });
   return instance;
 }
 
