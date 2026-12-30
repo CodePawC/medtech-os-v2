@@ -55,7 +55,7 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
       ]),
     );
     for (const t of TABLES) expect(t.backup).toBe(BACKUP_STRATEGY);
-    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0011', '0013']);
+    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0011', '0013', '0014']);
     expect(MIGRATIONS[1]?.tables).toEqual(
       expect.arrayContaining(['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings']),
     );
@@ -90,6 +90,21 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
       'negotiation_signoffs',
       'negotiation_participants',
       'negotiation_recordings',
+    ]);
+    expect(MIGRATIONS[11]?.version).toBe('0014');
+    expect(MIGRATIONS[11]?.file).toBe('0014_portal.ts');
+    expect(MIGRATIONS[11]?.tables).toEqual([
+      'portal_public_contents',
+      'portal_announcements',
+      'portal_contact_channels',
+      'portal_supplier_profiles',
+      'portal_supplier_accounts',
+      'portal_supplier_qualifications',
+      'portal_orders',
+      'portal_contracts',
+      'portal_invoices',
+      'portal_messages',
+      'portal_feedback',
     ]);
   });
 

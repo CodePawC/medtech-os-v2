@@ -1,0 +1,16 @@
+<section class="hero" aria-labelledby="portal-content-title">
+  <p><a href="<%= it.backHref %>">← 返回公开门户</a></p>
+  <h1 id="portal-content-title"><%= it.content.title %></h1>
+  <p class="lead">
+    <span class="badge badge-info"><%= it.content.sectionLabel %></span>
+    <span class="muted">发布时间：<%= it.content.publishedAtLabel %></span>
+  </p>
+</section>
+
+<section class="panel" aria-labelledby="portal-content-body-title">
+  <h2 id="portal-content-body-title">内容正文</h2>
+<% if (it.content.summary) { %>
+  <p class="portal-summary"><%= it.content.summary %></p>
+<% } %>
+  <p class="portal-content"><%= it.content.body ? it.content.body : '（暂无正文）' %></p>
+</section>

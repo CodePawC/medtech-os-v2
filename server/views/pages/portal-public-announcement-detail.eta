@@ -1,0 +1,30 @@
+<section class="hero portal-detail" aria-labelledby="portal-pub-ann-detail-title">
+  <p><a href="<%= it.backHref %>">← 返回公开公告</a></p>
+  <h1 id="portal-pub-ann-detail-title"><%= it.announcement.title %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.announcement.statusTone %>"><%= it.announcement.statusLabel %></span>
+    <span class="badge badge-muted"><%= it.announcement.categoryLabel %></span>
+<% if (it.announcement.isPinned) { %>
+    <span class="badge badge-ok">置顶</span>
+<% } %>
+  </p>
+</section>
+
+<section class="panel" aria-labelledby="portal-pub-ann-info-title">
+  <h2 id="portal-pub-ann-info-title">公告信息</h2>
+  <dl class="kv">
+    <dt>公告编号</dt><dd><%= it.announcement.id %></dd>
+    <dt>分类</dt><dd><%= it.announcement.categoryLabel %></dd>
+    <dt>发布时间</dt><dd><%= it.announcement.publishAtLabel %></dd>
+    <dt>失效时间</dt><dd><%= it.announcement.expireAtLabel %></dd>
+    <dt>发布人</dt><dd><%= it.announcement.createdByName %></dd>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="portal-pub-ann-body-title">
+  <h2 id="portal-pub-ann-body-title">公告正文</h2>
+<% if (it.announcement.summary) { %>
+  <p class="portal-summary"><%= it.announcement.summary %></p>
+<% } %>
+  <p class="portal-content"><%= it.announcement.body ? it.announcement.body : '（暂无正文）' %></p>
+</section>

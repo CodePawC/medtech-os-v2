@@ -19,7 +19,7 @@ describe('shared/rbac 权限点目录与角色映射', () => {
   it('权限点 key 全局唯一，格式为 module:action（或 module:sub:action）', () => {
     const keys = PERMISSION_CATALOG.map((p) => p.key);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(keys.length).toBe(43);
+    expect(keys.length).toBe(46);
     for (const k of keys) expect(k).toMatch(/^[a-z][a-z0-9_-]*(:[a-z][a-z0-9_-]*)+$/);
     for (const p of PERMISSION_CATALOG) expect(p.description.length).toBeGreaterThan(0);
   });
@@ -118,7 +118,18 @@ describe('shared/rbac 权限点目录与角色映射', () => {
     expect(ROLE_PERMISSION_SEED.engineer).not.toContain(PERMISSIONS.NEGOTIATION_ARCHIVE);
     expect(ROLE_PERMISSION_SEED.admin).toContain(PERMISSIONS.NEGOTIATION_ARCHIVE);
     expect(ROLE_PERMISSION_SEED.admin).toContain(PERMISSIONS.NEGOTIATION_READ);
-    expect(Object.values(ROLE_PERMISSION_SEED).reduce((n, p) => n + p.length, 0)).toBe(114);
+    // S5 P1 portal：portal:read 给 auditor/engineer/viewer；portal:write 仅 admin；portal:supplier 给 admin/engineer
+    for (const role of ['auditor', 'engineer', 'viewer'] as const) {
+      expect(ROLE_PERMISSION_SEED[role]).toContain(PERMISSIONS.PORTAL_READ);
+      expect(ROLE_PERMISSION_SEED[role]).not.toContain(PERMISSIONS.PORTAL_WRITE);
+    }
+    for (const role of ['auditor', 'viewer'] as const) {
+      expect(ROLE_PERMISSION_SEED[role]).not.toContain(PERMISSIONS.PORTAL_SUPPLIER);
+    }
+    expect(ROLE_PERMISSION_SEED.engineer).toContain(PERMISSIONS.PORTAL_SUPPLIER);
+    expect(ROLE_PERMISSION_SEED.admin).toContain(PERMISSIONS.PORTAL_WRITE);
+    expect(ROLE_PERMISSION_SEED.admin).toContain(PERMISSIONS.PORTAL_SUPPLIER);
+    expect(Object.values(ROLE_PERMISSION_SEED).reduce((n, p) => n + p.length, 0)).toBe(121);
   });
 
   it('hasPermission / requirePermission / assertPermission / can：匿名 401、缺权限 403', () => {

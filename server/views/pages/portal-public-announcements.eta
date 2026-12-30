@@ -1,0 +1,73 @@
+<section class="hero" aria-labelledby="portal-pub-ann-title">
+  <p><a href="<%= it.backHref %>">← 返回公开门户</a></p>
+  <h1 id="portal-pub-ann-title">公开公告</h1>
+  <p class="lead">共 <strong><%= it.total %></strong> 条公开公告（仅展示已发布且在有效窗口内的公开公告）。</p>
+</section>
+
+<section class="panel" aria-labelledby="portal-pub-ann-filter-title">
+  <h2 id="portal-pub-ann-filter-title">筛选</h2>
+  <form method="get" action="/portal/public/announcements" class="filters">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="标题 / 摘要 / 正文">
+    </div>
+    <div class="field">
+      <label for="filter-category">分类</label>
+      <select id="filter-category" name="category">
+<% for (const opt of it.selects.categoryOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-pinned">置顶</label>
+      <select id="filter-pinned" name="pinned">
+<% for (const opt of it.selects.pinnedOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+</section>
+
+<section aria-label="公开公告列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty">暂无符合条件的公开公告。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const a of it.rows) { %>
+    <article class="card portal-card<%= a.isPinned ? ' portal-pinned' : '' %>">
+      <div class="card-head">
+        <h2><a class="portal-title-link" href="<%= a.detailHref %>"><%= a.title %></a></h2>
+        <span class="badge badge-<%= a.statusTone %>"><%= a.statusLabel %></span>
+      </div>
+      <p class="portal-meta">
+        <span class="badge badge-muted"><%= a.categoryLabel %></span>
+<% if (a.isPinned) { %>
+        <span class="badge badge-ok">置顶</span>
+<% } %>
+        <span class="muted">发布时间：<%= a.publishAtLabel %></span>
+        <span class="muted">失效时间：<%= a.expireAtLabel %></span>
+      </p>
+<% if (a.summary) { %>
+      <p class="portal-summary"><%= a.summary %></p>
+<% } %>
+      <div class="action-bar">
+        <a class="button" href="<%= a.detailHref %>">查看详情</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>

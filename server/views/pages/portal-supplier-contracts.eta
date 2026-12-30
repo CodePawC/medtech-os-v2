@@ -1,0 +1,93 @@
+<section class="hero portal-hero" aria-labelledby="portal-sup-contracts-title">
+  <h1 id="portal-sup-contracts-title">合同与发票</h1>
+  <p class="lead"><strong><%= it.binding.displayName %></strong> · 合同 <strong><%= it.contractsTotal %></strong> 份 · 发票 <strong><%= it.invoicesTotal %></strong> 张</p>
+  <p class="muted">仅展示本企业合同与发票；提交发票时关联订单必须属于本企业，跨企业订单将返回 404。</p>
+</section>
+<%~ include("../partials/portal-supplier-nav") %>
+
+<% if (it.error) { %>
+  <p class="form-error" role="alert"><%= it.error %></p>
+<% } %>
+
+<section class="panel" aria-labelledby="portal-sup-invoice-form-title">
+  <h2 id="portal-sup-invoice-form-title"><%= it.form.title %></h2>
+  <form method="post" action="<%= it.form.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.form.idempotencyKey %>">
+<%~ include("../partials/portal-form-fields", { fields: it.form.fields, idPrefix: 'sinv' }) %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.form.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.form.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="portal-sup-invoices-title">
+  <h2 id="portal-sup-invoices-title">发票（<%= it.invoicesTotal %>）</h2>
+<% if (it.invoices.length === 0) { %>
+  <p class="empty">暂无发票。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const i of it.invoices) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><%= i.invoiceNo %></h3>
+        <span class="badge badge-<%= i.statusTone %>"><%= i.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>发票金额（元）</dt><dd><%= i.amount %></dd>
+        <dt>开票日期</dt><dd><%= i.issuedOn %></dd>
+        <dt>到期日期</dt><dd><%= i.dueOn %></dd>
+<% if (i.note) { %>
+        <dt>备注</dt><dd><%= i.note %></dd>
+<% } %>
+      </dl>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="portal-sup-contracts-list-title">
+  <div class="card-head">
+    <h2 id="portal-sup-contracts-list-title">合同（<%= it.contractsTotal %>）</h2>
+  </div>
+  <form method="get" action="/portal/supplier/contracts" class="filters">
+    <div class="field">
+      <label for="filter-q">搜索合同</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="合同编号 / 标题">
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+<% if (it.contracts.length === 0) { %>
+  <p class="empty">暂无合同。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const c of it.contracts) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><%= c.contractNo %> · <%= c.title %></h3>
+        <span class="badge badge-<%= c.statusTone %>"><%= c.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>合同金额（元）</dt><dd><%= c.amount %></dd>
+        <dt>开始日期</dt><dd><%= c.startsOn %></dd>
+        <dt>结束日期</dt><dd><%= c.endsOn %></dd>
+<% if (c.note) { %>
+        <dt>备注</dt><dd><%= c.note %></dd>
+<% } %>
+      </dl>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>

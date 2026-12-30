@@ -30,6 +30,9 @@
 <% if (it.assets.negotiationCss) { %>
   <link rel="stylesheet" href="<%= it.assets.negotiationCss %>">
 <% } %>
+<% if (it.assets.portalCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.portalCss %>">
+<% } %>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -51,6 +54,9 @@
 <% } %>
 <% if (it.showProjectsNav) { %>
       <a href="/projects">项目</a>
+<% } %>
+<% if (it.showPortalNav) { %>
+      <a href="/portal/public">公开门户</a>
 <% } %>
       <a href="/api/health">健康检查</a>
       <a href="/api/v2/docs">API 文档</a>

@@ -1,0 +1,101 @@
+<section class="hero" aria-labelledby="portal-sup-list-title">
+  <h1 id="portal-sup-list-title">供应商协同档案</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个供应商协同档案</p>
+  <p class="muted">供应商协同档案与主数据供应商一对一；供应商自助账号绑定后仅能访问本企业数据（服务端按登录身份隔离，跨供应商 404）。</p>
+  <div class="action-bar">
+    <a class="button button-secondary" href="/portal">门户内容管理</a>
+    <a class="button button-secondary" href="/portal/announcements">门户公告管理</a>
+    <a class="button button-secondary" href="/portal/contacts">联系渠道与到期提醒</a>
+    <a class="button button-secondary" href="/portal/public">公开门户预览</a>
+  </div>
+</section>
+<%~ include("../partials/portal-admin-nav") %>
+
+<section class="panel" aria-labelledby="portal-sup-filter-title">
+  <h2 id="portal-sup-filter-title">筛选</h2>
+  <form method="get" action="/portal/suppliers" class="filters">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="展示名称 / 供应商名称 / 编码">
+    </div>
+    <div class="field">
+      <label for="filter-status">状态</label>
+      <select id="filter-status" name="status">
+<% for (const opt of it.selects.statusOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+</section>
+
+<section aria-label="供应商协同档案列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty">暂无供应商协同档案。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const s of it.rows) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h2><a class="portal-title-link" href="<%= s.detailHref %>"><%= s.displayName %></a></h2>
+        <span class="badge badge-<%= s.statusTone %>"><%= s.statusLabel %></span>
+      </div>
+      <p class="portal-meta">
+        <span class="badge badge-info"><%= s.supplierCode %></span>
+        <span class="muted">内部编号 <%= s.supplierId %></span>
+      </p>
+      <dl class="kv">
+        <dt>主数据供应商</dt><dd><%= s.supplierName %></dd>
+<% if (s.contactName) { %>
+        <dt>联系人</dt><dd><%= s.contactName %></dd>
+<% } %>
+<% if (s.contactPhone) { %>
+        <dt>联系电话</dt><dd><%= s.contactPhone %></dd>
+<% } %>
+<% if (s.contactEmail) { %>
+        <dt>联系邮箱</dt><dd><%= s.contactEmail %></dd>
+<% } %>
+        <dt>更新时间</dt><dd><%= s.updatedAt %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button button-secondary" href="<%= s.detailHref %>">查看详情</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>
+
+<% if (it.canWrite) { %>
+<section class="panel" aria-labelledby="portal-sup-form-title">
+  <h2 id="portal-sup-form-title"><%= it.createForm.title %></h2>
+  <p class="hint">主数据供应商编码须对应基础档案中已启用的供应商；每个供应商只能建立一个协同档案。</p>
+  <form method="post" action="<%= it.createForm.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.createForm.idempotencyKey %>">
+<% for (const field of it.createForm.fields) { %>
+    <label for="s-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+    <input id="s-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<%= field.maxLength ? ` maxlength="${field.maxLength}"` : '' %><%= field.placeholder ? ` placeholder="${field.placeholder}"` : '' %><%= field.required ? ' required' : '' %>>
+<% if (field.hint) { %>
+    <p class="hint"><%= field.hint %></p>
+<% } %>
+<% } %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.createForm.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.createForm.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>
+<% } else { %>
+<p class="readonly-notice" role="note">当前角色仅可查看供应商协同档案；新建/绑定/登记与单据操作需要 portal:write 权限（管理员）。</p>
+<% } %>

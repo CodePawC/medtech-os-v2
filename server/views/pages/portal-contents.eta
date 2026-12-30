@@ -1,0 +1,87 @@
+<section class="hero" aria-labelledby="portal-contents-title">
+  <h1 id="portal-contents-title">门户内容管理</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条公开门户内容</p>
+  <p class="muted">草稿仅具备 portal:write 的院内管理员可见；发布后在公开门户展示。</p>
+  <div class="action-bar">
+    <a class="button" href="/portal/public">公开门户预览</a>
+    <a class="button button-secondary" href="/portal/announcements">门户公告管理</a>
+    <a class="button button-secondary" href="/portal/suppliers">供应商协同</a>
+    <a class="button button-secondary" href="/portal/contacts">联系渠道与到期提醒</a>
+  </div>
+</section>
+<%~ include("../partials/portal-admin-nav") %>
+
+<nav class="tabs" aria-label="内容分区">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="portal-contents-filter-title">
+  <h2 id="portal-contents-filter-title">筛选</h2>
+  <form method="get" action="/portal" class="filters">
+    <input type="hidden" name="section" value="<%= it.filters.section %>">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="标题 / 摘要">
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+<% if (it.canWrite) { %>
+    <a class="button button-secondary" href="/portal/contents/new">新建内容</a>
+<% } %>
+  </form>
+</section>
+
+<section aria-label="门户内容列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty">暂无门户内容。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const row of it.rows) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h2><%= row.title %></h2>
+        <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
+      </div>
+      <p class="portal-meta">
+        <span class="badge badge-info"><%= row.sectionLabel %></span>
+        <span class="muted">排序 <%= row.sortOrder %> · 版本 v<%= row.version %></span>
+      </p>
+<% if (row.summary) { %>
+      <p class="portal-summary"><%= row.summary %></p>
+<% } %>
+      <dl class="kv">
+        <dt>URL 标识</dt><dd><%= row.slug %></dd>
+        <dt>发布时间</dt><dd><%= row.publishedAtLabel %></dd>
+        <dt>更新时间</dt><dd><%= row.updatedAtLabel %></dd>
+      </dl>
+      <div class="action-bar">
+<% if (row.isPublished) { %>
+        <a class="button button-secondary" href="<%= row.publicHref %>">查看公开页</a>
+<% } %>
+<% if (it.canWrite) { %>
+        <a class="button button-secondary" href="<%= row.editHref %>">编辑</a>
+<% } %>
+<% if (row.canPublish && it.canWrite) { %>
+        <form method="post" action="/portal/contents/<%= row.id %>/publish" class="inline-form">
+          <input type="hidden" name="expectedVersion" value="<%= row.version %>">
+          <input type="hidden" name="_idempotencyKey" value="<%= row.publishKey %>">
+          <button type="submit" class="button">发布内容</button>
+        </form>
+<% } %>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>

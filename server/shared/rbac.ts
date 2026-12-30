@@ -64,6 +64,9 @@ export const PERMISSIONS = {
   NEGOTIATION_HOST: 'negotiation:host',
   NEGOTIATION_SIGNOFF: 'negotiation:signoff',
   NEGOTIATION_ARCHIVE: 'negotiation:archive',
+  PORTAL_READ: 'portal:read',
+  PORTAL_WRITE: 'portal:write',
+  PORTAL_SUPPLIER: 'portal:supplier',
 } as const;
 
 export type KnownPermission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -134,6 +137,9 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: PERMISSIONS.NEGOTIATION_HOST, module: 'negotiation', description: '主持议价房间（准入/静音/暂停/开关轮次/退回报价/结束）' },
   { key: PERMISSIONS.NEGOTIATION_SIGNOFF, module: 'negotiation', description: '议价结果会签' },
   { key: PERMISSIONS.NEGOTIATION_ARCHIVE, module: 'negotiation', description: '归档议价会话（归档后只读）' },
+  { key: PERMISSIONS.PORTAL_READ, module: 'portal', description: '查看门户内容、供应商协同档案与公开门户管理数据' },
+  { key: PERMISSIONS.PORTAL_WRITE, module: 'portal', description: '维护公开门户内容/公告/联系渠道并发布门户公告' },
+  { key: PERMISSIONS.PORTAL_SUPPLIER, module: 'portal', description: '供应商协同门户身份（需绑定 portal_supplier_accounts 后按供应商隔离访问）' },
 ];
 
 export const ROLE_CATALOG: readonly RoleDefinition[] = [
@@ -168,6 +174,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.PROJECT_READ,
     PERMISSIONS.TENDER_READ,
     PERMISSIONS.NEGOTIATION_READ,
+    PERMISSIONS.PORTAL_READ,
   ],
   engineer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -202,6 +209,8 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.NEGOTIATION_QUOTE,
     PERMISSIONS.NEGOTIATION_HOST,
     PERMISSIONS.NEGOTIATION_SIGNOFF,
+    PERMISSIONS.PORTAL_READ,
+    PERMISSIONS.PORTAL_SUPPLIER,
   ],
   viewer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -222,6 +231,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.PROJECT_READ,
     PERMISSIONS.TENDER_READ,
     PERMISSIONS.NEGOTIATION_READ,
+    PERMISSIONS.PORTAL_READ,
   ],
 };
 

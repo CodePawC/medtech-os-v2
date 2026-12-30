@@ -4,26 +4,12 @@ import { spawnSync } from 'node:child_process';
 import pg from 'pg';
 import { setupRolesAndDatabase, grantAppDml } from './db-setup-roles.js';
 import {
-  S1_CORE,
-  S2_CORE,
-  S3_CORE,
-  S3_SIX,
-  S4_CORE,
-  S5_CORE,
-  S5B_CORE,
-  S6_CORE,
-  S7_CORE,
-  INS_CORE,
-  NEG_CORE,
-  ALL_TABLES,
-  LEDGER_0008,
-  LEDGER_0009,
-  LEDGER_0011,
-  LEDGER_0013,
-  VERSIONS_0008,
-  VERSIONS_0009,
-  VERSIONS_0011,
-  VERSIONS_0013,
+  S1_CORE, S2_CORE, S3_CORE, S3_SIX,
+  S4_CORE, S5_CORE, S5B_CORE, S6_CORE,
+  S7_CORE, INS_CORE, NEG_CORE, PORTAL_CORE,
+  ALL_TABLES, LEDGER_0008, LEDGER_0009, LEDGER_0011,
+  LEDGER_0013, LEDGER_0014, VERSIONS_0008, VERSIONS_0009,
+  VERSIONS_0011, VERSIONS_0013, VERSIONS_0014,
 } from './migration-drill-tables.js';
 
 const { Client } = pg;
@@ -115,7 +101,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     steps.push('roles: owner/app created, app NOSUPERUSER NOCREATEDB NOCREATEROLE, timeouts set');
   }
 
-  // 1) owner up → down → up（0001..0009 + 0011 projects + 0013 negotiation；S3 含 0006 审批 6 类）
+  // 1) owner up → down → up（0001..0009 + 0011 projects + 0013 negotiation + 0014 portal；S3 含 0006 审批 6 类）
   runMigrate('up', ownerUrl);
   steps.push('owner up: OK');
   await withOwner(ownerUrl, async (owner) => {
@@ -123,21 +109,38 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     for (const t of ['pgmigrations', ...ALL_TABLES]) {
       assert(names.includes(t), `up 后缺少表 ${t}（实际：${names.join(',')}）`);
     }
-    assertLedger(await ledgerRows(owner), LEDGER_0013, 'up 后');
-    assertVersions(await versionRows(owner), VERSIONS_0013, 'schema_versions');
+    assertLedger(await ledgerRows(owner), LEDGER_0014, 'up 后');
+    assertVersions(await versionRows(owner), VERSIONS_0014, 'schema_versions');
     const seedCounts = await owner.query<{ roles: number; perms: number; role_perms: number; admins: number; dicts: number; settings: number; cats: number }>(
-      `SELECT (SELECT count(*)::int FROM roles) AS roles, (SELECT count(*)::int FROM permissions) AS perms,
-              (SELECT count(*)::int FROM role_permissions) AS role_perms,
-              (SELECT count(*)::int FROM users WHERE username='admin' AND must_change_password AND is_active) AS admins,
-              (SELECT count(*)::int FROM dictionaries) AS dicts, (SELECT count(*)::int FROM site_settings) AS settings,
-              (SELECT count(*)::int FROM equipment_categories) AS cats`,
+      `SELECT (SELECT count(*)::int FROM roles) AS roles, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms,
+              (SELECT count(*)::int FROM users WHERE username='admin' AND must_change_password AND is_active) AS admins, (SELECT count(*)::int FROM dictionaries) AS dicts,
+              (SELECT count(*)::int FROM site_settings) AS settings, (SELECT count(*)::int FROM equipment_categories) AS cats`,
     );
     const sc = seedCounts.rows[0];
     assert(
-      sc && sc.roles >= 4 && sc.perms >= 43 && sc.role_perms >= 114 && sc.admins === 1 && sc.dicts >= 1 && sc.settings >= 1 && sc.cats >= 5,
-      `S2/S3/S4/S5/S6/S5-a/S5-b/S5-c 种子计数异常：${JSON.stringify(sc)}`,
+      sc && sc.roles >= 4 && sc.perms >= 46 && sc.role_perms >= 121 && sc.admins === 1 && sc.dicts >= 1 && sc.settings >= 1 && sc.cats >= 5,
+      `S2/S3/S4/S5/S6/S5-a/S5-b/S5-c/portal 种子计数异常：${JSON.stringify(sc)}`,
     );
-    steps.push('owner up: S1+S2+S3+S4+S5+S6+S7+INS+S5-b+S5-c tables + pgmigrations ledger (11) + schema_versions (0001,0002,0003,0004,0005,0006,0007,0008,0009,0011,0013) + seed counts OK');
+    steps.push('owner up: S1+S2+S3+S4+S5+S6+S7+INS+S5-b+S5-c+portal tables + pgmigrations ledger (12) + schema_versions (0001,0002,0003,0004,0005,0006,0007,0008,0009,0011,0013,0014) + seed counts OK');
+  });
+
+  // down 一条：仅回滚 0014（验证 0014.down 可逆：门户 11 表 + portal:* 权限点移除；S1..S7 + S5-a + S5-b + S5-c 表保留）
+  runMigrate('down', ownerUrl, 1);
+  await withOwner(ownerUrl, async (ownerPortal) => {
+    const portalNames = await tableNames(ownerPortal);
+    const kept = [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...S5B_CORE, ...NEG_CORE];
+    for (const t of PORTAL_CORE) assert(!portalNames.includes(t), `0014 down 后表 ${t} 应已删除`);
+    for (const t of kept) assert(portalNames.includes(t), `0014 down 后表 ${t} 应保留`);
+    assertLedger(await ledgerRows(ownerPortal), LEDGER_0013, '0014 down 后');
+    const portalPerms = await ownerPortal.query<{ c: number; perms: number; role_perms: number }>(
+      `SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'portal:%') AS c, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`,
+    );
+    assert(
+      portalPerms.rows[0]?.c === 0 && portalPerms.rows[0]?.perms === 43 && portalPerms.rows[0]?.role_perms === 114,
+      `0014 down 后 portal:* 应已删除且权限计数回到 43/114（含 0013 的 negotiation 6 权限点与 6 角色映射），实际 ${JSON.stringify(portalPerms.rows[0])}`,
+    );
+    assertVersions(await versionRows(ownerPortal), VERSIONS_0013, 'schema_versions');
+    steps.push('owner down 1 (0014_portal): S5 P1 portal 11 tables + portal permissions dropped + schema_versions 0014 removed + S1/S2/S3/S4/S5/S6/S7/S5-a/S5-b/S5-c tables kept + ledger has 0001..0009 + 0011 + 0013 OK');
   });
 
   // down 一条：仅回滚 0013（验证 0013.down 可逆：7 张议价表 + negotiation 权限点移除；S1..S6 + S5-a + S5-b 表保留）
@@ -306,12 +309,12 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     for (const t of ALL_TABLES) assert(!names.includes(t), `down 后表 ${t} 应已删除`);
     const ledger2 = await owner2.query(`SELECT count(*)::int AS c FROM "${MIGRATIONS_TABLE}"`);
     assert(ledger2.rows[0]?.c === 0, 'down 后 pgmigrations 应为空');
-    steps.push('owner down: all S1+S2+S3+S4+S5+S6+S7+S5-a+S5-b+S5-c tables dropped + ledger empty OK');
+    steps.push('owner down: all S1+S2+S3+S4+S5+S6+S7+S5-a+S5-b+S5-c+portal tables dropped + ledger empty OK');
   });
 
   runMigrate('up', ownerUrl);
   await withOwner(ownerUrl, async (owner3) => {
-    assertLedger(await ledgerRows(owner3), LEDGER_0013, '再次 up 后');
+    assertLedger(await ledgerRows(owner3), LEDGER_0014, '再次 up 后');
     steps.push('owner up (again): OK');
   });
 

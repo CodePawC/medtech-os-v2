@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.9.0"
+    "version": "0.10.0"
   },
   "paths": {
     "/": {
@@ -1632,6 +1632,824 @@
         ]
       }
     },
+    "/api/v2/portal/announcements": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "门户公告列表（portal:write 可见草稿；支持 q/audience/category/status 筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "新建门户公告草稿（audience=public|supplier；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/announcements/{id}": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "门户公告详情（草稿仅 portal:write 可见）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "编辑门户公告（expectedVersion 乐观锁；已归档只读 422）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/announcements/{id}/archive": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "归档门户公告（仅已发布；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/announcements/{id}/publish": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "发布门户公告（仅草稿；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/contacts": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "公开联系渠道列表（含停用；公开门户 API 仅返回启用项）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "新建公开联系渠道（仅公开办公信息，无个人隐私）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/contents": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "门户内容列表（portal:write 可见草稿；否则仅已发布；支持 section 筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "新建公开门户内容（草稿；slug 唯一；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/contents/{id}": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "门户内容详情（草稿仅 portal:write 可见）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "编辑门户内容（expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/contents/{id}/publish": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "发布门户内容（草稿 → 已发布；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/contracts": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "供应商合同列表（supplierId/status/q 筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "新建供应商协同合同（contractNo 唯一；结束日不得早于开始日）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/feedback": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "供应商反馈列表（supplierId/status 筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/feedback/{id}/actions": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "处理供应商反馈（open→processing→resolved→closed；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/invoices": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "供应商发票列表（supplierId/status/q 筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "代供应商提交发票（invoiceNo 唯一；orderId 必须属于同一供应商）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/invoices/{id}/transition": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "发票状态流转（submitted→verified→paid；submitted/verified→rejected；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/messages": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "供应商协同留言列表（supplierId 筛选 + rootsOnly 仅主题 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/messages/{id}/replies": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "院内员工回复供应商留言（主题状态 → replied；已关闭 422）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/orders": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "供应商订单列表（supplierId/status/q 筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "新建供应商协同订单（orderNo 唯一；金额字符串；状态 pending）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/orders/{id}/transition": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "订单状态流转（pending→confirmed→shipped→delivered；pending/confirmed→cancelled；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/qualifications": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "供应商资质列表（status 筛选 + 分页；到期状态服务端按 Asia/Shanghai 今日计算）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "登记供应商资质/证书（到期提醒阈值 30 天）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/qualifications/reminders": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "即将到期/已过期的有效资质提醒（30 天内；跨供应商，仅 portal:read）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/supplier/announcements": {
+      "get": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "供应商可见公告（public + supplier 受众；已发布且在有效窗口内）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/supplier/contracts": {
+      "get": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "本企业合同列表（status/q 筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/supplier/feedback": {
+      "get": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "本企业反馈列表（status 筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "供应商提交反馈（supplierId 由登录身份解析；状态 open）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/supplier/invoices": {
+      "get": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "本企业发票列表（status/q 筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "供应商自助提交发票（supplierId 由登录身份解析；orderId 必须属于本企业）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/supplier/me": {
+      "get": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "供应商自助工作台（企业档案/资质/到期提醒/协作计数；按登录身份解析）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/supplier/messages": {
+      "get": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "本企业留言列表（rootsOnly 仅主题 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "供应商发起留言（主题必填；senderType=supplier）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/supplier/messages/{id}/replies": {
+      "post": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "供应商回复本企业留言（仅本企业主题；已关闭 422）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/supplier/orders": {
+      "get": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "本企业订单列表（status/q 筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/supplier/orders/{id}/transition": {
+      "post": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "供应商订单状态流转（仅本企业订单；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/supplier/profile": {
+      "get": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "供应商本企业协同档案",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/supplier/qualifications": {
+      "get": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "本企业资质与到期状态（服务端按北京时间计算）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "portal-supplier"
+        ],
+        "summary": "供应商自助登记本企业资质（supplierId 由登录身份解析）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/suppliers": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "供应商协同档案列表（q 搜索 + status 筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "新建供应商协同档案（supplierCode 对应主数据供应商；一对一）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/suppliers/{id}": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "供应商协同档案详情（含绑定账号与资质到期状态）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/portal/suppliers/{id}/accounts": {
+      "post": {
+        "tags": [
+          "portal"
+        ],
+        "summary": "绑定供应商协同账号（按 username；user_id 唯一；绑定后需具备 portal:supplier 权限）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/api/v2/projects": {
       "get": {
         "tags": [
@@ -1778,6 +2596,96 @@
           "projects"
         ],
         "summary": "重点项目监控列表（里程碑/进度/风险/预警；q + 状态/类型筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/public/announcements": {
+      "get": {
+        "tags": [
+          "public-portal"
+        ],
+        "summary": "公开门户公告列表（仅 public 受众、已发布且在有效窗口内；支持搜索/分类/置顶筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/public/announcements/{id}": {
+      "get": {
+        "tags": [
+          "public-portal"
+        ],
+        "summary": "公开门户公告详情（仅 public 受众、已发布且在有效窗口内）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/public/contacts": {
+      "get": {
+        "tags": [
+          "public-portal"
+        ],
+        "summary": "公开门户联系渠道（启用中的服务窗口；仅公开办公信息，无个人隐私）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/public/contents": {
+      "get": {
+        "tags": [
+          "public-portal"
+        ],
+        "summary": "公开门户内容列表（已发布；按 section 筛选：hospital_intro/equipment_intro/service_guide）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/public/contents/{slug}": {
+      "get": {
+        "tags": [
+          "public-portal"
+        ],
+        "summary": "公开门户内容详情（按 slug；仅已发布）",
         "responses": [
           "200",
           "400",
@@ -3061,6 +3969,482 @@
           "pages"
         ],
         "summary": "SSR 新建公告表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 门户内容管理（列表 + 筛选 + 分页 + 新建/编辑/发布入口）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/announcements": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 门户公告管理（筛选 + 分页 + 新建/编辑/发布/归档入口）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建门户公告表单提交（保存草稿）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/announcements/{id}": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存门户公告修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/announcements/{id}/archive": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 归档门户公告（仅已发布；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/announcements/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑门户公告表单（仅 portal:write；已归档只读）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/announcements/{id}/publish": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 发布门户公告（仅草稿；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/announcements/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建门户公告表单（仅 portal:write）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/contacts": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 联系渠道与资质到期提醒（portal:read）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建公开联系渠道表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/contents": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建门户内容表单提交（保存草稿）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/contents/{id}": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存门户内容修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/contents/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑门户内容表单（仅 portal:write）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/contents/{id}/publish": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 发布门户内容（仅草稿；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/contents/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建门户内容表单（仅 portal:write）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/feedback/{id}/actions": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 院内处理供应商反馈（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/invoices/{id}/transition": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 院内发票状态流转（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/messages/{id}/replies": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 院内回复供应商留言",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/orders/{id}/transition": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 院内订单状态流转（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/public": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 公开门户首页（医院/设备科简介、服务指南、公开公告、联系渠道；匿名只读）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/public/announcements": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 公开公告列表（搜索/分类/置顶/分页）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/public/announcements/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 公开公告详情（仅 public 受众、已发布且在有效窗口内）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/public/contents/{slug}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 公开门户内容详情（仅已发布）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/supplier": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商协同工作台（档案/到期提醒/计数/公告）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/supplier/contracts": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商合同与发票列表（本企业；含提交发票表单）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/supplier/feedback": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商提交反馈（supplierId 由登录身份解析；状态 open）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/supplier/invoices": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商提交发票（supplierId 由登录身份解析；orderId 必须属于本企业）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/supplier/messages": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商留言与反馈列表（本企业；含发起留言/提交反馈表单）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商发起留言（主题必填；senderType=supplier）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/supplier/messages/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商留言主题详情（主题 + 回复；仅本企业）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/supplier/messages/{id}/replies": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商回复本企业留言（已关闭 422）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/supplier/orders": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商订单协同列表（本企业；筛选 + 分页 + 流转表单）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/supplier/orders/{id}/transition": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商订单状态流转（仅本企业订单；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/supplier/profile": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商企业档案与资质（含登记资质表单）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/supplier/qualifications": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商登记本企业资质（supplierId 由登录身份解析）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/suppliers": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商协同档案列表（筛选 + 分页 + 新建表单）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建供应商协同档案表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/suppliers/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 供应商协同档案详情（账号/资质/订单/合同/发票/留言/反馈 + 操作表单）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/suppliers/{id}/accounts": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 绑定供应商协同账号（按 username）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/suppliers/{id}/contracts": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 院内新建供应商合同",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/suppliers/{id}/invoices": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 院内代提交供应商发票",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/suppliers/{id}/messages": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 院内向供应商发起留言",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/suppliers/{id}/orders": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 院内新建供应商订单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/portal/suppliers/{id}/qualifications": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 院内登记供应商资质",
         "responses": [
           "200"
         ]

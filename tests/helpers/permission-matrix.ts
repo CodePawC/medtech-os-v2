@@ -40,6 +40,14 @@ function byPermission(permission: string, publicRoute = false): Record<Subject, 
   return out;
 }
 
+/** 紧凑声明多条同权限/同会话/同期望的路由（保持矩阵单文件 ≤400 行）。 */
+function eps(permission: string, requiresSession: boolean, expected: Record<Subject, Expected>, items: ReadonlyArray<string>): MatrixEndpoint[] {
+  return items.map((it) => {
+    const sp = it.indexOf(' ');
+    return { method: it.slice(0, sp) as MatrixEndpoint['method'], path: it.slice(sp + 1), permission, requiresSession, expected };
+  });
+}
+
 /** 每个接口的期望（API + SSR 页面）。顺序与 OpenAPI paths 对应。 */
 export const PERMISSION_MATRIX: readonly MatrixEndpoint[] = [
   { method: 'GET', path: '/api/health', permission: PUBLIC_PERMISSION, requiresSession: false, expected: byPermission(PUBLIC_PERMISSION, true) },
@@ -298,6 +306,20 @@ export const PERMISSION_MATRIX: readonly MatrixEndpoint[] = [
   { method: 'POST', path: '/negotiations/:id/archive', permission: PERMISSIONS.NEGOTIATION_ARCHIVE, requiresSession: true, expected: byPermission(PERMISSIONS.NEGOTIATION_ARCHIVE) },
   { method: 'POST', path: '/negotiations/:id/recording-start', permission: PERMISSIONS.NEGOTIATION_HOST, requiresSession: true, expected: byPermission(PERMISSIONS.NEGOTIATION_HOST) },
   { method: 'POST', path: '/negotiations/:id/recording-stop', permission: PERMISSIONS.NEGOTIATION_HOST, requiresSession: true, expected: byPermission(PERMISSIONS.NEGOTIATION_HOST) },
+  // ---- 门户与供应商协同（S5 P1 portal）：公开门户 API（无需登录，只读）----
+  ...eps(PUBLIC_PERMISSION, false, byPermission(PUBLIC_PERMISSION, true), ['GET /api/v2/public/contents', 'GET /api/v2/public/contents/:slug', 'GET /api/v2/public/announcements', 'GET /api/v2/public/announcements/:id', 'GET /api/v2/public/contacts']),
+  // ---- 门户与供应商协同（S5 P1 portal）：院内管理 API ----
+  ...eps(PERMISSIONS.PORTAL_READ, true, byPermission(PERMISSIONS.PORTAL_READ), ['GET /api/v2/portal/contents', 'GET /api/v2/portal/contents/:id', 'GET /api/v2/portal/announcements', 'GET /api/v2/portal/announcements/:id', 'GET /api/v2/portal/contacts', 'GET /api/v2/portal/suppliers', 'GET /api/v2/portal/suppliers/:id', 'GET /api/v2/portal/qualifications', 'GET /api/v2/portal/qualifications/reminders', 'GET /api/v2/portal/orders', 'GET /api/v2/portal/contracts', 'GET /api/v2/portal/invoices', 'GET /api/v2/portal/messages', 'GET /api/v2/portal/feedback']),
+  ...eps(PERMISSIONS.PORTAL_WRITE, true, byPermission(PERMISSIONS.PORTAL_WRITE), ['POST /api/v2/portal/contents', 'PUT /api/v2/portal/contents/:id', 'POST /api/v2/portal/contents/:id/publish', 'POST /api/v2/portal/announcements', 'PUT /api/v2/portal/announcements/:id', 'POST /api/v2/portal/announcements/:id/publish', 'POST /api/v2/portal/announcements/:id/archive', 'POST /api/v2/portal/contacts', 'POST /api/v2/portal/suppliers', 'POST /api/v2/portal/suppliers/:id/accounts', 'POST /api/v2/portal/qualifications', 'POST /api/v2/portal/orders', 'POST /api/v2/portal/orders/:id/transition', 'POST /api/v2/portal/contracts', 'POST /api/v2/portal/invoices', 'POST /api/v2/portal/invoices/:id/transition', 'POST /api/v2/portal/messages/:id/replies', 'POST /api/v2/portal/feedback/:id/actions']),
+  // ---- 门户与供应商协同（S5 P1 portal）：供应商自助 API（仅本企业，服务端身份隔离）----
+  ...eps(PERMISSIONS.PORTAL_SUPPLIER, true, byPermission(PERMISSIONS.PORTAL_SUPPLIER), ['GET /api/v2/portal/supplier/me', 'GET /api/v2/portal/supplier/profile', 'GET /api/v2/portal/supplier/announcements', 'GET /api/v2/portal/supplier/qualifications', 'POST /api/v2/portal/supplier/qualifications', 'GET /api/v2/portal/supplier/orders', 'POST /api/v2/portal/supplier/orders/:id/transition', 'GET /api/v2/portal/supplier/contracts', 'GET /api/v2/portal/supplier/invoices', 'POST /api/v2/portal/supplier/invoices', 'GET /api/v2/portal/supplier/messages', 'POST /api/v2/portal/supplier/messages', 'POST /api/v2/portal/supplier/messages/:id/replies', 'GET /api/v2/portal/supplier/feedback', 'POST /api/v2/portal/supplier/feedback']),
+  // ---- 门户与供应商协同（S5 P1 portal）：公开门户 SSR（无需登录，只读）----
+  ...eps(PUBLIC_PERMISSION, false, byPermission(PUBLIC_PERMISSION, true), ['GET /portal/public', 'GET /portal/public/contents/:slug', 'GET /portal/public/announcements', 'GET /portal/public/announcements/:id']),
+  // ---- 门户与供应商协同（S5 P1 portal）：院内管理 SSR ----
+  ...eps(PERMISSIONS.PORTAL_READ, true, byPermission(PERMISSIONS.PORTAL_READ), ['GET /portal', 'GET /portal/announcements', 'GET /portal/contacts', 'GET /portal/suppliers', 'GET /portal/suppliers/:id']),
+  ...eps(PERMISSIONS.PORTAL_WRITE, true, byPermission(PERMISSIONS.PORTAL_WRITE), ['GET /portal/contents/new', 'GET /portal/contents/:id/edit', 'POST /portal/contents', 'POST /portal/contents/:id', 'POST /portal/contents/:id/publish', 'GET /portal/announcements/new', 'GET /portal/announcements/:id/edit', 'POST /portal/announcements', 'POST /portal/announcements/:id', 'POST /portal/announcements/:id/publish', 'POST /portal/announcements/:id/archive', 'POST /portal/contacts', 'POST /portal/suppliers', 'POST /portal/suppliers/:id/accounts', 'POST /portal/suppliers/:id/qualifications', 'POST /portal/suppliers/:id/orders', 'POST /portal/suppliers/:id/contracts', 'POST /portal/suppliers/:id/invoices', 'POST /portal/suppliers/:id/messages', 'POST /portal/orders/:id/transition', 'POST /portal/invoices/:id/transition', 'POST /portal/messages/:id/replies', 'POST /portal/feedback/:id/actions']),
+  // ---- 门户与供应商协同（S5 P1 portal）：供应商自助 SSR（仅本企业，服务端身份隔离）----
+  ...eps(PERMISSIONS.PORTAL_SUPPLIER, true, byPermission(PERMISSIONS.PORTAL_SUPPLIER), ['GET /portal/supplier', 'GET /portal/supplier/profile', 'POST /portal/supplier/qualifications', 'GET /portal/supplier/orders', 'POST /portal/supplier/orders/:id/transition', 'GET /portal/supplier/contracts', 'POST /portal/supplier/invoices', 'GET /portal/supplier/messages', 'POST /portal/supplier/messages', 'GET /portal/supplier/messages/:id', 'POST /portal/supplier/messages/:id/replies', 'POST /portal/supplier/feedback']),
 ];
 
 /** 从路由源码提取 `app.<method>('<path>', { config: { permission: <expr> ...` 声明。 */

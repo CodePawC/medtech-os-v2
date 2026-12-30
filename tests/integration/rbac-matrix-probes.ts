@@ -1,6 +1,7 @@
 /** RBAC 矩阵集成测试探针：具体路径映射、合法形状载荷、跳过集合、请求头构造（不含破坏性/真实写入）。 */
 import { ROLE_PERMISSION_SEED } from '../../server/shared/rbac.js';
 import { SESSION_COOKIE } from '../../server/modules/auth/constants.js';
+import { portalConcretePath, portalPayloadFor } from './portal-matrix-probe.js';
 
 export const ROLE_USER: Record<string, string> = {
   admin: 'it_admin',
@@ -71,6 +72,9 @@ export function concretePath(path: string, role: string | null): string {
   if (path.startsWith('/api/v2/attachments/:id')) {
     return path.replace('/api/v2/attachments/:id', '/api/v2/attachments/ATT-00000000000000000000');
   }
+  // 门户与供应商协同（S5 P1 portal）：合法格式但不存在于库中的 ID（鉴权先于业务 404；供应商自助未绑定/无权限也先过鉴权）
+  const portalPath = portalConcretePath(path);
+  if (portalPath) return portalPath;
   // 审批（S2-b）：路径参数使用合法格式但不存在于库中的 ID（鉴权先于业务 404，避免 allow 循环改动真实数据）
   return path
     .replace(':attachmentId', 'ATT-00000000000000000000')
@@ -256,6 +260,9 @@ export function payloadFor(method: string, path: string, role: string | null): u
   if (path === '/api/v2/attachments') {
     return { filename: 'probe.txt', contentType: 'text/plain', sizeBytes: 16, ownerType: 'general' };
   }
+  // 门户与供应商协同（S5 P1 portal）：合法形状探针载荷（鉴权先于业务 400/404；不写库）
+  const portalPayload = portalPayloadFor(path, role);
+  if (portalPayload) return portalPayload;
   return {};
 }
 
