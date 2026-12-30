@@ -69,6 +69,10 @@ export const PERMISSIONS = {
   PORTAL_SUPPLIER: 'portal:supplier',
   FINANCE_READ: 'finance:read',
   FINANCE_WRITE: 'finance:write',
+  INCENTIVE_READ: 'incentive:read',
+  INCENTIVE_WRITE: 'incentive:write',
+  INCENTIVE_REDEEM: 'incentive:redeem',
+  INCENTIVE_MANAGE: 'incentive:manage',
 } as const;
 
 export type KnownPermission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -144,6 +148,10 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: PERMISSIONS.PORTAL_SUPPLIER, module: 'portal', description: '供应商协同门户身份（需绑定 portal_supplier_accounts 后按供应商隔离访问）' },
   { key: PERMISSIONS.FINANCE_READ, module: 'finance', description: '查看合同、发票、预算、固定资产与折旧台账' },
   { key: PERMISSIONS.FINANCE_WRITE, module: 'finance', description: '维护合同与变更、发票、预算编制/执行、固定资产卡片与折旧计提' },
+  { key: PERMISSIONS.INCENTIVE_READ, module: 'incentive', description: '查看报修积分账户、流水、榜单与兑换商品/兑换单' },
+  { key: PERMISSIONS.INCENTIVE_WRITE, module: 'incentive', description: '维护积分规则、积分调整与兑换商品' },
+  { key: PERMISSIONS.INCENTIVE_REDEEM, module: 'incentive', description: '提交积分兑换申请与撤销本人待审兑换' },
+  { key: PERMISSIONS.INCENTIVE_MANAGE, module: 'incentive', description: '审核/发放/核销积分兑换申请' },
 ];
 
 export const ROLE_CATALOG: readonly RoleDefinition[] = [
@@ -180,6 +188,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.NEGOTIATION_READ,
     PERMISSIONS.PORTAL_READ,
     PERMISSIONS.FINANCE_READ,
+    PERMISSIONS.INCENTIVE_READ,
   ],
   engineer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -218,6 +227,9 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.PORTAL_SUPPLIER,
     PERMISSIONS.FINANCE_READ,
     PERMISSIONS.FINANCE_WRITE,
+    PERMISSIONS.INCENTIVE_READ,
+    PERMISSIONS.INCENTIVE_WRITE,
+    PERMISSIONS.INCENTIVE_REDEEM,
   ],
   viewer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -240,6 +252,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.NEGOTIATION_READ,
     PERMISSIONS.PORTAL_READ,
     PERMISSIONS.FINANCE_READ,
+    PERMISSIONS.INCENTIVE_READ,
   ],
 };
 

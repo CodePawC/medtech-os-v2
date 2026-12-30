@@ -1,0 +1,151 @@
+/* 报修积分模块样式（S5 P1）：概览统计/规则/积分账户/流水/兑换商城/兑换申请卡片与榜单；触控热区 ≥44px；Chrome 109 兼容 */
+.incentive-card h2,
+.incentive-card h3 {
+  overflow-wrap: anywhere;
+}
+
+.incentive-title-link {
+  color: var(--color-primary-strong);
+}
+
+.incentive-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+.incentive-detail .kv dd,
+.incentive-card .kv dd {
+  overflow-wrap: anywhere;
+}
+
+.incentive-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+
+.incentive-actions .inline-form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.incentive-text {
+  margin: var(--space-2) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.incentive-list {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.incentive-list-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.incentive-list-item a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+}
+
+.incentive-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.incentive-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.incentive-stat:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.incentive-stat-label {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.incentive-stat-value {
+  color: var(--color-primary-strong);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.incentive-rank-list {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.incentive-rank-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.incentive-rank-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  font-weight: 700;
+}
+
+.incentive-card .action-bar,
+.incentive-detail .action-bar {
+  margin-top: var(--space-3);
+}
+
+.incentive-card .action-bar a,
+.incentive-detail .incentive-actions a,
+.incentive-detail .incentive-actions button {
+  min-height: var(--touch-min);
+}
+
+@media (max-width: 768px) {
+  .incentive-stats {
+    grid-template-columns: 1fr;
+  }
+}

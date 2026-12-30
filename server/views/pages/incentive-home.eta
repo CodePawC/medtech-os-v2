@@ -1,0 +1,112 @@
+<section class="hero" aria-labelledby="incentive-title">
+  <h1 id="incentive-title">报修积分</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 可用积分 <strong><%= it.myBalanceLabel %></strong> · 所属科室：<%= it.myDepartmentLabel %></p>
+  <p class="muted">本月获得 <strong><%= it.myEarnedLabel %></strong> 分 · 累计获得 <%= it.myTotalEarnedLabel %> 分 · 累计消耗 <%= it.myTotalSpentLabel %> 分</p>
+  <div class="incentive-actions">
+<% if (it.canWrite) { %>
+    <a class="button" href="/incentive/points/award">发放积分</a>
+    <a class="button button-secondary" href="/incentive/points/adjust">人工调整</a>
+    <a class="button button-secondary" href="/incentive/rules/new">新建规则</a>
+<% } %>
+<% if (it.canRedeem) { %>
+    <a class="button button-secondary" href="/incentive/rewards">去兑换</a>
+<% } %>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="积分模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="incentive-stats" aria-label="积分统计">
+<% for (const stat of it.stats) { %>
+  <a class="incentive-stat" href="<%= stat.href %>">
+    <span class="incentive-stat-label"><%= stat.label %></span>
+    <span class="incentive-stat-value"><%= stat.value %></span>
+  </a>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="my-ledger-title">
+  <h2 id="my-ledger-title">我的最近积分流水（<%= it.myLedgerCount %>）</h2>
+<% if (it.myLedger.length === 0) { %>
+  <p class="empty">暂无积分流水。完成报修工单并经管理员发放积分后会显示在这里。</p>
+<% } else { %>
+  <ul class="incentive-list">
+<% for (const row of it.myLedger) { %>
+    <li class="incentive-list-item">
+      <span class="badge badge-<%= row.entryTone %>"><%= row.entryTypeLabel %></span>
+      <strong><%= row.signedPoints %></strong>
+      <span class="muted">余额 <%= row.balanceAfterLabel %> · <%= row.sourceLabel %> · <%= row.occurredOn %></span>
+      <a href="/incentive/points/ledger/<%= row.id %>">查看</a>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+  <p><a class="button button-secondary" href="/incentive/points/ledger">查看全部流水</a></p>
+</section>
+
+<section class="panel" aria-labelledby="my-redemption-title">
+  <h2 id="my-redemption-title">我的兑换申请（<%= it.myRedemptionCount %>）</h2>
+<% if (it.myRedemptions.length === 0) { %>
+  <p class="empty">暂无兑换申请。</p>
+<% } else { %>
+  <ul class="incentive-list">
+<% for (const r of it.myRedemptions) { %>
+    <li class="incentive-list-item">
+      <a href="<%= r.detailHref %>"><%= r.rewardName %></a>
+      <span class="badge badge-<%= r.statusTone %>"><%= r.statusLabel %></span>
+      <span class="muted"><%= r.totalPointsLabel %></span>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+  <p><a class="button button-secondary" href="/incentive/redemptions?mine=true">查看我的申请</a></p>
+</section>
+
+<section class="panel" aria-labelledby="top-board-title">
+  <h2 id="top-board-title">个人月榜 Top 5（<%= it.boardPeriodLabel %> · <%= it.boardPeriodKey %>）</h2>
+<% if (it.topBoard.length === 0) { %>
+  <p class="empty">本周期暂无上榜记录。</p>
+<% } else { %>
+  <ol class="incentive-rank-list">
+<% for (const row of it.topBoard) { %>
+    <li class="incentive-rank-item">
+      <span class="incentive-rank-no"><%= row.rankLabel %></span>
+      <span><%= row.subjectName %></span>
+      <span class="muted"><%= row.departmentLabel %></span>
+      <strong><%= row.totalPointsLabel %></strong>
+      <span class="muted"><%= row.entryCountLabel %></span>
+    </li>
+<% } %>
+  </ol>
+<% } %>
+  <p><a class="button button-secondary" href="/incentive/leaderboard">查看完整榜单</a></p>
+</section>
+
+<section class="panel" aria-labelledby="active-rewards-title">
+  <h2 id="active-rewards-title">上架兑换商品</h2>
+<% if (it.activeRewards.length === 0) { %>
+  <p class="empty">暂无可兑换商品。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const rw of it.activeRewards) { %>
+    <article class="card incentive-card">
+      <div class="card-head">
+        <h3><a class="incentive-title-link" href="<%= rw.detailHref %>"><%= rw.name %></a></h3>
+        <span class="badge badge-muted"><%= rw.categoryLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>所需积分</dt><dd><%= rw.pointsCostLabel %></dd>
+        <dt>剩余库存</dt><dd><%= rw.stockLabel %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button button-secondary" href="<%= rw.detailHref %>">查看详情</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>

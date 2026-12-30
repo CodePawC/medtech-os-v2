@@ -96,6 +96,11 @@ export const TABLES: readonly TableRegistration[] = [
   { name: 'portal_invoices', migration: '0014_portal', backup: BACKUP_STRATEGY, description: '供应商协同发票（PIN-xxxx；invoice_no 唯一；order_id FK portal_orders ON DELETE SET NULL；金额 NUMERIC(14,2)；submitted/verified/paid/rejected；version 乐观锁）' },
   { name: 'portal_messages', migration: '0014_portal', backup: BACKUP_STRATEGY, description: '供应商协同留言（PMS-xxxx；parent_id 自关联 CASCADE；sender_type supplier/staff；open/replied/closed；version 乐观锁）' },
   { name: 'portal_feedback', migration: '0014_portal', backup: BACKUP_STRATEGY, description: '供应商反馈（PFB-xxxx；category；open/processing/resolved/closed；handling_note/handled_by；version 乐观锁）' },
+  { name: 'incentive_point_rules', migration: '0015_repair_incentive', backup: BACKUP_STRATEGY, description: '积分规则配置（IRL-xxxx；rule_code 唯一；category repair/inspection/project/other；points 1..100000；max_per_month 可空；is_active；version 乐观锁）' },
+  { name: 'incentive_accounts', migration: '0015_repair_incentive', backup: BACKUP_STRATEGY, description: '积分账户（IAC-xxxx；user_id 唯一 FK users；department_id FK SET NULL；balance/total_earned/total_spent 非负且 total_earned = balance + total_spent；version 乐观锁）' },
+  { name: 'incentive_rewards', migration: '0015_repair_incentive', backup: BACKUP_STRATEGY, description: '积分兑换奖品（IRW-xxxx；code 唯一；category daily/office/equipment/voucher/other；points_cost/stock/redeemed_count；is_active；version 乐观锁）' },
+  { name: 'incentive_redemptions', migration: '0015_repair_incentive', backup: BACKUP_STRATEGY, description: '积分兑换申请（IRD-xxxx；reward/account/user FK；quantity 1..10；total_points = points_cost * quantity；pending_review/approved/issued/verified/rejected/cancelled 状态机与审签人/时间；version 乐观锁）' },
+  { name: 'incentive_ledger', migration: '0015_repair_incentive', backup: BACKUP_STRATEGY, description: '积分流水（ILD-xxxx；只追加；entry_type earn/redeem/refund/adjust 符号 CHECK；balance_after；source_type/source_id 部分唯一防重复发放；rule/redemption FK SET NULL）' },
   { name: 'pgmigrations', migration: 'node-pg-migrate ledger', backup: BACKUP_STRATEGY, description: '迁移账本（工具维护）' },
 ];
 
@@ -188,6 +193,11 @@ export const MIGRATIONS: readonly { readonly version: string; readonly file: str
       'portal_messages',
       'portal_feedback',
     ],
+  },
+  {
+    version: '0015',
+    file: '0015_repair_incentive.ts',
+    tables: ['incentive_point_rules', 'incentive_accounts', 'incentive_rewards', 'incentive_redemptions', 'incentive_ledger'],
   },
 ];
 

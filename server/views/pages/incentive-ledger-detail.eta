@@ -1,0 +1,37 @@
+<section class="hero incentive-detail" aria-labelledby="detail-title">
+  <p><a href="<%= it.backHref %>">← 返回积分流水</a></p>
+  <h1 id="detail-title"><%= it.ledger.userName %> · <%= it.ledger.entryTypeLabel %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.ledger.entryTone %>"><%= it.ledger.signedPoints %></span>
+    <span class="badge badge-muted">余额 <%= it.ledger.balanceAfterLabel %></span>
+    <span class="muted">流水编号 <%= it.ledger.id %></span>
+  </p>
+  <div class="incentive-actions">
+<% if (it.redemptionHref) { %>
+    <a class="button button-secondary" href="<%= it.redemptionHref %>">查看关联兑换单</a>
+<% } %>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="积分模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">流水信息（只追加记录，不可修改或删除）</h2>
+  <dl class="kv">
+    <dt>流水编号</dt><dd><%= it.ledger.id %></dd>
+    <dt>用户</dt><dd><%= it.ledger.userName %></dd>
+    <dt>流水类型</dt><dd><%= it.ledger.entryTypeLabel %></dd>
+    <dt>积分变动</dt><dd><%= it.ledger.signedPoints %></dd>
+    <dt>变动后余额</dt><dd><%= it.ledger.balanceAfterLabel %></dd>
+    <dt>来源类型</dt><dd><%= it.ledger.sourceTypeLabel %></dd>
+    <dt>来源单号</dt><dd><%= it.ledger.sourceLabel %></dd>
+    <dt>关联规则</dt><dd><%= it.ledger.ruleName %></dd>
+    <dt>发生日期</dt><dd><%= it.ledger.occurredOn %></dd>
+    <dt>经办人</dt><dd><%= it.ledger.operatorName %></dd>
+    <dt>备注</dt><dd><%= it.ledger.note ? it.ledger.note : '—' %></dd>
+  </dl>
+</section>

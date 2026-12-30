@@ -56,9 +56,13 @@ describe('finance API：合同台账主链路（创建/详情/列表/编辑/状�
     const name = uniq('影像设备采购合同');
     const beforeAudit = await auditCount(h.pool, `entity = 'finance_contract' AND action = 'finance.contract.create'`, []);
     const beforeOutbox = await outboxCount(h.pool, `entity = 'finance_contract' AND event_type = 'finance.contract.created'`, []);
-    const created = await createContract({ code, name, contractType: 'equipment_procurement', counterparty: '西门子医疗', amount: '1200000.50', startDate: '2026-01-01', endDate: '2026-12-31', description: '设备采购说明' });
+    // 到期预警依赖“今天”（Asia/Shanghai）：用相对日期保证用例不随真实日期漂移（原固定 2026-12-31 在 2026-12-31 当天变 danger）
+    const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    const plusDays = (n: number): string => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+    const endDate = plusDays(10);
+    const created = await createContract({ code, name, contractType: 'equipment_procurement', counterparty: '西门子医疗', amount: '1200000.50', startDate: '2026-01-01', endDate, description: '设备采购说明' });
     expect(created.id).toMatch(/^CT-[A-Za-z0-9_-]{6,64}$/);
-    expect(created).toMatchObject({ code, name, contractType: 'equipment_procurement', contractTypeLabel: '设备采购', counterparty: '西门子医疗', amount: '1200000.50', startDate: '2026-01-01', endDate: '2026-12-31', projectId: null, status: 'active', statusLabel: '履行中', description: '设备采购说明', createdBy: 'USR-T-ADMIN', createdByName: 'it_admin', version: 1, changeCount: 0, invoiceCount: 0, invoicedTotal: '0.00' });
+    expect(created).toMatchObject({ code, name, contractType: 'equipment_procurement', contractTypeLabel: '设备采购', counterparty: '西门子医疗', amount: '1200000.50', startDate: '2026-01-01', endDate, projectId: null, status: 'active', statusLabel: '履行中', description: '设备采购说明', createdBy: 'USR-T-ADMIN', createdByName: 'it_admin', version: 1, changeCount: 0, invoiceCount: 0, invoicedTotal: '0.00' });
     expect(created.createdAt).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
     expect(created.expiryLevel).toBe('warn');
     expect(created.expiryLabel).toBe('即将到期');

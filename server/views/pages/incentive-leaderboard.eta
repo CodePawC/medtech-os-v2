@@ -1,0 +1,66 @@
+<section class="hero" aria-labelledby="board-title">
+  <h1 id="board-title">积分榜单</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · <%= it.boardTitle %> · 统计区间 <%= it.periodRangeLabel %></p>
+  <p class="muted">榜单按积分流水（earn 类型）服务端聚合，仅展示姓名/科室/积分，不展示敏感信息。</p>
+</section>
+
+<nav class="tabs" aria-label="积分模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">榜单筛选</h2>
+  <form method="get" action="/incentive/leaderboard" class="filters">
+    <div class="field">
+      <label for="filter-scope">榜单维度</label>
+      <select id="filter-scope" name="scope">
+<% for (const opt of it.selects.scopeOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-period">统计周期</label>
+      <select id="filter-period" name="period">
+<% for (const opt of it.selects.periodOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-period-key">周期（YYYY-MM 或 YYYY）</label>
+      <input id="filter-period-key" name="periodKey" type="text" value="<%= it.periodKey %>" maxlength="7" placeholder="如 2026-12 或 2026">
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+</section>
+
+<section aria-label="积分榜单列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty">本周期暂无上榜记录。</p>
+<% } else { %>
+  <ol class="incentive-rank-list">
+<% for (const row of it.rows) { %>
+    <li class="incentive-rank-item">
+      <span class="incentive-rank-no"><%= row.rankLabel %></span>
+      <span><%= row.subjectName %></span>
+      <span class="muted"><%= row.departmentLabel %></span>
+      <strong><%= row.totalPointsLabel %></strong>
+      <span class="muted"><%= row.entryCountLabel %></span>
+    </li>
+<% } %>
+  </ol>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>
