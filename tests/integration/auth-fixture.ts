@@ -13,6 +13,7 @@ import { AuthService } from '../../server/modules/auth/service.js';
 import { hashPassword } from '../../server/modules/auth/password.js';
 import { SESSION_COOKIE } from '../../server/modules/auth/constants.js';
 import { ROLE_PERMISSION_SEED, ROLE_CODES } from '../../server/shared/rbac.js';
+import type { ObjectStorageAdapter } from '../../server/adapters/minio/index.js';
 
 export const TEST_PASSWORD = 'Test#Passw0rd!2026';
 export const TEST_USERS = [
@@ -61,18 +62,20 @@ export async function cleanupTestData(pool: pg.Pool): Promise<void> {
   // 审批测试数据（S2-b）：先清审批子表与审批申请（对 users 为 RESTRICT），再清会话/用户
   const roleCodes = Object.keys(ROLE_PERMISSION_SEED);
   const approvalIds = 'SELECT id FROM approval_applications WHERE applicant_id = ANY($1::text[])';
+  // 通用附件测试数据（S3-e）：先清附件（uploaded_by 对 users 为 RESTRICT），再清会话/用户
+  await pool.query('DELETE FROM attachments');
   // 通知公告测试数据（S3-d）：先清已读关系再清公告（notices.created_by / notice_reads.user_id 对 users 为 RESTRICT）
   await pool.query('DELETE FROM notice_reads');
   await pool.query('DELETE FROM notices');
   await pool.query(
-    `DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR entity_id IN (${approvalIds}) OR entity = 'equipment' OR entity = 'notice' OR entity IN ('department','staff','supplier','dictionary','equipment_category')`,
+    `DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR entity_id IN (${approvalIds}) OR entity = 'equipment' OR entity = 'notice' OR entity = 'attachment' OR entity IN ('department','staff','supplier','dictionary','equipment_category')`,
     [TEST_IDS],
   );
   await pool.query(
-    `DELETE FROM outbox_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR (entity = 'role' AND entity_id = ANY($2::text[])) OR entity_id IN (${approvalIds}) OR entity = 'equipment' OR entity = 'notice' OR entity IN ('department','staff','supplier','dictionary','equipment_category')`,
+    `DELETE FROM outbox_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR (entity = 'role' AND entity_id = ANY($2::text[])) OR entity_id IN (${approvalIds}) OR entity = 'equipment' OR entity = 'notice' OR entity = 'attachment' OR entity IN ('department','staff','supplier','dictionary','equipment_category')`,
     [TEST_IDS, roleCodes],
   );
-  await pool.query(`DELETE FROM idempotency_keys WHERE command LIKE 'approvals.%' OR command LIKE 'master.%' OR command LIKE 'equipment.%' OR command LIKE 'notices.%'`);
+  await pool.query(`DELETE FROM idempotency_keys WHERE command LIKE 'approvals.%' OR command LIKE 'master.%' OR command LIKE 'equipment.%' OR command LIKE 'notices.%' OR command LIKE 'attachments.%'`);
   await pool.query(`DELETE FROM approval_audit_logs WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
   await pool.query(`DELETE FROM approval_attachments WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
   await pool.query(`DELETE FROM approval_procurement_increase_details WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
@@ -101,11 +104,16 @@ export async function seedTestUsers(pool: pg.Pool): Promise<void> {
   }
 }
 
-export async function createHarness(): Promise<TestHarness> {
+export interface HarnessOptions {
+  /** 注入附件存储适配器（默认不注入：走 env.MINIO_*，未配置时附件接口 503）。 */
+  readonly storage?: ObjectStorageAdapter;
+}
+
+export async function createHarness(opts: HarnessOptions = {}): Promise<TestHarness> {
   const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL as string, max: 8 });
   await seedTestUsers(pool);
   const authService = new AuthService({ pool, env: IT_ENV });
-  const app = await buildApp({ env: IT_ENV, logger: createLogger({ level: 'silent' }), pool, authService });
+  const app = await buildApp({ env: IT_ENV, logger: createLogger({ level: 'silent' }), pool, authService, ...(opts.storage ? { storage: opts.storage } : {}) });
   app.decorate('pg', pool);
   await app.ready();
   return {

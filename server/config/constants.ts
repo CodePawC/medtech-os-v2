@@ -56,6 +56,9 @@ export type S4Table = (typeof S4_TABLES)[number];
 export const S5_TABLES = ['notices', 'notice_reads'] as const;
 export type S5Table = (typeof S5_TABLES)[number];
 
+export const S6_TABLES = ['attachments'] as const;
+export type S6Table = (typeof S6_TABLES)[number];
+
 /** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 基础表 + S2 认证/RBAC 表 + S3 审批样板表 + S4 基础档案/设备 + S5 通知公告）。 */
 export const S1_TABLES = [
   'idempotency_keys',
@@ -66,6 +69,7 @@ export const S1_TABLES = [
   ...S3_TABLES,
   ...S4_TABLES,
   ...S5_TABLES,
+  ...S6_TABLES,
 ] as const;
 export type S1Table = (typeof S1_TABLES)[number];
 
@@ -81,11 +85,14 @@ export const HTTP_STATUS = {
   ok: 200,
   created: 201,
   noContent: 204,
+  movedTemporarily: 302,
   badRequest: 400,
   unauthorized: 401,
   forbidden: 403,
   notFound: 404,
   conflict: 409,
+  payloadTooLarge: 413,
+  unsupportedMediaType: 415,
   unprocessable: 422,
   tooMany: 429,
   internal: 500,

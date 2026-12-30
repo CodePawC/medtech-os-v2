@@ -47,6 +47,8 @@ export const PERMISSIONS = {
   MASTER_WRITE: 'master:write',
   NOTICE_READ: 'notice:read',
   NOTICE_WRITE: 'notice:write',
+  ATTACHMENT_READ: 'attachment:read',
+  ATTACHMENT_WRITE: 'attachment:write',
 } as const;
 
 export type KnownPermission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -100,6 +102,8 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: PERMISSIONS.MASTER_WRITE, module: 'master', description: '维护基础档案（新增/编辑/停用）' },
   { key: PERMISSIONS.NOTICE_READ, module: 'notice', description: '查看通知公告并标记已读' },
   { key: PERMISSIONS.NOTICE_WRITE, module: 'notice', description: '创建/编辑/发布/归档通知公告' },
+  { key: PERMISSIONS.ATTACHMENT_READ, module: 'attachment', description: '查看/下载附件元数据与文件' },
+  { key: PERMISSIONS.ATTACHMENT_WRITE, module: 'attachment', description: '上传/预签名/删除附件' },
 ];
 
 export const ROLE_CATALOG: readonly RoleDefinition[] = [
@@ -128,6 +132,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.APPROVAL_READ,
     PERMISSIONS.MASTER_READ,
     PERMISSIONS.NOTICE_READ,
+    PERMISSIONS.ATTACHMENT_READ,
   ],
   engineer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -147,6 +152,8 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.APPROVAL_DECIDE,
     PERMISSIONS.MASTER_READ,
     PERMISSIONS.NOTICE_READ,
+    PERMISSIONS.ATTACHMENT_READ,
+    PERMISSIONS.ATTACHMENT_WRITE,
   ],
   viewer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -161,6 +168,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.APPROVAL_READ,
     PERMISSIONS.MASTER_READ,
     PERMISSIONS.NOTICE_READ,
+    PERMISSIONS.ATTACHMENT_READ,
   ],
 };
 

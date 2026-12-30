@@ -24,6 +24,11 @@ export const ERROR_CODES = {
   EQUIPMENT_READONLY_ASSET: 'EQUIPMENT_READONLY_ASSET',
   // S3-d notices 模块错误码
   NOTICE_NOT_FOUND: 'NOTICE_NOT_FOUND',
+  // S3-e attachments 模块错误码
+  ATTACHMENT_NOT_FOUND: 'ATTACHMENT_NOT_FOUND',
+  ATTACHMENT_TOO_LARGE: 'ATTACHMENT_TOO_LARGE',
+  ATTACHMENT_TYPE_NOT_ALLOWED: 'ATTACHMENT_TYPE_NOT_ALLOWED',
+  STORAGE_UNAVAILABLE: 'STORAGE_UNAVAILABLE',
   // S2 auth 模块错误码（与 server/modules/auth/schema.ts 的 AUTH_ERROR_CODES 保持一致，全局唯一）
   AUTH_INVALID_CREDENTIALS: 'AUTH_INVALID_CREDENTIALS',
   AUTH_ACCOUNT_LOCKED: 'AUTH_ACCOUNT_LOCKED',
@@ -84,6 +89,19 @@ export function unprocessable(code: string, message: string, details?: unknown):
 }
 export const internal = (message = '服务器内部错误'): AppError =>
   new AppError(ERROR_CODES.INTERNAL_ERROR, HTTP_STATUS.internal, message);
+export function payloadTooLarge(code: string, message: string, details?: unknown): AppError {
+  return new AppError(code, HTTP_STATUS.payloadTooLarge, message, details);
+}
+export function unsupportedMediaType(code: string, message: string, details?: unknown): AppError {
+  return new AppError(code, HTTP_STATUS.unsupportedMediaType, message, details);
+}
+export function serviceUnavailable(
+  code: string = ERROR_CODES.SERVICE_UNAVAILABLE,
+  message = '服务暂不可用',
+  details?: unknown,
+): AppError {
+  return new AppError(code, HTTP_STATUS.serviceUnavailable, message, details);
+}
 
 /** 判断是否为 pg 的唯一约束冲突（SQLSTATE 23505）。 */
 export function isUniqueViolation(err: unknown): boolean {

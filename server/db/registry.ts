@@ -51,6 +51,7 @@ export const TABLES: readonly TableRegistration[] = [
   { name: 'equipment_history', migration: '0004_masterdata_equipment', backup: BACKUP_STRATEGY, description: '设备履历（equipment_id + 版本；operator_id FK；只追加）' },
   { name: 'notices', migration: '0007_notices', backup: BACKUP_STRATEGY, description: '通知公告（NT-xxxx；status draft/published/archived；is_pinned；created_by FK；version 乐观锁）' },
   { name: 'notice_reads', migration: '0007_notices', backup: BACKUP_STRATEGY, description: '公告已读关系（notice_id FK CASCADE；user_id FK RESTRICT；复合主键 (notice_id, user_id)；read_at）' },
+  { name: 'attachments', migration: '0008_attachments', backup: BACKUP_STRATEGY, description: '通用附件元数据（ATT-xxxx；owner_type/owner_id 归属；storage_key UNIQUE；sha256；uploaded_by FK；status active/deleted 软删；version 乐观锁）' },
   { name: 'pgmigrations', migration: 'node-pg-migrate ledger', backup: BACKUP_STRATEGY, description: '迁移账本（工具维护）' },
 ];
 
@@ -75,6 +76,11 @@ export const MIGRATIONS: readonly { readonly version: string; readonly file: str
     version: '0007',
     file: '0007_notices.ts',
     tables: ['notices', 'notice_reads'],
+  },
+  {
+    version: '0008',
+    file: '0008_attachments.ts',
+    tables: ['attachments'],
   },
 ];
 

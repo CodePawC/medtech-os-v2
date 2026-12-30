@@ -46,6 +46,16 @@ export const envSchema = z
 
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     SHUTDOWN_GRACE_MS: z.coerce.number().int().min(100).max(60000).default(10000),
+
+    // ---- MinIO / 对象存储（S3-e 附件适配器；未配置时附件写/下载明确 503 STORAGE_UNAVAILABLE）----
+    MINIO_ENDPOINT: z.string().trim().min(1).optional(),
+    MINIO_PORT: z.coerce.number().int().min(1).max(65535).default(9000),
+    MINIO_USE_SSL: booleanString.default(false),
+    MINIO_ACCESS_KEY: z.string().min(1).optional(),
+    MINIO_SECRET_KEY: z.string().min(1).optional(),
+    MINIO_BUCKET: z.string().trim().min(1).default('medtech-v2'),
+    MINIO_REGION: z.string().trim().min(1).default('us-east-1'),
+    MINIO_PRESIGN_EXPIRES_SECONDS: z.coerce.number().int().min(30).max(604800).default(300),
   })
   .passthrough();
 

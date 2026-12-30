@@ -17,6 +17,15 @@ describe('config/env', () => {
     expect(env.OUTBOX_POLL_MS).toBe(2000);
     expect(env.OUTBOX_MAX_ATTEMPTS).toBe(5);
     expect(env.SSE_MAX_CONNECTIONS).toBe(400);
+    // S3-e MinIO/对象存储默认值（未配置 endpoint/密钥 → 适配器 configured=false，明确降级）
+    expect(env.MINIO_ENDPOINT).toBeUndefined();
+    expect(env.MINIO_PORT).toBe(9000);
+    expect(env.MINIO_USE_SSL).toBe(false);
+    expect(env.MINIO_ACCESS_KEY).toBeUndefined();
+    expect(env.MINIO_SECRET_KEY).toBeUndefined();
+    expect(env.MINIO_BUCKET).toBe('medtech-v2');
+    expect(env.MINIO_REGION).toBe('us-east-1');
+    expect(env.MINIO_PRESIGN_EXPIRES_SECONDS).toBe(300);
   });
 
   it('缺少 DATABASE_URL 抛 ConfigError 且错误信息不含变量值', () => {

@@ -58,6 +58,10 @@ function concretePath(path: string, role: string | null): string {
       .replace('/api/v2/notices/:id', '/api/v2/notices/NT-00000000000000000000')
       .replace('/notices/:id', '/notices/NT-00000000000000000000');
   }
+  // 通用附件（S3-e）：具体前缀优先，避免通用 :id 误伤（鉴权先于业务 404）
+  if (path.startsWith('/api/v2/attachments/:id')) {
+    return path.replace('/api/v2/attachments/:id', '/api/v2/attachments/ATT-00000000000000000000');
+  }
   // 审批（S2-b）：路径参数使用合法格式但不存在于库中的 ID（鉴权先于业务 404，避免 allow 循环改动真实数据）
   return path
     .replace(':attachmentId', 'ATT-00000000000000000000')
@@ -171,6 +175,10 @@ function payloadFor(method: string, path: string, role: string | null): unknown 
   }
   if (path === '/api/v2/approvals/:id/attachments') {
     return { category: 'site_photo', fileName: 'probe.png', contentType: 'image/png', sizeBytes: 1024, objectKey: `probe/${role ?? 'anon'}.png` };
+  }
+  // 通用附件（S3-e）：不支持的 MIME 探针 → 415（<500），不写库、不依赖存储配置
+  if (path === '/api/v2/attachments') {
+    return { filename: 'probe.txt', contentType: 'text/plain', sizeBytes: 16, ownerType: 'general' };
   }
   return {};
 }
