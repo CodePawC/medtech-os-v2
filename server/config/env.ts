@@ -56,6 +56,14 @@ export const envSchema = z
     MINIO_BUCKET: z.string().trim().min(1).default('medtech-v2'),
     MINIO_REGION: z.string().trim().min(1).default('us-east-1'),
     MINIO_PRESIGN_EXPIRES_SECONDS: z.coerce.number().int().min(30).max(604800).default(300),
+
+    // ---- LiveKit（S5-c 阳光议价音视频适配器；未配置时 configured=false，议价降级“仅信令议价”）----
+    LIVEKIT_URL: z.string().trim().min(1).optional(),
+    LIVEKIT_API_KEY: z.string().trim().min(1).optional(),
+    LIVEKIT_API_SECRET: z.string().min(1).optional(),
+    LIVEKIT_WEBHOOK_SECRET: z.string().min(1).optional(),
+    LIVEKIT_EGRESS_ENABLED: booleanString.default(false),
+    LIVEKIT_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
   })
   .passthrough();
 

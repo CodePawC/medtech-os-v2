@@ -26,6 +26,13 @@ describe('config/env', () => {
     expect(env.MINIO_BUCKET).toBe('medtech-v2');
     expect(env.MINIO_REGION).toBe('us-east-1');
     expect(env.MINIO_PRESIGN_EXPIRES_SECONDS).toBe(300);
+    // S5-c LiveKit 默认值（未配置 URL/密钥 → 适配器 configured=false，议价降级“仅信令议价”）
+    expect(env.LIVEKIT_URL).toBeUndefined();
+    expect(env.LIVEKIT_API_KEY).toBeUndefined();
+    expect(env.LIVEKIT_API_SECRET).toBeUndefined();
+    expect(env.LIVEKIT_WEBHOOK_SECRET).toBeUndefined();
+    expect(env.LIVEKIT_EGRESS_ENABLED).toBe(false);
+    expect(env.LIVEKIT_TOKEN_TTL_SECONDS).toBe(3600);
   });
 
   it('缺少 DATABASE_URL 抛 ConfigError 且错误信息不含变量值', () => {

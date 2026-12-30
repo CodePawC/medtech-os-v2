@@ -72,6 +72,13 @@ export const TABLES: readonly TableRegistration[] = [
   { name: 'project_weekly_reports', migration: '0011_projects', backup: BACKUP_STRATEGY, description: '重点项目周报（WR-xxxx；project_id FK CASCADE；周起始日唯一；进度/风险级别/总结/问题/下周计划；reported_by FK）' },
   { name: 'tenders', migration: '0011_projects', backup: BACKUP_STRATEGY, description: '招标项目（TND-xxxx；code 唯一；project_id FK SET NULL；方式/预算/公告与开标日期/状态/定标结果；version 乐观锁）' },
   { name: 'tender_bidders', migration: '0011_projects', backup: BACKUP_STRATEGY, description: '招标投标人登记（BD-xxxx；tender_id FK CASCADE；同一招标投标人名称唯一；报价/评分 0–100/投标状态；version 乐观锁）' },
+  { name: 'negotiations', migration: '0013_negotiation', backup: BACKUP_STRATEGY, description: '阳光议价会话（NEG-xxxx；status 状态机；host_id FK；round_open；version 乐观锁）' },
+  { name: 'negotiation_rounds', migration: '0013_negotiation', backup: BACKUP_STRATEGY, description: '议价轮次（negotiation_id FK CASCADE；round_no UNIQUE(negotiation_id, round_no)；open/closed）' },
+  { name: 'negotiation_quotes', migration: '0013_negotiation', backup: BACKUP_STRATEGY, description: '供应商正式报价（NQ-xxxx；金额 NUMERIC(14,2)；supplier_id FK；round_id FK；status submitted/returned）' },
+  { name: 'negotiation_logs', migration: '0013_negotiation', backup: BACKUP_STRATEGY, description: '议价日志（只追加；visibility public/internal；supplier 仅见 public）' },
+  { name: 'negotiation_signoffs', migration: '0013_negotiation', backup: BACKUP_STRATEGY, description: '议价会签（UNIQUE(negotiation_id, signer_id)；decision agree/reject/abstain）' },
+  { name: 'negotiation_participants', migration: '0013_negotiation', backup: BACKUP_STRATEGY, description: '参会/报名签到/准入/静音状态（UNIQUE(negotiation_id, user_id)；supplier 绑定 supplier_id）' },
+  { name: 'negotiation_recordings', migration: '0013_negotiation', backup: BACKUP_STRATEGY, description: '服务端 Egress 录制元数据（NRC-xxxx；status pending/active/stopped/failed；不含媒体本体）' },
   { name: 'pgmigrations', migration: 'node-pg-migrate ledger', backup: BACKUP_STRATEGY, description: '迁移账本（工具维护）' },
 ];
 
@@ -129,6 +136,19 @@ export const MIGRATIONS: readonly { readonly version: string; readonly file: str
     version: '0011',
     file: '0011_projects.ts',
     tables: ['projects', 'project_milestones', 'project_weekly_reports', 'tenders', 'tender_bidders'],
+  },
+  {
+    version: '0013',
+    file: '0013_negotiation.ts',
+    tables: [
+      'negotiations',
+      'negotiation_rounds',
+      'negotiation_quotes',
+      'negotiation_logs',
+      'negotiation_signoffs',
+      'negotiation_participants',
+      'negotiation_recordings',
+    ],
   },
 ];
 

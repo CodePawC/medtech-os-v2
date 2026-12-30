@@ -1,0 +1,322 @@
+<section class="hero neg-detail" aria-labelledby="detail-title">
+  <p><a href="/negotiations">← 返回阳光议价</a></p>
+  <h1 id="detail-title"><%= it.negotiation.title %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.negotiation.statusTone %>"><%= it.negotiation.statusLabel %></span>
+    <span class="muted">议价编号 <%= it.negotiation.id %> · 主持人 <%= it.negotiation.hostName %> · 版本 v<%= it.negotiation.version %></span>
+  </p>
+<% if (it.readOnlyNotice) { %>
+  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+<% if (it.livekitNotice) { %>
+  <p class="neg-notice" role="note"><%= it.livekitNotice %></p>
+<% } %>
+  <div class="neg-actions">
+    <a class="button" href="/negotiations/<%= it.negotiation.id %>/room">进入议价房间</a>
+<% if (it.canEdit) { %>
+    <a class="button button-secondary" href="/negotiations/<%= it.negotiation.id %>/edit">编辑</a>
+<% } %>
+<% if (it.canPause) { %>
+    <form method="post" action="/negotiations/<%= it.negotiation.id %>/pause" class="inline-form" data-confirm="确认暂停议价？">
+      <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.actionKey.pause %>">
+      <button type="submit" class="button button-secondary">暂停</button>
+    </form>
+<% } %>
+<% if (it.canResume) { %>
+    <form method="post" action="/negotiations/<%= it.negotiation.id %>/resume" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.actionKey.resume %>">
+      <button type="submit" class="button">恢复</button>
+    </form>
+<% } %>
+<% if (it.canOpenRound) { %>
+    <form method="post" action="/negotiations/<%= it.negotiation.id %>/open-round" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.actionKey.openRound %>">
+      <button type="submit" class="button">开启第 <%= it.negotiation.currentRoundNo + 1 %> 轮</button>
+    </form>
+<% } %>
+<% if (it.canCloseRound) { %>
+    <form method="post" action="/negotiations/<%= it.negotiation.id %>/close-round" class="inline-form" data-confirm="确认关闭当前轮次？">
+      <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.actionKey.closeRound %>">
+      <button type="submit" class="button button-secondary">关闭第 <%= it.negotiation.currentRoundNo %> 轮</button>
+    </form>
+<% } %>
+<% if (it.canEnd) { %>
+    <form method="post" action="/negotiations/<%= it.negotiation.id %>/end" class="inline-form" data-confirm="确认结束议价并进入会签？结束后不可再报价。">
+      <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.actionKey.end %>">
+      <button type="submit" class="button button-danger">结束议价</button>
+    </form>
+<% } %>
+<% if (it.canArchive) { %>
+    <form method="post" action="/negotiations/<%= it.negotiation.id %>/archive" class="inline-form" data-confirm="确认归档？归档后全部内容只读不可修改。">
+      <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.actionKey.archive %>">
+      <button type="submit" class="button button-danger">归档</button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">议价信息</h2>
+  <dl class="kv">
+    <dt>状态</dt><dd><%= it.negotiation.statusLabel %></dd>
+    <dt>当前轮次</dt><dd><%= it.negotiation.currentRoundNo %>（<%= it.negotiation.roundOpen ? '开放中' : '未开放' %>）</dd>
+    <dt>创建时间</dt><dd><%= it.negotiation.createdAtText %></dd>
+    <dt>更新时间</dt><dd><%= it.negotiation.updatedAtText %></dd>
+<% if (it.negotiation.pausedAtText) { %>
+    <dt>暂停时间</dt><dd><%= it.negotiation.pausedAtText %></dd>
+<% } %>
+<% if (it.negotiation.endedAtText) { %>
+    <dt>结束时间</dt><dd><%= it.negotiation.endedAtText %></dd>
+<% } %>
+<% if (it.negotiation.archivedAtText) { %>
+    <dt>归档时间</dt><dd><%= it.negotiation.archivedAtText %></dd>
+<% } %>
+  </dl>
+  <p class="neg-description"><%= it.negotiation.description %></p>
+</section>
+
+<% if (it.canRegister && !it.viewer.isSupplierScoped) { %>
+<section class="panel" aria-labelledby="register-title">
+  <h2 id="register-title">报名签到</h2>
+  <form method="post" action="/negotiations/<%= it.negotiation.id %>/register" class="neg-action-form">
+    <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.actionKey.register %>">
+    <label for="reg-role">身份</label>
+    <select id="reg-role" name="role">
+<% for (const opt of it.registerRoleOptions) { %>
+      <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+    </select>
+    <button type="submit" class="button button-secondary">报名签到</button>
+  </form>
+</section>
+<% } %>
+
+<% if (it.canQuote) { %>
+<section class="panel" aria-labelledby="quote-title">
+  <h2 id="quote-title">提交正式报价（第 <%= it.negotiation.currentRoundNo %> 轮）</h2>
+  <form method="post" action="/negotiations/<%= it.negotiation.id %>/quote" class="neg-action-form" data-confirm="确认提交报价？提交后本轮不可修改，如需修改需主持人退回。">
+    <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.actionKey.quote %>">
+<% if (it.quoteForm.needSupplier) { %>
+    <label for="quote-supplier">供应商</label>
+    <select id="quote-supplier" name="supplierId">
+<% for (const opt of it.quoteForm.supplierOptions) { %>
+      <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+    </select>
+<% } else if (it.quoteForm.defaultSupplierId) { %>
+    <input type="hidden" name="supplierId" value="<%= it.quoteForm.defaultSupplierId %>">
+<% } %>
+    <label for="quote-amount">报价金额（元）</label>
+    <input id="quote-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="例如 128000.00" required>
+    <label for="quote-note">备注</label>
+    <textarea id="quote-note" name="note" rows="2" maxlength="500" placeholder="报价说明（可选）"></textarea>
+    <button type="submit" class="button">提交报价</button>
+  </form>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="rounds-title">
+  <h2 id="rounds-title">轮次</h2>
+<% if (it.rounds.length === 0) { %>
+  <p class="empty">尚未开启轮次。</p>
+<% } %>
+  <ul class="neg-list">
+<% for (const r of it.rounds) { %>
+    <li class="neg-list-item">
+      <strong>第 <%= r.roundNo %> 轮</strong>
+      <span class="badge badge-<%= r.statusTone %>"><%= r.statusLabel %></span>
+      <span class="muted">开启：<%= r.openedAtText %>（<%= r.openedByName %>）</span>
+<% if (r.closedAtText) { %>
+      <span class="muted">关闭：<%= r.closedAtText %>（<%= r.closedByName %>）</span>
+<% } %>
+    </li>
+<% } %>
+  </ul>
+</section>
+
+<section class="panel" aria-labelledby="quotes-title">
+  <h2 id="quotes-title">报价</h2>
+<% if (it.quotes.length === 0) { %>
+  <p class="empty">暂无报价。</p>
+<% } %>
+  <ul class="neg-list">
+<% for (const q of it.quotes) { %>
+    <li class="neg-list-item neg-quote">
+      <div class="neg-quote-head">
+        <strong><%= q.supplierName %></strong>
+        <span class="neg-amount">¥ <%= q.amountText %></span>
+        <span class="badge badge-<%= q.statusTone %>"><%= q.statusLabel %></span>
+      </div>
+      <span class="muted">第 <%= q.roundNo %> 轮 · 编号 <%= q.id %> · <%= q.createdAtText %></span>
+<% if (q.note) { %>
+      <p class="neg-note"><%= q.note %></p>
+<% } %>
+<% if (q.returnedReason) { %>
+      <p class="neg-note">退回原因：<%= q.returnedReason %></p>
+<% } %>
+<% if (q.canReturn) { %>
+      <form method="post" action="/negotiations/<%= it.negotiation.id %>/quote-return" class="neg-action-form" data-confirm="确认退回报价 <%= q.id %>？">
+        <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+        <input type="hidden" name="quoteId" value="<%= q.id %>">
+        <input type="hidden" name="_idempotencyKey" value="<%= q.returnKey %>">
+        <label for="return-reason-<%= q.id %>">退回原因</label>
+        <input id="return-reason-<%= q.id %>" name="reason" type="text" maxlength="500" placeholder="退回原因（可选）">
+        <button type="submit" class="button button-secondary">退回报价</button>
+      </form>
+<% } %>
+    </li>
+<% } %>
+  </ul>
+</section>
+
+<% if (it.canSignoff) { %>
+<section class="panel" aria-labelledby="signoff-form-title">
+  <h2 id="signoff-form-title">提交会签意见</h2>
+  <form method="post" action="/negotiations/<%= it.negotiation.id %>/signoff" class="neg-action-form">
+    <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.actionKey.signoff %>">
+    <label for="signoff-decision">会签结论</label>
+    <select id="signoff-decision" name="decision">
+<% for (const opt of it.signoffOptions) { %>
+      <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+    </select>
+    <label for="signoff-comment">意见</label>
+    <textarea id="signoff-comment" name="comment" rows="2" maxlength="1000" placeholder="会签意见（可选）"></textarea>
+    <button type="submit" class="button">提交会签</button>
+  </form>
+</section>
+<% } %>
+
+<% if (it.canSeeSignoffs) { %>
+<section class="panel" aria-labelledby="signoffs-title">
+  <h2 id="signoffs-title">会签记录</h2>
+<% if (it.signoffs.length === 0) { %>
+  <p class="empty">暂无会签记录。</p>
+<% } %>
+  <ul class="neg-list">
+<% for (const s of it.signoffs) { %>
+    <li class="neg-list-item">
+      <strong><%= s.signerName %></strong>
+      <span class="badge badge-<%= s.decisionTone %>"><%= s.decisionLabel %></span>
+      <span class="muted"><%= s.createdAtText %></span>
+<% if (s.comment) { %>
+      <p class="neg-note"><%= s.comment %></p>
+<% } %>
+    </li>
+<% } %>
+  </ul>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="participants-title">
+  <h2 id="participants-title">参会者与主持控制</h2>
+<% if (it.participants.length === 0) { %>
+  <p class="empty">暂无参会者。</p>
+<% } %>
+  <ul class="neg-list">
+<% for (const p of it.participants) { %>
+    <li class="neg-list-item neg-participant">
+      <div class="neg-quote-head">
+        <strong><%= p.displayName %></strong>
+        <span class="badge badge-info"><%= p.roleLabel %></span>
+        <span class="badge badge-<%= p.statusTone %>"><%= p.statusLabel %></span>
+<% if (p.micMuted) { %>
+        <span class="badge badge-warn">已静音</span>
+<% } %>
+      </div>
+<% if (p.supplierName) { %>
+      <span class="muted">供应商：<%= p.supplierName %></span>
+<% } %>
+      <span class="muted">签到：<%= p.checkedInAtText %></span>
+      <div class="neg-actions">
+<% if (p.canAdmit) { %>
+        <form method="post" action="/negotiations/<%= it.negotiation.id %>/admit" class="inline-form">
+          <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+          <input type="hidden" name="userId" value="<%= p.userId %>">
+          <input type="hidden" name="_idempotencyKey" value="<%= p.admitKey %>">
+          <button type="submit" class="button button-secondary">准入</button>
+        </form>
+<% } %>
+<% if (p.canMute) { %>
+        <form method="post" action="/negotiations/<%= it.negotiation.id %>/mute" class="inline-form">
+          <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+          <input type="hidden" name="userId" value="<%= p.userId %>">
+          <input type="hidden" name="muted" value="<%= p.muteValue %>">
+          <input type="hidden" name="_idempotencyKey" value="<%= p.muteKey %>">
+          <button type="submit" class="button button-secondary"><%= p.muteLabel %></button>
+        </form>
+<% } %>
+      </div>
+    </li>
+<% } %>
+  </ul>
+</section>
+
+<% if (it.canSeeRecordings) { %>
+<section class="panel" aria-labelledby="recordings-title">
+  <h2 id="recordings-title">服务端录制（Egress）</h2>
+<% if (it.recordingNotice) { %>
+  <p class="neg-notice" role="note"><%= it.recordingNotice %></p>
+<% } %>
+<% if (it.canStartRecording) { %>
+  <form method="post" action="/negotiations/<%= it.negotiation.id %>/recording-start" class="inline-form" data-confirm="确认开始服务端录制？">
+    <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.actionKey.recordingStart %>">
+    <button type="submit" class="button button-secondary">开始录制</button>
+  </form>
+<% } %>
+<% if (it.recordings.length > 0) { %>
+  <ul class="neg-list">
+<% for (const rec of it.recordings) { %>
+    <li class="neg-list-item">
+      <strong><%= rec.id %></strong>
+      <span class="badge badge-<%= rec.statusTone %>"><%= rec.statusLabel %></span>
+      <span class="muted">开始：<%= rec.startedAtText %>（<%= rec.startedByName %>）</span>
+<% if (rec.endedAtText) { %>
+      <span class="muted">结束：<%= rec.endedAtText %></span>
+<% } %>
+<% if (rec.errorMessage) { %>
+      <p class="neg-note"><%= rec.errorMessage %></p>
+<% } %>
+<% if (rec.canStop) { %>
+      <form method="post" action="/negotiations/<%= it.negotiation.id %>/recording-stop" class="inline-form" data-confirm="确认停止录制？">
+        <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+        <input type="hidden" name="recordingId" value="<%= rec.id %>">
+        <input type="hidden" name="_idempotencyKey" value="<%= rec.stopKey %>">
+        <button type="submit" class="button button-secondary">停止录制</button>
+      </form>
+<% } %>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="logs-title">
+  <h2 id="logs-title">议价日志</h2>
+<% if (it.logs.length === 0) { %>
+  <p class="empty">暂无日志。</p>
+<% } %>
+  <ol class="neg-logs">
+<% for (const log of it.logs) { %>
+    <li class="neg-log-item">
+      <span class="muted"><%= log.createdAtText %></span>
+      <strong><%= log.actionLabel %></strong>
+      <span><%= log.actorName %>：<%= log.message %></span>
+<% if (log.visibility === 'internal') { %>
+      <span class="badge badge-warn">内部</span>
+<% } %>
+    </li>
+<% } %>
+  </ol>
+</section>

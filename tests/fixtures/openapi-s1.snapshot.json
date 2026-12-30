@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "paths": {
     "/": {
@@ -1101,6 +1101,376 @@
           "409",
           "422",
           "429"
+        ]
+      }
+    },
+    "/api/v2/negotiations": {
+      "get": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "阳光议价列表（q 搜索 + 状态筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      },
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "创建阳光议价会话（draft；version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}": {
+      "get": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "议价详情（供应商按身份隔离：仅自己报价与公开日志）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      },
+      "put": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "编辑议价会话（仅 draft；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/admit": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "准入参会者（主持控制；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/archive": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "归档议价（仅 signoff；归档后只读 409 ARCHIVED_READONLY）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/close-round": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "关闭议价轮次（主持控制；open 且轮次开放）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/end": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "结束议价进入会签（主持控制；自动关闭开放轮次）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/livekit-token": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "获取 LiveKit 音视频 token（未配置 503 LIVEKIT_NOT_CONFIGURED，降级仅信令议价）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/mute": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "静音/解除静音（主持控制）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/open-round": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "开启议价轮次（主持控制；draft/open 且无开放轮次）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/pause": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "暂停议价（主持控制；仅 open）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/quote": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "提交供应商正式报价（仅 open 且轮次开放；同轮同供应商仅一条 submitted）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/quote-return": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "退回报价（主持控制；仅 open 且已提交报价）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/recording-start": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "开始服务端 Egress 录制（未启用 503 RECORDING_UNAVAILABLE）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/recording-stop": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "停止服务端 Egress 录制",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/register": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "报名签到（participant waiting；幂等）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/resume": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "恢复议价（主持控制；仅 paused）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/{id}/signoff": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "提交会签意见（仅 signoff 状态；每人一条，重复提交更新）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/negotiations/livekit/webhook": {
+      "post": {
+        "tags": [
+          "negotiations"
+        ],
+        "summary": "LiveKit Webhook（签名验签；仅回写参会/录制状态，不改业务状态机）",
+        "responses": [
+          "200",
+          "401",
+          "503"
         ]
       }
     },
@@ -2369,6 +2739,233 @@
           "pages"
         ],
         "summary": "SSR 基础档案停用（isActive=false，不物理删除）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 阳光议价列表（状态筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建阳光议价表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 阳光议价详情（供应商隔离；主持/报价/会签入口预计算）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存议价修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/admit": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 准入表单（主持控制）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/archive": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 归档议价（危险操作二次确认；归档后只读）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/close-round": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 关闭轮次（主持控制）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑议价表单（仅草稿）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/end": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 结束议价（主持控制；危险操作二次确认）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/mute": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 静音/解除静音表单（主持控制）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/open-round": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 开启轮次（主持控制）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/pause": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 暂停议价（主持控制）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/quote": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 提交报价（供应商；金额 inputmode=decimal）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/quote-return": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 退回报价（主持控制）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/recording-start": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 开始服务端 Egress 录制（主持控制）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/recording-stop": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 停止录制（主持控制）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/register": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 报名签到表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/resume": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 恢复议价（主持控制）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/room": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 议价房间（默认关摄像头仅音频；动态 import livekit-client）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/{id}/signoff": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 会签表单（signoff 状态）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/negotiations/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建阳光议价表单",
         "responses": [
           "200"
         ]
