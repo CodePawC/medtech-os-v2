@@ -32,6 +32,7 @@ import type {
   CreateInstrumentBody,
   CreateMaintenanceRecordBody,
   CreateMandatoryBody,
+  InstrumentStatusBody,
   LifecycleActionBody,
   MaintenancePlanBody,
   MandatoryRecordBody,
@@ -340,7 +341,7 @@ export async function updateInstrument(deps: () => CommandDeps, p: RequestPrinci
   return { id: res.result.id, replayed: res.replayed };
 }
 
-export async function setInstrumentStatus(deps: () => CommandDeps, p: RequestPrincipal, id: string, b: ActiveStatusBody, c: RequestCtx): Promise<CommandResultRef> {
+export async function setInstrumentStatus(deps: () => CommandDeps, p: RequestPrincipal, id: string, b: InstrumentStatusBody, c: RequestCtx): Promise<CommandResultRef> {
   const res = await runCommand(
     deps(),
     { ...baseCtx(p, c), instrumentId: id, expectedVersion: b.expectedVersion, status: b.status },

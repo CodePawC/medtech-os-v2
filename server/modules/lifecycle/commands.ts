@@ -11,6 +11,7 @@ import type {
   CreateMovementBody,
   CreateScrapBody,
   CreateSparePartBody,
+  InstrumentStatusBody,
   LifecycleActionBody,
   LoanExtendBody,
   LoanLoanBody,
@@ -57,7 +58,7 @@ export class LifecycleCommands {
   // 计量
   createInstrument(p: P, b: CreateInstrumentBody, c: Ctx): Out { return m.createInstrument(this.deps, p, b, c); }
   updateInstrument(p: P, id: string, b: UpdateInstrumentBody, c: Ctx): Out { return m.updateInstrument(this.deps, p, id, b, c); }
-  setInstrumentStatus(p: P, id: string, b: ActiveStatusBody, c: Ctx): Out { return m.setInstrumentStatus(this.deps, p, id, b, c); }
+  setInstrumentStatus(p: P, id: string, b: InstrumentStatusBody, c: Ctx): Out { return m.setInstrumentStatus(this.deps, p, id, b, c); }
   createCalibration(p: P, id: string, b: CreateCalibrationBody, c: Ctx): Out { return m.createCalibration(this.deps, p, id, b, c); }
   // 报废
   createScrap(p: P, b: CreateScrapBody, c: Ctx): Out { return s.createScrap(this.deps, p, b, c); }

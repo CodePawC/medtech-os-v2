@@ -168,6 +168,7 @@ export const updateInstrumentBodySchema = z
 export type UpdateInstrumentBody = z.infer<typeof updateInstrumentBodySchema>;
 
 export const instrumentStatusBodySchema = z.object({ expectedVersion: expectedVersionSchema, status: instrumentStatus, _idempotencyKey: idemSchema }).strict();
+export type InstrumentStatusBody = z.infer<typeof instrumentStatusBodySchema>;
 
 export const createCalibrationBodySchema = z
   .object({

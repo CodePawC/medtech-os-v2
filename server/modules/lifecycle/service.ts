@@ -32,7 +32,7 @@ import type { BroadcastFn, CommandDeps, RequestCtx } from './types.js';
 import type { LifecycleSsrHost } from './ssr-host.js';
 import type {
   ActiveStatusBody, CreateCalibrationBody, CreateInstrumentBody, CreateLoanBody, CreateMaintenanceRecordBody,
-  CreateMandatoryBody, CreateMovementBody, CreateScrapBody, CreateSparePartBody, LifecycleActionBody,
+  CreateMandatoryBody, CreateMovementBody, CreateScrapBody, CreateSparePartBody, InstrumentStatusBody, LifecycleActionBody,
   ListInstrumentsQuery, ListLoansQuery, ListMaintenancePlansQuery, ListMaintenanceRecordsQuery, ListMandatoryQuery,
   ListMovementsQuery, ListScrapQuery, ListSparePartsQuery, LoanExtendBody, LoanLoanBody, LoanReturnBody,
   MaintenancePlanBody, MandatoryRecordBody, ScrapDecisionBody, ScrapDisposeBody, ScrapSubmitBody, UpdateInstrumentBody,
@@ -217,7 +217,7 @@ export class LifecycleService implements LifecycleSsrHost {
     return { item: await this.getInstrument(res.id), replayed: res.replayed };
   }
 
-  async setInstrumentStatus(p: RequestPrincipal, id: string, body: ActiveStatusBody, ctx: RequestCtx = {}): Promise<WriteOutcome<MeasuringInstrumentView>> {
+  async setInstrumentStatus(p: RequestPrincipal, id: string, body: InstrumentStatusBody, ctx: RequestCtx = {}): Promise<WriteOutcome<MeasuringInstrumentView>> {
     const res = await this.commands.setInstrumentStatus(p, id, body, ctx);
     return { item: await this.getInstrument(res.id), replayed: res.replayed };
   }
