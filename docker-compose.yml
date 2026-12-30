@@ -73,7 +73,10 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: ${DATABASE_URL_OWNER:-postgres://medtech_v2_owner:change-me@postgres:5432/medtech_v2}
-    command: ["node", "node_modules/.bin/node-pg-migrate", "up", "-m", "server/db/migrations", "-j", "ts", "-t", "pgmigrations"]
+    # 迁移走镜像内 dist/server/db/migrations 的编译产物（-j js）；runtime 镜像不含 server/ 源码与 tsx。
+    # tsconfig.build.json 开启 sourceMap，dist 目录会同时产出 *.js.map；node-pg-migrate 9 会把目录内所有非隐藏文件按扩展名分派加载器，
+    # 不忽略 .map 会报 ERR_UNKNOWN_FILE_EXTENSION，故用 --ignore-pattern 跳过 .map。
+    command: ["node", "node_modules/.bin/node-pg-migrate", "up", "-m", "dist/server/db/migrations", "-j", "js", "-t", "pgmigrations", "--ignore-pattern", ".*\\.map$"]
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777

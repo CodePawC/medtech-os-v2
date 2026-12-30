@@ -57,7 +57,7 @@ npm start          # node dist/server/main.js
 - **`medtech_v2_owner`**：拥有库/schema，仅用于迁移/DDL（`npm run migrate:up` / `migrate:down`，读取 `DATABASE_URL_OWNER`）。
 - **`medtech_v2_app`**：应用运行期唯一连接角色（`DATABASE_URL`），`NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT`，仅授予 `SELECT/INSERT/UPDATE/DELETE`（表）+ `USAGE/SELECT`（序列）+ schema `USAGE`；不授予 DDL / owner；角色级超时 `statement_timeout=10s`、`idle_in_transaction_session_timeout=30s`、`lock_timeout=3s`。
 - 应用启动/运行期不 import 迁移模块（`server/app.ts`、`server/server.ts`、`server/db/pool.ts` 均不引用 `node-pg-migrate` / `db/migrations`）。
-- 迁移命令（`DATABASE_URL` 指向 owner 连接）：
+- 迁移命令（`DATABASE_URL` 指向 owner 连接）。本地开发（有源码与 tsx）用 `npm run migrate:up`（`-m server/db/migrations -j ts`）：
 
 ```powershell
 $env:DATABASE_URL = 'postgres://medtech_v2_owner:owner_local_dev@localhost:55432/medtech_v2_test'
@@ -65,6 +65,15 @@ npm run migrate:up
 npm run migrate:down
 npm run migrate:up
 ```
+
+- 容器 / compose 迁移：runtime 镜像只保留 `dist/`（`npm run build` 已由 tsc 输出 `dist/server/db/migrations/*.js`），不含 `server/` 源码与 tsx，因此 `docker-compose.yml` 的 `migrate` 服务使用编译后的 js 迁移：
+
+```powershell
+docker compose --profile migrate run --rm migrate
+# 等价命令：node node_modules/.bin/node-pg-migrate up -m dist/server/db/migrations -j js -t pgmigrations --ignore-pattern ".*\.map$"
+```
+
+  > 说明：`tsconfig.build.json` 开启 `sourceMap`，`dist/server/db/migrations/` 下除 `*.js` 外还有 `*.js.map`；node-pg-migrate 9 会把目录内非隐藏文件按扩展名分派加载器，`.map` 会触发 `ERR_UNKNOWN_FILE_EXTENSION`，因此必须带 `--ignore-pattern ".*\.map$"` 跳过。
 
 - 完整演练（owner up→down→up + app 冒烟 + DDL 42501 + 超时断言）：
 

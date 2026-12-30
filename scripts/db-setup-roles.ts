@@ -17,6 +17,20 @@ export interface SetupOptions {
   appRole?: string;
 }
 
+/**
+ * 经 PG 的 format() 生成安全 SQL 再执行：标识符/口令只经 $1..$n 参数传递，不拼接进 SQL 文本。
+ * template 中的 %I / %L 由 PostgreSQL format() 转义；template 自身也是参数（$1）。
+ */
+async function execFormat(client: pg.Client, template: string, ...params: unknown[]): Promise<void> {
+  // format() 的第二参数是 VARIADIC "any"，未定类型的 $n 无法推断，显式 ::text（标识符/口令都是文本）
+  const placeholders = params.map((_, i) => `$${i + 2}::text`).join(', ');
+  const res = await client.query(
+    `SELECT format($1::text${placeholders ? `, ${placeholders}` : ''}) AS stmt`,
+    [template, ...params],
+  );
+  await client.query(res.rows[0].stmt as string);
+}
+
 /** 幂等建库 + 建角色 + 授权 + 角色级超时。 */
 export async function setupRolesAndDatabase(opts: SetupOptions): Promise<void> {
   const ownerRole = opts.ownerRole ?? OWNER_ROLE;
@@ -24,37 +38,38 @@ export async function setupRolesAndDatabase(opts: SetupOptions): Promise<void> {
   const admin = new Client({ connectionString: opts.adminUrl });
   await admin.connect();
   try {
-    // 角色（幂等）
+    // 角色（幂等；口令不拼接进 SQL 文本，先由 format(%I/%L) 生成 SQL 再取回执行）
     for (const [role, password] of [
       [ownerRole, opts.ownerPassword],
       [appRole, opts.appPassword],
     ] as const) {
       const exists = await admin.query('SELECT 1 FROM pg_roles WHERE rolname = $1', [role]);
       if (exists.rowCount === 0) {
-        await admin.query(`CREATE ROLE "${role}" LOGIN PASSWORD $1`.replace('$1', `'${password.replace(/'/g, "''")}'`));
+        await execFormat(admin, 'CREATE ROLE %I LOGIN PASSWORD %L', role, password);
       } else {
-        await admin.query(`ALTER ROLE "${role}" LOGIN PASSWORD '${password.replace(/'/g, "''")}'`);
+        await execFormat(admin, 'ALTER ROLE %I LOGIN PASSWORD %L', role, password);
       }
     }
-    await admin.query(`ALTER ROLE "${appRole}" NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION`);
-    await admin.query(`ALTER ROLE "${ownerRole}" NOSUPERUSER NOCREATEDB NOCREATEROLE`);
+    // 角色属性：均非超级用户；app 不可建库/建角色/复制
+    await execFormat(admin, 'ALTER ROLE %I NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION', appRole);
+    await execFormat(admin, 'ALTER ROLE %I NOSUPERUSER NOCREATEDB NOCREATEROLE', ownerRole);
     // 角色级超时（s1-gates §2）
-    await admin.query(`ALTER ROLE "${appRole}" SET statement_timeout = '10s'`);
-    await admin.query(`ALTER ROLE "${appRole}" SET idle_in_transaction_session_timeout = '30s'`);
-    await admin.query(`ALTER ROLE "${appRole}" SET lock_timeout = '3s'`);
-    await admin.query(`ALTER ROLE "${appRole}" SET default_transaction_read_only = 'off'`);
+    await execFormat(admin, "ALTER ROLE %I SET statement_timeout = '10s'", appRole);
+    await execFormat(admin, "ALTER ROLE %I SET idle_in_transaction_session_timeout = '30s'", appRole);
+    await execFormat(admin, "ALTER ROLE %I SET lock_timeout = '3s'", appRole);
+    await execFormat(admin, "ALTER ROLE %I SET default_transaction_read_only = 'off'", appRole);
 
     // 数据库（幂等）：owner 拥有库
     const dbExists = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [opts.dbName]);
     if (dbExists.rowCount === 0) {
-      await admin.query(`CREATE DATABASE "${opts.dbName}" OWNER "${ownerRole}"`);
+      await execFormat(admin, 'CREATE DATABASE %I OWNER %I', opts.dbName, ownerRole);
     }
-    await admin.query(`ALTER DATABASE "${opts.dbName}" OWNER TO "${ownerRole}"`);
+    await execFormat(admin, 'ALTER DATABASE %I OWNER TO %I', opts.dbName, ownerRole);
     // 禁止 PUBLIC 在库/schema 上建对象
-    await admin.query(`REVOKE CREATE ON SCHEMA public FROM PUBLIC`);
-    await admin.query(`REVOKE ALL ON DATABASE "${opts.dbName}" FROM PUBLIC`);
-    await admin.query(`GRANT CONNECT, TEMPORARY ON DATABASE "${opts.dbName}" TO "${appRole}"`);
-    await admin.query(`GRANT CONNECT, CREATE, TEMPORARY ON DATABASE "${opts.dbName}" TO "${ownerRole}"`);
+    await admin.query('REVOKE CREATE ON SCHEMA public FROM PUBLIC');
+    await execFormat(admin, 'REVOKE ALL ON DATABASE %I FROM PUBLIC', opts.dbName);
+    await execFormat(admin, 'GRANT CONNECT, TEMPORARY ON DATABASE %I TO %I', opts.dbName, appRole);
+    await execFormat(admin, 'GRANT CONNECT, CREATE, TEMPORARY ON DATABASE %I TO %I', opts.dbName, ownerRole);
   } finally {
     await admin.end();
   }
@@ -67,11 +82,11 @@ export async function setupRolesAndDatabase(opts: SetupOptions): Promise<void> {
   const owner = new Client({ connectionString: ownerUrl.toString() });
   await owner.connect();
   try {
-    await owner.query(`ALTER SCHEMA public OWNER TO "${ownerRole}"`);
-    await owner.query(`REVOKE CREATE ON SCHEMA public FROM PUBLIC`);
-    await owner.query(`GRANT USAGE ON SCHEMA public TO "${appRole}"`);
-    await owner.query(`REVOKE ALL ON SCHEMA public FROM "${appRole}"`);
-    await owner.query(`GRANT USAGE ON SCHEMA public TO "${appRole}"`);
+    await execFormat(owner, 'ALTER SCHEMA public OWNER TO %I', ownerRole);
+    await owner.query('REVOKE CREATE ON SCHEMA public FROM PUBLIC');
+    await execFormat(owner, 'GRANT USAGE ON SCHEMA public TO %I', appRole);
+    await execFormat(owner, 'REVOKE ALL ON SCHEMA public FROM %I', appRole);
+    await execFormat(owner, 'GRANT USAGE ON SCHEMA public TO %I', appRole);
   } finally {
     await owner.end();
   }
@@ -82,11 +97,11 @@ export async function grantAppDml(ownerUrl: string, appRole = APP_ROLE): Promise
   const owner = new Client({ connectionString: ownerUrl });
   await owner.connect();
   try {
-    await owner.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "${appRole}"`);
-    await owner.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO "${appRole}"`);
-    await owner.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO "${appRole}"`);
-    await owner.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO "${appRole}"`);
-    await owner.query(`REVOKE CREATE ON SCHEMA public FROM "${appRole}"`);
+    await execFormat(owner, 'GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO %I', appRole);
+    await execFormat(owner, 'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO %I', appRole);
+    await execFormat(owner, 'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO %I', appRole);
+    await execFormat(owner, 'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO %I', appRole);
+    await execFormat(owner, 'REVOKE CREATE ON SCHEMA public FROM %I', appRole);
   } finally {
     await owner.end();
   }

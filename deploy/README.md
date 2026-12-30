@@ -45,3 +45,9 @@ transport.proxyProtocolVersion = "v2"
 - 公网 `https://43.143.80.14:8443/` 返回 200（TLS 证书 SAN 含 `43.143.80.14`、由 v1 rootCA 签发）；内网 `https://10.200.0.30:8443/` 仍 200；v1 公网 8080 仍 200。
 - 伪造 `X-Forwarded-For` 不影响应用日志中的 `remoteAddress`（为真实客户端 IP）。
 - `deploy/nginx/medtech-os-v2.conf` 通过 `node scripts/check-nginx.mjs` 门禁（所有反代 `Host $http_host`、5 项安全头齐全）。
+
+## 数据库迁移与角色初始化
+
+- 本地开发：`npm run migrate:up` / `migrate:down`（`-m server/db/migrations -j ts`，需源码与 tsx）。
+- 容器 / compose：`docker-compose.yml` 的 `migrate` 服务以 owner 角色执行 `node node_modules/.bin/node-pg-migrate up -m dist/server/db/migrations -j js -t pgmigrations --ignore-pattern ".*\.map$"`（runtime 镜像只含 `dist/`，无 `server/` 源码与 tsx；`--ignore-pattern` 用于跳过 tsc 产出的 `*.js.map`，否则 node-pg-migrate 9 报 `ERR_UNKNOWN_FILE_EXTENSION`）；先 `npm run build` 或 `docker compose build` 让 tsc 产出 `dist/server/db/migrations/*.js`。迁移后由部署流程以 owner 执行 GRANT（`grantAppDml` / `deploy/postgres/init-roles.sql` 第 5 节参考语句）。
+- 角色初始化：`deploy/postgres/init-roles.sql` 为模板，不含真实密钥；口令只通过 `psql -v owner_password=... -v app_password=...` 传入（用法见文件头注释），第 1 节用 `\gexec` 幂等建角色。
