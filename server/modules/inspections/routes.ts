@@ -14,7 +14,6 @@ import { requirePrincipal } from '../../shared/request-auth.js';
 import { API_PREFIX } from '../../config/constants.js';
 import {
   createPlanBodySchema,
-  emptyQuerySchema,
   errorResponses,
   listPlansQuerySchema,
   planIdParamSchema,
@@ -23,7 +22,8 @@ import {
   planStatusBodySchema,
   updatePlanBodySchema,
 } from './schema.js';
-import type { RequestCtx, InspectionsService } from './service.js';
+import type { InspectionsService } from './service.js';
+import { EMPTY_QUERY, INSPECTION_TAGS, reqMeta } from './route-kit.js';
 import { registerInspectionsTaskRoutes } from './routes-tasks.js';
 import { registerInspectionRiskRoutes } from './routes-risks.js';
 
@@ -31,17 +31,7 @@ export interface InspectionsRouteDeps {
   readonly inspectionsService: InspectionsService;
 }
 
-export function reqMeta(req: { ip?: string; headers: Record<string, unknown>; id: string }): RequestCtx {
-  const idem = req.headers['idempotency-key'];
-  return {
-    ip: req.ip,
-    requestId: req.id,
-    idempotencyKey: typeof idem === 'string' && idem.trim() ? idem.trim().slice(0, 128) : undefined,
-  };
-}
-
-export const EMPTY_QUERY = { querystring: emptyQuerySchema } as const;
-export const INSPECTION_TAGS = ['inspections'];
+export { EMPTY_QUERY, INSPECTION_TAGS, reqMeta };
 
 export async function registerInspectionsRoutes(app: AppServer, deps: InspectionsRouteDeps): Promise<void> {
   const typed = app.withTypeProvider<ZodTypeProvider>();

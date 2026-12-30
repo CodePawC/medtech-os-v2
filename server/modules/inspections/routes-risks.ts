@@ -20,7 +20,7 @@ import {
   riskResponseSchema,
 } from './schema.js';
 import type { InspectionsService } from './service.js';
-import { EMPTY_QUERY, reqMeta } from './routes.js';
+import { EMPTY_QUERY, reqMeta } from './route-kit.js';
 
 const RISK_TAGS = ['inspection-risks'];
 

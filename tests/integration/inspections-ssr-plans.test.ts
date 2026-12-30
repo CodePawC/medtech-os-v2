@@ -1,12 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { sessionCookie, auditCount, outboxCount } from './auth-fixture.js';
+import { auditCount, outboxCount } from './auth-fixture.js';
 import {
   setupInspections,
   uniqueName,
-  futureDue,
   type InspectionsCtx,
   type PlanItemView,
-  type TaskItem,
   type RiskItem,
 } from './inspections-fixture.js';
 

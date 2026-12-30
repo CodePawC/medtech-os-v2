@@ -5,9 +5,7 @@ import {
   uniqueName,
   futureDue,
   type InspectionsCtx,
-  type PlanItemView,
   type TaskItem,
-  type RiskItem,
 } from './inspections-fixture.js';
 
 /**
@@ -23,7 +21,6 @@ let admin: string;
 let engineer: string;
 let viewer: string;
 let call: InspectionsCtx['call'];
-let createPlan: InspectionsCtx['createPlan'];
 let createTask: InspectionsCtx['createTask'];
 let createRisk: InspectionsCtx['createRisk'];
 let formHeaders: InspectionsCtx['formHeaders'];
@@ -37,7 +34,6 @@ beforeAll(async () => {
   engineer = c.engineer;
   viewer = c.viewer;
   call = c.call;
-  createPlan = c.createPlan;
   createTask = c.createTask;
   createRisk = c.createRisk;
   formHeaders = c.formHeaders;

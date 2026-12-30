@@ -70,10 +70,6 @@ import {
   taskListPageQuerySchema,
   taskViewSchema,
   updatePlanBodySchema,
-  type PlanView,
-  type RiskLogItem,
-  type RiskView,
-  type TaskView,
 } from '../../server/modules/inspections/schema.js';
 import {
   toPlanView,
@@ -81,7 +77,6 @@ import {
   toRiskView,
   toTaskView,
 } from '../../server/modules/inspections/view-model.js';
-import { parseItemsText } from '../../server/modules/inspections/service.js';
 import { ERROR_CODES } from '../../server/shared/errors.js';
 import { PERMISSIONS, ROLE_PERMISSION_SEED, hasPermission, type RoleCode } from '../../server/shared/rbac.js';
 import { planRow, planItems, taskRow, taskItems, riskRow, RISK_LOG_ROW } from './inspections-fixtures.js';

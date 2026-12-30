@@ -20,7 +20,7 @@ import {
   taskResponseSchema,
 } from './schema.js';
 import type { InspectionsService } from './service.js';
-import { EMPTY_QUERY, INSPECTION_TAGS, reqMeta } from './routes.js';
+import { EMPTY_QUERY, INSPECTION_TAGS, reqMeta } from './route-kit.js';
 
 export async function registerInspectionsTaskRoutes(app: AppServer, svc: InspectionsService): Promise<void> {
   const typed = app.withTypeProvider<ZodTypeProvider>();

@@ -32,8 +32,14 @@ import {
   type TaskView,
 } from './page-model.js';
 import { toRiskLogItem, toRiskView } from './view-model.js';
-import type { InspectionsService } from './service.js';
+import type pg from 'pg';
 import type {
+  CreatePlanBody,
+  CreateRiskBody,
+  CreateTaskBody,
+  ListPlansQuery,
+  ListRisksQuery,
+  ListTasksQuery,
   PlanForm,
   PlanListPageQuery,
   PlanStatusBody,
@@ -41,34 +47,57 @@ import type {
   RiskListPageQuery,
   TaskForm,
   TaskListPageQuery,
+  UpdatePlanBody,
 } from './schema.js';
 import type { RequestCtx } from './types.js';
+
+/**
+ * ssr-views 所需的服务能力（结构化类型，避免 ssr-views ↔ service 循环依赖；由 InspectionsService 实现）。
+ */
+export interface InspectionsSsrHost {
+  db(): pg.Pool;
+  tasksWithItems(rows: repo.TaskRow[]): Promise<TaskView[]>;
+  canWrite(principal: RequestPrincipal): boolean;
+  canVerify(principal: RequestPrincipal): boolean;
+  newSsrKey(): string;
+  parseItemsText(text: string): Array<{ label: string; requiredItem: boolean }>;
+  listPlans(query: ListPlansQuery): Promise<{ items: PlanView[]; total: number }>;
+  getPlan(id: string): Promise<PlanView>;
+  createPlan(principal: RequestPrincipal, body: CreatePlanBody, ctx?: RequestCtx): Promise<{ item: PlanView; replayed: boolean }>;
+  updatePlan(principal: RequestPrincipal, id: string, body: UpdatePlanBody, ctx?: RequestCtx): Promise<{ item: PlanView; replayed: boolean }>;
+  setPlanStatus(principal: RequestPrincipal, id: string, body: PlanStatusBody, ctx?: RequestCtx): Promise<{ item: PlanView; replayed: boolean }>;
+  listTasks(query: ListTasksQuery): Promise<{ items: TaskView[]; total: number }>;
+  getTask(id: string): Promise<TaskView>;
+  createTask(principal: RequestPrincipal, body: CreateTaskBody, ctx?: RequestCtx): Promise<{ item: TaskView; replayed: boolean }>;
+  listRisks(query: ListRisksQuery): Promise<{ items: RiskView[]; total: number }>;
+  createRisk(principal: RequestPrincipal, body: CreateRiskBody, ctx?: RequestCtx): Promise<{ item: RiskView; replayed: boolean }>;
+}
 
 function riskNotFound(): AppError {
   return new AppError(ERROR_CODES.INSPECTION_RISK_NOT_FOUND, HTTP_STATUS.notFound, '风险待办不存在');
 }
 
-export async function equipmentOptions(svc: InspectionsService): Promise<EquipmentOptionVm[]> {
+export async function equipmentOptions(svc: InspectionsSsrHost): Promise<EquipmentOptionVm[]> {
   const rows = await repo.listEquipmentOptions(svc.db());
   return rows.map((r) => ({ value: r.id, label: `${r.assetCode} · ${r.name}` }));
 }
 
-export async function departmentOptions(svc: InspectionsService): Promise<DepartmentOptionVm[]> {
+export async function departmentOptions(svc: InspectionsSsrHost): Promise<DepartmentOptionVm[]> {
   const rows = await repo.listDepartmentOptions(svc.db());
   return rows.map((r) => ({ value: r.id, label: r.name }));
 }
 
-export async function assigneeOptions(svc: InspectionsService): Promise<UserOptionVm[]> {
+export async function assigneeOptions(svc: InspectionsSsrHost): Promise<UserOptionVm[]> {
   const rows = await repo.listAssigneeOptions(svc.db());
   return rows.map((r) => ({ value: r.id, label: r.name }));
 }
 
-export async function planOptions(svc: InspectionsService): Promise<PlanOptionVm[]> {
+export async function planOptions(svc: InspectionsSsrHost): Promise<PlanOptionVm[]> {
   const rows = await repo.listActivePlanOptions(svc.db());
   return rows.map((r) => ({ value: r.id, label: r.name }));
 }
 
-export async function workbenchPage(svc: InspectionsService, principal: RequestPrincipal): Promise<Record<string, unknown>> {
+export async function workbenchPage(svc: InspectionsSsrHost, principal: RequestPrincipal): Promise<Record<string, unknown>> {
   const [myTasks, pendingRisks, overdueRisks, activePlans] = await Promise.all([
     repo.listTasks(svc.db(), { assigneeId: principal.userId, status: 'pending', limit: 5, offset: 0 }),
     riskRepo.listRisks(svc.db(), { status: 'open', limit: 5, offset: 0 }),
@@ -90,7 +119,7 @@ export async function workbenchPage(svc: InspectionsService, principal: RequestP
   };
 }
 
-export async function plansPage(svc: InspectionsService, principal: RequestPrincipal, query: PlanListPageQuery): Promise<Record<string, unknown>> {
+export async function plansPage(svc: InspectionsSsrHost, principal: RequestPrincipal, query: PlanListPageQuery): Promise<Record<string, unknown>> {
   const filter = { q: query.q, status: query.status, frequency: query.frequency };
   const list = await svc.listPlans({ ...filter, page: query.page, pageSize: query.pageSize });
   const canWrite = svc.canWrite(principal);
@@ -105,7 +134,7 @@ export async function plansPage(svc: InspectionsService, principal: RequestPrinc
   };
 }
 
-export async function planNewPage(svc: InspectionsService, principal: RequestPrincipal): Promise<Record<string, unknown>> {
+export async function planNewPage(svc: InspectionsSsrHost, principal: RequestPrincipal): Promise<Record<string, unknown>> {
   const [equipment, departments] = await Promise.all([equipmentOptions(svc), departmentOptions(svc)]);
   return {
     form: buildPlanForm('create', null, svc.newSsrKey(), equipment, departments),
@@ -114,12 +143,12 @@ export async function planNewPage(svc: InspectionsService, principal: RequestPri
   };
 }
 
-export async function planDetailPage(svc: InspectionsService, principal: RequestPrincipal, id: string): Promise<Record<string, unknown>> {
+export async function planDetailPage(svc: InspectionsSsrHost, principal: RequestPrincipal, id: string): Promise<Record<string, unknown>> {
   const plan = await svc.getPlan(id);
   return { ...buildPlanDetailVm(plan, svc.canWrite(principal), `ssr-${id}-${principal.userId}-plan-status-v${plan.version}`) };
 }
 
-export async function planEditPage(svc: InspectionsService, principal: RequestPrincipal, id: string): Promise<Record<string, unknown>> {
+export async function planEditPage(svc: InspectionsSsrHost, principal: RequestPrincipal, id: string): Promise<Record<string, unknown>> {
   const plan = await svc.getPlan(id);
   const [equipment, departments] = await Promise.all([equipmentOptions(svc), departmentOptions(svc)]);
   return {
@@ -130,7 +159,7 @@ export async function planEditPage(svc: InspectionsService, principal: RequestPr
 }
 
 export async function savePlanForm(
-  svc: InspectionsService,
+  svc: InspectionsSsrHost,
   principal: RequestPrincipal,
   form: PlanForm,
   opts: { id?: string; expectedVersion?: number },
@@ -154,7 +183,7 @@ export async function savePlanForm(
 }
 
 export async function setPlanStatus(
-  svc: InspectionsService,
+  svc: InspectionsSsrHost,
   principal: RequestPrincipal,
   id: string,
   body: PlanStatusBody,
@@ -163,7 +192,7 @@ export async function setPlanStatus(
   return svc.setPlanStatus(principal, id, body, ctx);
 }
 
-export async function tasksPage(svc: InspectionsService, principal: RequestPrincipal, query: TaskListPageQuery): Promise<Record<string, unknown>> {
+export async function tasksPage(svc: InspectionsSsrHost, principal: RequestPrincipal, query: TaskListPageQuery): Promise<Record<string, unknown>> {
   const mine = query.mine === '1';
   const filter = { q: query.q, status: query.status, mine: query.mine };
   const list = await svc.listTasks({
@@ -184,7 +213,7 @@ export async function tasksPage(svc: InspectionsService, principal: RequestPrinc
   };
 }
 
-export async function taskNewPage(svc: InspectionsService, principal: RequestPrincipal, preset: { planId?: string } = {}): Promise<Record<string, unknown>> {
+export async function taskNewPage(svc: InspectionsSsrHost, principal: RequestPrincipal, preset: { planId?: string } = {}): Promise<Record<string, unknown>> {
   const [equipment, departments, assignees, plans] = await Promise.all([
     equipmentOptions(svc),
     departmentOptions(svc),
@@ -203,7 +232,7 @@ export async function taskNewPage(svc: InspectionsService, principal: RequestPri
   };
 }
 
-export async function taskDetailPage(svc: InspectionsService, principal: RequestPrincipal, id: string): Promise<Record<string, unknown>> {
+export async function taskDetailPage(svc: InspectionsSsrHost, principal: RequestPrincipal, id: string): Promise<Record<string, unknown>> {
   const task = await svc.getTask(id);
   return {
     ...buildTaskDetailVm(task, { canWrite: svc.canWrite(principal) }, {
@@ -214,7 +243,7 @@ export async function taskDetailPage(svc: InspectionsService, principal: Request
   };
 }
 
-export async function saveTaskForm(svc: InspectionsService, principal: RequestPrincipal, form: TaskForm, ctx: RequestCtx = {}): Promise<{ item: TaskView; replayed: boolean }> {
+export async function saveTaskForm(svc: InspectionsSsrHost, principal: RequestPrincipal, form: TaskForm, ctx: RequestCtx = {}): Promise<{ item: TaskView; replayed: boolean }> {
   const c: RequestCtx = { ...ctx, idempotencyKey: ctx.idempotencyKey ?? form._idempotencyKey };
   const items = form.itemsText ? svc.parseItemsText(form.itemsText) : undefined;
   return svc.createTask(
@@ -232,7 +261,7 @@ export async function saveTaskForm(svc: InspectionsService, principal: RequestPr
   );
 }
 
-export async function risksPage(svc: InspectionsService, principal: RequestPrincipal, query: RiskListPageQuery): Promise<Record<string, unknown>> {
+export async function risksPage(svc: InspectionsSsrHost, principal: RequestPrincipal, query: RiskListPageQuery): Promise<Record<string, unknown>> {
   const overdue = query.overdue === '1';
   const filter = { q: query.q, status: query.status, severity: query.severity, overdue: query.overdue };
   const list = await svc.listRisks({
@@ -256,7 +285,7 @@ export async function risksPage(svc: InspectionsService, principal: RequestPrinc
 }
 
 export async function riskNewPage(
-  svc: InspectionsService,
+  svc: InspectionsSsrHost,
   principal: RequestPrincipal,
   preset: { equipmentId?: string; taskId?: string; title?: string } = {},
 ): Promise<Record<string, unknown>> {
@@ -268,7 +297,7 @@ export async function riskNewPage(
   };
 }
 
-export async function riskDetailPage(svc: InspectionsService, principal: RequestPrincipal, id: string): Promise<Record<string, unknown>> {
+export async function riskDetailPage(svc: InspectionsSsrHost, principal: RequestPrincipal, id: string): Promise<Record<string, unknown>> {
   const row = await riskRepo.findRiskById(svc.db(), id);
   if (!row) throw riskNotFound();
   const logRows = await riskRepo.listRiskLogs(svc.db(), id);
@@ -289,7 +318,7 @@ export async function riskDetailPage(svc: InspectionsService, principal: Request
   };
 }
 
-export async function saveRiskForm(svc: InspectionsService, principal: RequestPrincipal, form: RiskForm, ctx: RequestCtx = {}): Promise<{ item: RiskView; replayed: boolean }> {
+export async function saveRiskForm(svc: InspectionsSsrHost, principal: RequestPrincipal, form: RiskForm, ctx: RequestCtx = {}): Promise<{ item: RiskView; replayed: boolean }> {
   const c: RequestCtx = { ...ctx, idempotencyKey: ctx.idempotencyKey ?? form._idempotencyKey };
   return svc.createRisk(
     principal,
