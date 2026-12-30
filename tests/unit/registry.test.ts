@@ -33,11 +33,16 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
         'notices',
         'notice_reads',
         'attachments',
+        'projects',
+        'project_milestones',
+        'project_weekly_reports',
+        'tenders',
+        'tender_bidders',
         'pgmigrations',
       ]),
     );
     for (const t of TABLES) expect(t.backup).toBe(BACKUP_STRATEGY);
-    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008']);
+    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0011']);
     expect(MIGRATIONS[1]?.tables).toEqual(
       expect.arrayContaining(['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings']),
     );
@@ -59,6 +64,8 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
     expect(MIGRATIONS[6]?.tables).toEqual(['notices', 'notice_reads']);
     expect(MIGRATIONS[7]?.tables).toEqual(['attachments']);
     expect(MIGRATIONS[7]?.file).toBe('0008_attachments.ts');
+    expect(MIGRATIONS[8]?.file).toBe('0011_projects.ts');
+    expect(MIGRATIONS[8]?.tables).toEqual(['projects', 'project_milestones', 'project_weekly_reports', 'tenders', 'tender_bidders']);
   });
 
   it('outbox_events.event_data 登记为 JSONB 白名单例外（仅投递信封、永不查询）', () => {

@@ -1,0 +1,186 @@
+<section class="hero project-detail" aria-labelledby="detail-title">
+  <p><a href="<%= it.backHref %>">← 返回项目台账</a></p>
+  <h1 id="detail-title"><%= it.project.name %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.statusTone %>"><%= it.project.statusLabel %></span>
+    <span class="badge badge-<%= it.warningTone %>">预警：<%= it.project.warningLabel %></span>
+<% if (it.isKey) { %>
+    <span class="badge badge-ok">重点项目</span>
+<% } %>
+    <span class="badge badge-muted"><%= it.project.projectTypeLabel %></span>
+    <span class="muted">项目编号 <%= it.project.id %> · 版本 v<%= it.project.version %></span>
+  </p>
+<% if (it.readOnlyNotice) { %>
+  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  <div class="project-actions">
+<% if (it.canEdit) { %>
+    <a class="button button-secondary" href="<%= it.editHref %>">编辑项目</a>
+<% } %>
+<% for (const act of it.statusActions) { %>
+    <form method="post" action="/projects/<%= it.project.id %>/status" class="inline-form">
+      <input type="hidden" name="action" value="<%= act.action %>">
+      <input type="hidden" name="expectedVersion" value="<%= it.project.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= act.key %>">
+      <button type="submit" class="button<%= act.primary ? '' : ' button-secondary' %>"><%= act.label %></button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">项目信息</h2>
+  <dl class="kv">
+    <dt>项目编号</dt><dd><%= it.project.code %></dd>
+    <dt>项目类型</dt><dd><%= it.project.projectTypeLabel %></dd>
+    <dt>预算</dt><dd><%= it.budgetLabel %></dd>
+    <dt>负责人</dt><dd><%= it.project.managerName ? it.project.managerName : '—' %></dd>
+    <dt>牵头部门</dt><dd><%= it.project.department ? it.project.department : '—' %></dd>
+    <dt>整体进度</dt><dd><%= it.progressLabel %>（里程碑 <%= it.project.milestoneDone %>/<%= it.project.milestoneTotal %>）</dd>
+    <dt>风险级别</dt><dd><%= it.project.riskLabel %></dd>
+    <dt>预警</dt><dd><%= it.project.warningLevel !== 'none' ? `${it.project.warningLabel}：${it.project.warningReason}` : '正常' %></dd>
+    <dt>关联设备</dt><dd><%= it.project.equipmentName ? `${it.project.equipmentId} · ${it.project.equipmentName}` : (it.project.equipmentId ? it.project.equipmentId : '—') %></dd>
+    <dt>关联审批单</dt><dd><%= it.project.approvalId ? it.project.approvalId : '—' %></dd>
+    <dt>计划周期</dt><dd><%= it.project.startDate ? it.project.startDate : '—' %> 至 <%= it.project.endDate ? it.project.endDate : '—' %></dd>
+    <dt>创建人</dt><dd><%= it.project.createdByName %></dd>
+    <dt>更新时间</dt><dd><%= it.project.updatedAt %></dd>
+  </dl>
+<% if (it.project.description) { %>
+  <p class="project-description"><%= it.project.description %></p>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="milestones-title">
+  <h2 id="milestones-title">里程碑（<%= it.milestones.length %>）</h2>
+<% if (it.milestones.length === 0) { %>
+  <p class="empty">暂无里程碑。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const m of it.milestones) { %>
+    <article class="card milestone-card">
+      <div class="card-head">
+        <h3><%= m.title %></h3>
+        <span class="badge badge-<%= m.statusTone %>"><%= m.statusLabel %></span>
+      </div>
+      <div class="project-meta">
+<% if (m.overdue) { %>
+        <span class="badge badge-danger"><%= m.overdueLabel %></span>
+<% } %>
+        <span class="badge badge-muted">截止 <%= m.dueDateLabel %></span>
+        <span class="badge badge-muted">进度 <%= m.progressLabel %></span>
+      </div>
+<% if (m.note) { %>
+      <p class="milestone-note"><%= m.note %></p>
+<% } %>
+<% if (it.canAddMilestone) { %>
+      <details class="edit-details">
+        <summary>更新里程碑</summary>
+        <form method="post" action="/projects/<%= it.project.id %>/milestones/<%= m.id %>" class="inline-edit-form">
+          <input type="hidden" name="expectedVersion" value="<%= m.version %>">
+          <input type="hidden" name="_idempotencyKey" value="<%= m.editKey %>">
+          <label for="ms-title-<%= m.id %>">里程碑名称 *</label>
+          <input id="ms-title-<%= m.id %>" name="title" type="text" value="<%= m.title %>" maxlength="200" required>
+          <label for="ms-due-<%= m.id %>">截止日期</label>
+          <input id="ms-due-<%= m.id %>" name="dueDate" type="date" value="<%= m.dueDate ? m.dueDate : '' %>">
+          <label for="ms-status-<%= m.id %>">状态 *</label>
+          <select id="ms-status-<%= m.id %>" name="status" required>
+<% for (const opt of m.statusOptions) { %>
+            <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+          </select>
+          <label for="ms-progress-<%= m.id %>">进度（%）</label>
+          <input id="ms-progress-<%= m.id %>" name="progress" type="number" min="0" max="100" value="<%= m.progress %>">
+          <label for="ms-note-<%= m.id %>">备注</label>
+          <textarea id="ms-note-<%= m.id %>" name="note" rows="2" maxlength="1000"><%= m.note %></textarea>
+          <button type="submit" class="button button-secondary">保存里程碑</button>
+        </form>
+      </details>
+<% } %>
+    </article>
+<% } %>
+  </div>
+<% } %>
+
+<% if (it.canAddMilestone) { %>
+  <details class="edit-details" open>
+    <summary>新增里程碑</summary>
+    <form method="post" action="/projects/<%= it.project.id %>/milestones" class="inline-edit-form">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.milestoneForm.idempotencyKey %>">
+<% for (const field of it.milestoneForm.fields) { %>
+  <% if (field.type === 'textarea') { %>
+      <label for="ms-new-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <textarea id="ms-new-<%= field.name %>" name="<%= field.name %>" rows="2" maxlength="<%= field.maxLength %>" placeholder="<%= field.placeholder %>"<%= field.required ? ' required' : '' %>></textarea>
+  <% } else if (field.type === 'select') { %>
+      <label for="ms-new-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <select id="ms-new-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+    <% for (const opt of field.options) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+    <% } %>
+      </select>
+  <% } else { %>
+      <label for="ms-new-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <input id="ms-new-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><%= field.required ? ' required' : '' %>>
+  <% } %>
+  <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+<% } %>
+      <button type="submit" class="button">新增里程碑</button>
+    </form>
+  </details>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="reports-title">
+  <h2 id="reports-title">重点项目周报（<%= it.reports.length %>）</h2>
+<% if (!it.isKey) { %>
+  <p class="empty">该项目未标记为重点项目，不纳入周报监控。</p>
+<% } else if (it.reports.length === 0) { %>
+  <p class="empty">尚无周报。</p>
+<% } else { %>
+  <ul class="report-list">
+<% for (const r of it.reports) { %>
+    <li class="report-item">
+      <div class="report-head">
+        <strong>周起始 <%= r.weekStart %></strong>
+        <span class="badge badge-<%= r.riskTone %>">风险：<%= r.riskLabel %></span>
+        <span class="badge badge-muted">进度 <%= r.progressLabel %></span>
+        <span class="muted"><%= r.reportedByName %> · <%= r.createdAt %></span>
+      </div>
+      <p class="report-text"><strong>本周总结：</strong><%= r.summary %></p>
+<% if (r.issues) { %>
+      <p class="report-text"><strong>存在问题：</strong><%= r.issues %></p>
+<% } %>
+<% if (r.nextPlan) { %>
+      <p class="report-text"><strong>下周计划：</strong><%= r.nextPlan %></p>
+<% } %>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+
+<% if (it.canAddWeekly) { %>
+  <details class="edit-details" open>
+    <summary>提交周报</summary>
+    <form method="post" action="/projects/<%= it.project.id %>/weekly-reports" class="inline-edit-form">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.weeklyForm.idempotencyKey %>">
+<% for (const field of it.weeklyForm.fields) { %>
+  <% if (field.type === 'textarea') { %>
+      <label for="wr-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <textarea id="wr-<%= field.name %>" name="<%= field.name %>" rows="3" maxlength="<%= field.maxLength %>" placeholder="<%= field.placeholder %>"<%= field.required ? ' required' : '' %>></textarea>
+  <% } else if (field.type === 'select') { %>
+      <label for="wr-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <select id="wr-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+    <% for (const opt of field.options) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+    <% } %>
+      </select>
+  <% } else { %>
+      <label for="wr-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <input id="wr-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><%= field.required ? ' required' : '' %>>
+  <% } %>
+  <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+<% } %>
+      <button type="submit" class="button">提交周报</button>
+    </form>
+  </details>
+<% } %>
+</section>

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "paths": {
     "/": {
@@ -928,6 +928,164 @@
         ]
       }
     },
+    "/api/v2/projects": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "项目台账列表（q 搜索 + 类型/状态/重点项目筛选 + 服务端分页；含进度与预警）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "新建项目（version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/projects/{id}": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "项目详情（含里程碑列表与周报列表）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "编辑项目（expectedVersion 乐观锁；已取消 422 只读）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/projects/{id}/milestones": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "新增项目里程碑（done 进度归一化 100、pending 归一化 0；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/projects/{id}/milestones/{milestoneId}": {
+      "put": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "更新里程碑（expectedVersion 乐观锁；项目终态 422）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/projects/{id}/status": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "项目状态动作（start/pause/resume/complete/cancel；expectedVersion 乐观锁；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/projects/{id}/weekly-reports": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "提交重点项目周报（仅重点项目；同一项目同一周唯一；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/projects/key-projects": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "重点项目监控列表（里程碑/进度/风险/预警；q + 状态/类型筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/api/v2/roles": {
       "get": {
         "tags": [
@@ -952,6 +1110,128 @@
           "rbac"
         ],
         "summary": "设置角色权限点（整体替换；写操作走命令处理器 + 审计/outbox 同事务）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/tenders": {
+      "get": {
+        "tags": [
+          "tenders"
+        ],
+        "summary": "招标项目列表（q 搜索 + 方式/状态/关联项目筛选 + 服务端分页；含投标人数）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "tenders"
+        ],
+        "summary": "新建招标项目（status=planned；version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/tenders/{id}": {
+      "get": {
+        "tags": [
+          "tenders"
+        ],
+        "summary": "招标项目详情（含投标人登记列表）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "tenders"
+        ],
+        "summary": "编辑招标项目（expectedVersion 乐观锁；终态 422 只读）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/tenders/{id}/action": {
+      "post": {
+        "tags": [
+          "tenders"
+        ],
+        "summary": "招标流程动作（announce/open_bids/evaluate/award/fail/cancel；expectedVersion 乐观锁；定标同步投标人结果）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/tenders/{id}/bidders": {
+      "post": {
+        "tags": [
+          "tenders"
+        ],
+        "summary": "登记投标人（同一招标同一投标人名称唯一；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/tenders/{id}/bidders/{bidderId}": {
+      "put": {
+        "tags": [
+          "tenders"
+        ],
+        "summary": "更新投标人登记（expectedVersion 乐观锁；招标终态 422）",
         "responses": [
           "200",
           "400",
@@ -1429,6 +1709,17 @@
         ]
       }
     },
+    "/key-projects": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 重点项目监控（卡片/列表：里程碑进度、风险级别、最新周报与预警）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
     "/login": {
       "get": {
         "tags": [
@@ -1594,6 +1885,207 @@
           "pages"
         ],
         "summary": "SSR 新建公告表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/projects": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 项目台账列表（类型/状态/重点项目筛选 + 分页 + 进度与预警）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建项目表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/projects/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 项目详情（里程碑/周报/状态动作按权限与状态预计算）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存项目修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/projects/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑项目表单（已取消 422 只读）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/projects/{id}/milestones": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新增里程碑",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/projects/{id}/milestones/{milestoneId}": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 更新里程碑（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/projects/{id}/status": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 项目状态动作（start/pause/resume/complete/cancel；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/projects/{id}/weekly-reports": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 提交重点项目周报（仅重点项目；同一项目同一周唯一）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/projects/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建项目表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/tenders": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 招标项目列表（方式/状态筛选 + 分页 + 投标人数与定标结果）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建招标项目表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/tenders/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 招标详情（投标人登记 + 流程动作 + 定标表单按权限与状态预计算）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存招标修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/tenders/{id}/action": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 招标流程动作（announce/open_bids/evaluate/award/fail/cancel）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/tenders/{id}/bidders": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登记投标人",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/tenders/{id}/bidders/{bidderId}": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 更新投标人登记（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/tenders/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑招标项目表单（终态 422 只读）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/tenders/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建招标项目表单",
         "responses": [
           "200"
         ]
