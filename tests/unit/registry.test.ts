@@ -68,11 +68,16 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
         'portal_invoices',
         'portal_messages',
         'portal_feedback',
+        'incentive_point_rules',
+        'incentive_accounts',
+        'incentive_rewards',
+        'incentive_redemptions',
+        'incentive_ledger',
         'pgmigrations',
       ]),
     );
     for (const t of TABLES) expect(t.backup).toBe(BACKUP_STRATEGY);
-    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0011', '0012', '0013', '0014']);
+    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0011', '0012', '0013', '0014', '0015']);
     expect(MIGRATIONS[1]?.tables).toEqual(
       expect.arrayContaining(['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings']),
     );
@@ -133,6 +138,15 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
       'portal_invoices',
       'portal_messages',
       'portal_feedback',
+    ]);
+    expect(MIGRATIONS[13]?.version).toBe('0015');
+    expect(MIGRATIONS[13]?.file).toBe('0015_repair_incentive.ts');
+    expect(MIGRATIONS[13]?.tables).toEqual([
+      'incentive_point_rules',
+      'incentive_accounts',
+      'incentive_rewards',
+      'incentive_redemptions',
+      'incentive_ledger',
     ]);
   });
 

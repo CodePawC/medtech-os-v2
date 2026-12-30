@@ -19,7 +19,7 @@ describe('shared/rbac 权限点目录与角色映射', () => {
   it('权限点 key 全局唯一，格式为 module:action（或 module:sub:action）', () => {
     const keys = PERMISSION_CATALOG.map((p) => p.key);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(keys.length).toBe(48);
+    expect(keys.length).toBe(52);
     for (const k of keys) expect(k).toMatch(/^[a-z][a-z0-9_-]*(:[a-z][a-z0-9_-]*)+$/);
     for (const p of PERMISSION_CATALOG) expect(p.description.length).toBeGreaterThan(0);
   });
@@ -129,7 +129,7 @@ describe('shared/rbac 权限点目录与角色映射', () => {
     expect(ROLE_PERMISSION_SEED.engineer).toContain(PERMISSIONS.PORTAL_SUPPLIER);
     expect(ROLE_PERMISSION_SEED.admin).toContain(PERMISSIONS.PORTAL_WRITE);
     expect(ROLE_PERMISSION_SEED.admin).toContain(PERMISSIONS.PORTAL_SUPPLIER);
-    expect(Object.values(ROLE_PERMISSION_SEED).reduce((n, p) => n + p.length, 0)).toBe(127);
+    expect(Object.values(ROLE_PERMISSION_SEED).reduce((n, p) => n + p.length, 0)).toBe(136);
     // S5-b：finance:read 四角色均可；finance:write 给 admin/engineer（auditor/viewer 只读）
     for (const role of ['auditor', 'engineer', 'viewer'] as const) {
       expect(ROLE_PERMISSION_SEED[role]).toContain(PERMISSIONS.FINANCE_READ);
@@ -140,6 +140,21 @@ describe('shared/rbac 权限点目录与角色映射', () => {
     for (const role of ['admin', 'engineer'] as const) {
       expect(ROLE_PERMISSION_SEED[role]).toContain(PERMISSIONS.FINANCE_WRITE);
     }
+    // S5 P1 repair-incentive：incentive:read 四角色均可；write/redeem 给 admin/engineer；manage 仅 admin
+    for (const role of ['auditor', 'engineer', 'viewer'] as const) {
+      expect(ROLE_PERMISSION_SEED[role]).toContain(PERMISSIONS.INCENTIVE_READ);
+      expect(ROLE_PERMISSION_SEED[role]).not.toContain(PERMISSIONS.INCENTIVE_MANAGE);
+    }
+    for (const role of ['auditor', 'viewer'] as const) {
+      expect(ROLE_PERMISSION_SEED[role]).not.toContain(PERMISSIONS.INCENTIVE_WRITE);
+      expect(ROLE_PERMISSION_SEED[role]).not.toContain(PERMISSIONS.INCENTIVE_REDEEM);
+    }
+    for (const role of ['admin', 'engineer'] as const) {
+      expect(ROLE_PERMISSION_SEED[role]).toContain(PERMISSIONS.INCENTIVE_WRITE);
+      expect(ROLE_PERMISSION_SEED[role]).toContain(PERMISSIONS.INCENTIVE_REDEEM);
+    }
+    expect(ROLE_PERMISSION_SEED.admin).toContain(PERMISSIONS.INCENTIVE_MANAGE);
+    expect(ROLE_PERMISSION_SEED.engineer).not.toContain(PERMISSIONS.INCENTIVE_MANAGE);
   });
 
   it('hasPermission / requirePermission / assertPermission / can：匿名 401、缺权限 403', () => {

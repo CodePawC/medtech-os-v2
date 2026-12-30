@@ -3,7 +3,7 @@
  * 积分一律为整数；日期 YYYY-MM-DD，时间 YYYY-MM-DD HH:mm（Asia/Shanghai）。
  */
 import { z } from 'zod';
-import { itemEnvelope, listEnvelope, okEnvelope } from './schema-common.js';
+import { itemEnvelope, listEnvelope, okEnvelope, pageMetaSchema } from './schema-common.js';
 
 export const ruleViewSchema = z.object({
   id: z.string(),
@@ -146,7 +146,7 @@ export const leaderboardResponseSchema = okEnvelope(
     to: z.string(),
     items: z.array(leaderboardEntryViewSchema),
   }),
-);
+).extend({ meta: pageMetaSchema.optional() });
 export const leaderboardListResponseSchema = listEnvelope(leaderboardEntryViewSchema);
 
 export const ruleListResponseSchema = listEnvelope(ruleViewSchema);

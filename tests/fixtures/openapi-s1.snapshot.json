@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.11.0"
+    "version": "0.12.0"
   },
   "paths": {
     "/": {
@@ -3112,6 +3112,356 @@
         ]
       }
     },
+    "/api/v2/repair-incentive/leaderboard": {
+      "get": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "积分榜单（scope=personal|department；period=month|year；periodKey=YYYY-MM|YYYY；服务端聚合分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/points": {
+      "get": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "积分账户汇总列表（q 搜索 + 科室筛选 + 服务端分页；余额/累计获得/累计消耗）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/points/adjust": {
+      "post": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "人工调整积分（非零整数；调整后余额不得为负；账户行锁 + version 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/points/award": {
+      "post": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "发放积分（指定规则或直接给分；来源+类型唯一防重复发放；规则月度上限校验；账户行锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/points/ledger": {
+      "get": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "积分流水列表（只追加；用户/类型/日期区间筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/points/ledger/{id}": {
+      "get": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "积分流水详情",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/redemptions": {
+      "get": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "兑换申请列表（q 搜索 + 状态/商品筛选 + mine=true 仅本人 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "提交兑换申请（商品行锁防超兑 + 积分账户行锁扣分 + 库存扣减 + 流水；幂等键防重复提交）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/redemptions/{id}": {
+      "get": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "兑换申请详情",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/redemptions/{id}/action": {
+      "post": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "兑换审核动作（approve/reject/issue/verify/cancel；expectedVersion 乐观锁；驳回/取消退分退库存）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/rewards": {
+      "get": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "兑换商品列表（q 搜索 + 分类/上架筛选 + 服务端分页；含所需积分/库存/已兑换数）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "新建兑换商品（编号唯一；所需积分为正整数；库存为非负整数；version=1）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/rewards/{id}": {
+      "get": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "兑换商品详情",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "编辑兑换商品（expectedVersion 乐观锁；编号唯一）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/rewards/{id}/toggle": {
+      "post": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "上架/下架兑换商品（expectedVersion 乐观锁；下架后不可兑换）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/rules": {
+      "get": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "积分规则列表（q 搜索 + 分类/启用筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "新建积分规则（编码唯一；积分正整数；version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/rules/{id}": {
+      "get": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "积分规则详情",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "编辑积分规则（expectedVersion 乐观锁；编码唯一）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/repair-incentive/rules/{id}/toggle": {
+      "post": {
+        "tags": [
+          "incentive"
+        ],
+        "summary": "启用/停用积分规则（expectedVersion 乐观锁；停用后不可用于发放）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/api/v2/roles": {
       "get": {
         "tags": [
@@ -4064,6 +4414,300 @@
           "pages"
         ],
         "summary": "SSR 登记发票表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 报修积分概览（我的积分/榜单/待审核兑换/上架商品/规则统计）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/leaderboard": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 积分榜单（个人/科室 × 月度/年度 + 周期筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/points": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 积分账户汇总列表（搜索 + 科室筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/points/adjust": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 人工调整积分表单",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 人工调整积分表单提交（非零整数；余额不得为负）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/points/award": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 发放积分表单",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 发放积分表单提交（规则/来源唯一/月度上限）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/points/ledger": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 积分流水列表（用户/类型/日期区间筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/points/ledger/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 积分流水详情（只追加记录）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/redemptions": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 兑换申请列表（状态/商品筛选 + 我的申请 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 提交兑换申请（商品行锁防超兑 + 扣分 + 流水）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/redemptions/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 兑换申请详情（状态动作 + 关联积分流水）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/redemptions/{id}/action": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 兑换审核动作（approve/reject/issue/verify/cancel；驳回/取消退分退库存）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/rewards": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 兑换商城列表（分类/上架筛选 + 分页 + 去兑换）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建兑换商品表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/rewards/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 兑换商品详情（库存/所需积分/上下架/去兑换）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存兑换商品修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/rewards/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑兑换商品表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/rewards/{id}/redeem": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 提交兑换申请表单（选择数量/备注）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/rewards/{id}/toggle": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 上架/下架兑换商品（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/rewards/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建兑换商品表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/rules": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 积分规则列表（分类/状态筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建积分规则表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/rules/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 积分规则详情（启停动作）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存积分规则修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/rules/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑积分规则表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/rules/{id}/toggle": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 启用/停用积分规则（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/incentive/rules/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建积分规则表单",
         "responses": [
           "200"
         ]

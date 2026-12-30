@@ -30,6 +30,8 @@ export default defineConfig({
           APP_HOST: '127.0.0.1',
           LOG_LEVEL: 'silent',
           OUTBOX_WORKER_ENABLED: 'false',
+          // 全量 e2e 串行共用一个进程内限流窗口（默认 600/min），规格增多后会触发 429；测试环境放宽（与集成夹具一致）
+          RATE_LIMIT_MAX: '5000',
         },
       },
 });

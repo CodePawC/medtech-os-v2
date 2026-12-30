@@ -23,7 +23,8 @@ import {
 
 const idemKey = z.string().trim().max(128).optional();
 const expectedVersionField = z.coerce.number().int().min(1).optional();
-const userIdRef = idRefSchema('USR', '用户编号');
+/** 用户编号：与 users.id 一致（种子 USR-0001、夹具 USR-T-ADMIN 等；存在性由业务校验 422）。 */
+const userIdRef = z.string().trim().min(1).max(64);
 
 export const ruleFormSchema = z
   .object({

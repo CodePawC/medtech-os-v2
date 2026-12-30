@@ -210,7 +210,7 @@ export class RewardAndRedemptionCommands {
           );
           if (!change.ok) throw insufficientPoints(account.balance, total);
 
-          // 3) 扣减库存 + 累加已兑换数（乐观锁 version）
+          // 3) 扣减库存 + 累加已兑换数（行已 FOR UPDATE 锁定；version 由 updateWithVersion 递增，不做陈旧版本比对）
           const stockFields = rRepo.rewardStockFieldsSet(reward.stock - cmd.quantity, reward.redeemed_count + cmd.quantity);
           let rewardVersion: number;
           try {

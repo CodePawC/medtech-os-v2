@@ -50,7 +50,8 @@ const ruleIdSchema = idRefSchema('IRL', '规则编号');
 const rewardIdSchema = idRefSchema('IRW', '商品编号');
 const redemptionIdSchema = idRefSchema('IRD', '兑换单编号');
 const ledgerIdSchema = idRefSchema('ILD', '流水编号');
-const userIdSchema = idRefSchema('USR', '用户编号');
+/** 用户编号：与 users.id 一致（种子 USR-0001、夹具 USR-T-ADMIN 等，宽松格式 1–64 位，存在性由业务校验 422）。 */
+export const userRefSchema = z.string().trim().min(1).max(64);
 
 // ---- 列表查询 / 路径参数 ----
 
@@ -78,7 +79,7 @@ export type ListPointsQuery = z.infer<typeof listPointsQuerySchema>;
 
 const listLedgerBase = {
   q: z.string().trim().max(100).optional(),
-  userId: optionalQueryIdRef('USR', '用户编号'),
+  userId: z.string().trim().min(1).max(64).optional(),
   entryType: ledgerEntryTypeSchema.optional(),
   from: dateSchema.optional(),
   to: dateSchema.optional(),
@@ -161,7 +162,7 @@ export type ToggleRuleBody = z.infer<typeof toggleRuleBodySchema>;
 
 export const awardPointsBodySchema = z
   .object({
-    userId: userIdSchema,
+    userId: userRefSchema,
     ruleId: optionalIdRef('IRL', '规则编号'),
     points: intRange(1, 1000000, '发放积分').optional(),
     sourceType: ledgerSourceTypeSchema.optional(),
@@ -180,7 +181,7 @@ export type AwardPointsBody = z.infer<typeof awardPointsBodySchema>;
 
 export const adjustPointsBodySchema = z
   .object({
-    userId: userIdSchema,
+    userId: userRefSchema,
     points: adjustPointsSchema,
     occurredOn: optionalDate,
     note: z.string().trim().max(500).default(''),

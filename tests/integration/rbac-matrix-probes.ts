@@ -2,6 +2,7 @@
 import { ROLE_PERMISSION_SEED } from '../../server/shared/rbac.js';
 import { SESSION_COOKIE } from '../../server/modules/auth/constants.js';
 import { portalConcretePath, portalPayloadFor } from './portal-matrix-probe.js';
+import { incentiveConcretePath, incentivePayloadFor } from './incentive-matrix-probe.js';
 
 export const ROLE_USER: Record<string, string> = {
   admin: 'it_admin',
@@ -99,6 +100,9 @@ export function concretePath(path: string, role: string | null): string {
   // 门户与供应商协同（S5 P1 portal）：合法格式但不存在于库中的 ID（鉴权先于业务 404；供应商自助未绑定/无权限也先过鉴权）
   const portalPath = portalConcretePath(path);
   if (portalPath) return portalPath;
+  // 报修积分（S5 P1 repair-incentive）：合法格式但不存在于库中的 ID（鉴权先于业务 404，避免 allow 循环改动真实数据）
+  const incentivePath = incentiveConcretePath(path);
+  if (incentivePath) return incentivePath;
   // 审批（S2-b）：路径参数使用合法格式但不存在于库中的 ID（鉴权先于业务 404，避免 allow 循环改动真实数据）
   return path
     .replace(':attachmentId', 'ATT-00000000000000000000')
@@ -330,6 +334,9 @@ export function payloadFor(method: string, path: string, role: string | null): u
   // 门户与供应商协同（S5 P1 portal）：合法形状探针载荷（鉴权先于业务 400/404；不写库）
   const portalPayload = portalPayloadFor(path, role);
   if (portalPayload) return portalPayload;
+  // 报修积分（S5 P1 repair-incentive）：合法形状探针载荷（鉴权先于业务 400/404；不写库）
+  const incentivePayload = incentivePayloadFor(path, role);
+  if (incentivePayload) return incentivePayload;
   return {};
 }
 
