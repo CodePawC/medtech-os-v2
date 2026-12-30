@@ -1,0 +1,53 @@
+<section class="hero" aria-labelledby="task-form-title">
+  <p><a href="<%= it.form.cancelHref %>">← 返回</a></p>
+  <h1 id="task-form-title"><%= it.form.title %></h1>
+  <p class="muted">任务创建后进入待执行（pending）；关联启用中计划将复制巡检项并沿用计划设备；保存经命令处理器（行锁 + 版本 + 幂等 + 审计/outbox 同事务）。</p>
+</section>
+
+<% if (it.error) { %>
+  <p class="form-error" role="alert"><%= it.error %></p>
+<% } %>
+
+<% if (it.form.emptyEquipment) { %>
+  <p class="readonly-notice" role="note">暂无可选设备台账记录，请先联系管理员维护设备台账后再创建巡检任务。</p>
+<% } %>
+<% if (it.form.emptyAssignee) { %>
+  <p class="readonly-notice" role="note">暂无可指派巡检人（需 admin/engineer 角色），请先配置人员角色。</p>
+<% } %>
+
+<section class="panel" aria-labelledby="task-form-panel-title">
+  <h2 id="task-form-panel-title">任务信息</h2>
+  <form method="post" action="<%= it.form.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.form.idempotencyKey %>">
+<% for (const hf of it.form.hiddenFields) { %>
+    <input type="hidden" name="<%= hf.name %>" value="<%= hf.value %>">
+<% } %>
+<% for (const field of it.form.fields) { %>
+  <% if (field.type === 'textarea') { %>
+    <label for="n-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+    <textarea id="n-<%= field.name %>" name="<%= field.name %>" rows="4" maxlength="<%= field.maxLength %>" placeholder="<%= field.placeholder %>"<%= field.required ? ' required' : '' %>><%= field.value %></textarea>
+    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+  <% } else if (field.type === 'select') { %>
+    <label for="n-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+    <select id="n-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+    <% for (const opt of field.options) { %>
+      <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+    <% } %>
+    </select>
+    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+  <% } else if (field.type === 'datetime') { %>
+    <label for="n-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+    <input id="n-<%= field.name %>" name="<%= field.name %>" type="datetime-local" value="<%= field.value %>"<%= field.placeholder ? ` placeholder="${field.placeholder}"` : '' %><%= field.required ? ' required' : '' %>>
+    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+  <% } else { %>
+    <label for="n-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+    <input id="n-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<%= field.maxLength ? ` maxlength="${field.maxLength}"` : '' %><%= field.placeholder ? ` placeholder="${field.placeholder}"` : '' %><%= field.required ? ' required' : '' %>>
+    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+  <% } %>
+<% } %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.form.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.form.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>

@@ -1,0 +1,73 @@
+<section class="hero ins-detail" aria-labelledby="plan-title">
+  <p><a href="<%= it.backHref %>">← 返回巡检计划</a></p>
+  <h1 id="plan-title"><%= it.plan.name %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.statusTone %>"><%= it.plan.statusLabel %></span>
+    <span class="badge badge-<%= it.frequencyTone %>"><%= it.plan.frequencyLabel %></span>
+    <span class="muted">计划编号 <%= it.plan.id %> · 版本 v<%= it.plan.version %></span>
+  </p>
+<% if (it.readOnlyNotice) { %>
+  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  <div class="ins-actions">
+<% if (it.canEdit) { %>
+    <a class="button button-secondary" href="<%= it.editHref %>">编辑计划</a>
+<% } %>
+<% if (it.createTaskHref) { %>
+    <a class="button" href="<%= it.createTaskHref %>">生成巡检任务</a>
+<% } %>
+  </div>
+</section>
+
+<% if (it.canToggleStatus) { %>
+<section class="panel" aria-labelledby="toggle-title">
+  <h2 id="toggle-title">计划状态</h2>
+  <form method="post" action="/inspections/plans/<%= it.plan.id %>/status" class="inline-form">
+    <input type="hidden" name="expectedVersion" value="<%= it.plan.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.toggleKey %>">
+    <input type="hidden" name="status" value="<%= it.toggleAction %>">
+    <button type="submit" class="button button-secondary"><%= it.toggleStatusLabel %></button>
+  </form>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="plan-info-title">
+  <h2 id="plan-info-title">计划信息</h2>
+  <dl class="kv">
+    <dt>计划编号</dt><dd><%= it.plan.id %></dd>
+    <dt>设备</dt><dd><%= it.plan.equipmentName %>（<%= it.plan.equipmentAssetCode %>）</dd>
+    <dt>所属科室</dt><dd><%= it.plan.departmentName ? it.plan.departmentName : '—' %></dd>
+    <dt>巡检周期</dt><dd><%= it.plan.frequencyLabel %></dd>
+    <dt>状态</dt><dd><%= it.plan.statusLabel %></dd>
+    <dt>创建时间</dt><dd><%= it.plan.createdAt %></dd>
+    <dt>更新时间</dt><dd><%= it.plan.updatedAt %></dd>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="plan-items-title">
+  <h2 id="plan-items-title">巡检项（<%= it.plan.items.length %> 项）</h2>
+<% if (it.plan.items.length === 0) { %>
+  <p class="empty">暂无巡检项。</p>
+<% } else { %>
+  <ol class="ins-items">
+<% for (const item of it.plan.items) { %>
+    <li class="ins-item">
+      <div class="ins-item-head">
+        <span class="ins-item-seq"><%= item.seq %></span>
+        <span class="ins-item-label"><%= item.label %></span>
+<% if (item.requiredItem) { %>
+        <span class="badge badge-warn">必检</span>
+<% } %>
+      </div>
+    </li>
+<% } %>
+  </ol>
+<% } %>
+</section>
+
+<% if (it.plan.description) { %>
+<section class="panel" aria-labelledby="plan-desc-title">
+  <h2 id="plan-desc-title">计划说明</h2>
+  <p class="ins-description"><%= it.plan.description %></p>
+</section>
+<% } %>

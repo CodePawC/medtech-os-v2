@@ -66,6 +66,17 @@ export type S5Table = (typeof S5_TABLES)[number];
 export const S6_TABLES = ['attachments'] as const;
 export type S6Table = (typeof S6_TABLES)[number];
 
+/** S5-a 移动巡检 + 风险待办表清单（0009_inspections；与 registry.ts TABLES 同步维护）。 */
+export const INSPECTIONS_TABLES = [
+  'inspection_plans',
+  'inspection_plan_items',
+  'inspection_tasks',
+  'inspection_task_items',
+  'inspection_risks',
+  'inspection_risk_logs',
+] as const;
+export type InspectionsTable = (typeof INSPECTIONS_TABLES)[number];
+
 /** S5-b 项目台账 / 重点项目监控 / 招标项目表清单（0011_projects；与 registry.ts TABLES 同步维护）。 */
 export const PROJECT_TABLES = [
   'projects',
@@ -76,7 +87,7 @@ export const PROJECT_TABLES = [
 ] as const;
 export type ProjectTable = (typeof PROJECT_TABLES)[number];
 
-/** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 基础表 + S2 认证/RBAC 表 + S3 审批样板表 + S4 基础档案/设备 + S5 通知公告 + S6 附件 + S5-b 项目/招标）。 */
+/** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 基础表 + S2 认证/RBAC 表 + S3 审批样板表 + S4 基础档案/设备 + S5 通知公告 + S6 附件 + S5-a 巡检/风险待办 + S5-b 项目/招标）。 */
 export const S1_TABLES = [
   'idempotency_keys',
   'outbox_events',
@@ -87,6 +98,7 @@ export const S1_TABLES = [
   ...S4_TABLES,
   ...S5_TABLES,
   ...S6_TABLES,
+  ...INSPECTIONS_TABLES,
   ...PROJECT_TABLES,
 ] as const;
 export type S1Table = (typeof S1_TABLES)[number];

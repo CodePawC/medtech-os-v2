@@ -1,0 +1,85 @@
+<section class="hero" aria-labelledby="plans-title">
+  <p><a href="/inspections">← 返回巡检工作台</a></p>
+  <h1 id="plans-title">巡检计划</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个计划</p>
+<% if (it.canWrite) { %>
+  <p><a class="button" href="/inspections/plans/new">新建巡检计划</a></p>
+<% } %>
+</section>
+
+<nav class="ins-subnav" aria-label="巡检分区">
+  <a href="/inspections/tasks">巡检任务</a>
+  <a href="/inspections/tasks?mine=1">我的任务</a>
+  <a href="/inspections/plans">巡检计划</a>
+  <a href="/inspection-risks">风险待办</a>
+</nav>
+
+<section class="panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">筛选</h2>
+  <form method="get" action="/inspections/plans" class="filters">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="计划号 / 名称 / 设备">
+    </div>
+    <div class="field">
+      <label for="filter-status">状态</label>
+      <select id="filter-status" name="status">
+<% for (const opt of it.selects.statusOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-frequency">周期</label>
+      <select id="filter-frequency" name="frequency">
+<% for (const opt of it.selects.frequencyOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+</section>
+
+<section aria-label="巡检计划列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty">暂无符合条件的巡检计划。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const row of it.rows) { %>
+    <article class="card ins-card">
+      <div class="card-head">
+        <h2><a class="ins-title-link" href="<%= row.detailHref %>"><%= row.name %></a></h2>
+        <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
+      </div>
+      <div class="ins-meta">
+        <span class="badge badge-<%= row.frequencyTone %>"><%= row.frequencyLabel %></span>
+        <span class="badge badge-muted"><%= row.id %></span>
+        <span class="badge badge-muted"><%= row.itemCount %> 项</span>
+      </div>
+      <dl class="kv">
+        <dt>设备</dt><dd><%= row.equipmentName %>（<%= row.equipmentAssetCode %>）</dd>
+        <dt>所属科室</dt><dd><%= row.department %></dd>
+        <dt>更新时间</dt><dd><%= row.updatedAt %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button" href="<%= row.detailHref %>">查看详情</a>
+<% if (row.editHref) { %>
+        <a class="button button-secondary" href="<%= row.editHref %>">编辑</a>
+<% } %>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>

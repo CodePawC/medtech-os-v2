@@ -24,6 +24,9 @@
 <% if (it.assets.projectsCss) { %>
   <link rel="stylesheet" href="<%= it.assets.projectsCss %>">
 <% } %>
+<% if (it.assets.inspectionsCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.inspectionsCss %>">
+<% } %>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -35,6 +38,9 @@
       <a<% if (it.navKey === 'equipment') { %> aria-current="page"<% } %> href="/equipment">设备台账</a>
 <% if (it.showWorkordersNav) { %>
       <a<% if (it.navKey === 'workorders') { %> aria-current="page"<% } %> href="/workorders">工单</a>
+<% } %>
+<% if (it.showInspectionsNav) { %>
+      <a<% if (it.navKey === 'inspections') { %> aria-current="page"<% } %> href="/inspections">巡检</a>
 <% } %>
       <a<% if (it.navKey === 'master-data') { %> aria-current="page"<% } %> href="/master-data">基础档案</a>
 <% if (it.showNoticesNav) { %>

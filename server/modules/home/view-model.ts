@@ -27,6 +27,8 @@ export interface HomeViewModel {
   readonly workbench: HomeWorkbenchView | null;
   /** 顶部导航是否显示「工单」入口（仅工作台模式且用户有 workorder:read 权限时显示）。 */
   readonly showWorkordersNav: boolean;
+  /** 顶部导航是否显示「巡检」入口（仅工作台模式且用户有 inspection:read 权限时显示）。 */
+  readonly showInspectionsNav: boolean;
 }
 
 /** 审批列表项的最小结构（与 ApprovalService.list 返回项结构兼容；避免跨模块导入内部 schema）。 */
@@ -153,6 +155,7 @@ export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbench
     ...(canReadNotices ? [{ label: unread !== null && unread > 0 ? `通知公告（未读 ${unread}）` : '通知公告', href: '/notices' }] : []),
     ...(canReadWorkorders ? [{ label: workorderTotal !== null && workorderTotal > 0 ? `工单池（${workorderTotal}）` : '工单池', href: '/workorders' }] : []),
     ...(canWriteWorkorders ? [{ label: '报修', href: '/workorders/new' }] : []),
+    ...(hasPermission(principal, PERMISSIONS.INSPECTION_READ) ? [{ label: '巡检工作台', href: '/inspections' }] : []),
     { label: '健康检查', href: '/api/health' },
     { label: 'API 文档', href: '/api/v2/docs' },
     ...(canChangePassword ? [{ label: '修改密码', href: '/change-password' }] : []),
@@ -186,6 +189,7 @@ export function buildHomeViewModel(
       : null;
   const showNoticesNav = mode === 'workbench' && workbench !== null && workbench.notices.canRead;
   const showWorkordersNav = mode === 'workbench' && workbench !== null && workbench.workorders.canRead;
+  const showInspectionsNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.INSPECTION_READ);
   return {
     title: 'MEDTECH OS v2',
     appVersion: '0.1.0',
@@ -211,6 +215,7 @@ export function buildHomeViewModel(
     showNoticesNav,
     showWorkordersNav,
     navKey: 'home',
+    showInspectionsNav,
     user,
     workbench,
   };
