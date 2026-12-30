@@ -73,6 +73,17 @@ describe('首页工作台（集成）', () => {
     expect(html).toContain('href="/workorders/new"');
     expect(html).toContain('工单池');
     expect(html).toContain('>工单</a>');
+    // S5 模块入口与顶部导航（engineer 有各模块 read 权限）
+    for (const href of ['/inspections', '/lifecycle', '/projects', '/finance', '/negotiations', '/portal/public', '/incentive']) {
+      expect(html).toContain(`href="${href}"`);
+    }
+    expect(html).toContain('>巡检</a>');
+    expect(html).toContain('>全生命周期</a>');
+    expect(html).toContain('>项目</a>');
+    expect(html).toContain('>阳光议价</a>');
+    expect(html).toContain('>公开门户</a>');
+    expect(html).toContain('>财务</a>');
+    expect(html).toContain('>报修积分</a>');
     expect(html).toMatch(/<details[^>]*>[\s\S]*<summary>系统状态<\/summary>[\s\S]*运行正常/);
     expect(html).not.toContain('审批数据暂时不可用');
   });
@@ -95,6 +106,10 @@ describe('首页工作台（集成）', () => {
     expect(html).toContain('href="/workorders"');
     expect(html).toContain('工单池');
     expect(html).not.toContain('href="/workorders/new"');
+    // viewer 有 S5 模块 read 权限 → 模块入口与顶部导航可见
+    for (const href of ['/inspections', '/lifecycle', '/projects', '/finance', '/negotiations', '/portal/public', '/incentive']) {
+      expect(html).toContain(`href="${href}"`);
+    }
     expect(html).not.toContain(approvalId);
   });
 

@@ -59,6 +59,13 @@ describe('lifecycle SSR：工作台与维保页面', () => {
     expect(res.body).toContain('备件库存');
     expect(res.body).toContain('href="/lifecycle/maintenance/new"');
     expect(res.body).toContain('href="/lifecycle/maintenance/records/new"');
+    expect(res.body).toContain('href="/inspections">巡检</a>');
+    expect(res.body).toContain('href="/lifecycle">全生命周期</a>');
+    expect(res.body).toContain('href="/projects">项目</a>');
+    expect(res.body).toContain('href="/negotiations">阳光议价</a>');
+    expect(res.body).toContain('href="/portal/public">公开门户</a>');
+    expect(res.body).toContain('href="/finance">财务</a>');
+    expect(res.body).toContain('href="/incentive">报修积分</a>');
     expectCleanHtml(res.body);
 
     const viewerRes = await getPage(viewer, '/lifecycle');

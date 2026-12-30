@@ -67,6 +67,9 @@
 <% if (it.showProjectsNav) { %>
       <a href="/projects">项目</a>
 <% } %>
+<% if (it.showNegotiationNav) { %>
+      <a<% if (it.navKey === 'negotiations') { %> aria-current="page"<% } %> href="/negotiations">阳光议价</a>
+<% } %>
 <% if (it.showPortalNav) { %>
       <a href="/portal/public">公开门户</a>
 <% } %>

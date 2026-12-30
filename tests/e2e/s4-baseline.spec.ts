@@ -116,10 +116,26 @@ test.describe('S4 前端基线（桌面主路径 + 360/390/768 移动端响应�
     // 工作台模块入口与登出表单（首页唯一）
     await page.goto('/');
     await expect(page.locator('form[action="/logout"] button[type="submit"]')).toHaveCount(1);
-    await expect(page.locator('section[aria-labelledby="entries-title"] a.button')).toHaveCount(8);
+    await expect(page.locator('section[aria-labelledby="entries-title"] a.button')).toHaveCount(15);
     expect(
       await page.locator('section[aria-labelledby="entries-title"] a.button').evaluateAll((els) => els.map((el) => el.getAttribute('href'))),
-    ).toEqual(['/approvals', '/approvals/new', '/notices', '/workorders', '/workorders/new', '/api/health', '/api/v2/docs', '/change-password']);
+    ).toEqual([
+      '/approvals',
+      '/approvals/new',
+      '/notices',
+      '/workorders',
+      '/workorders/new',
+      '/inspections',
+      '/lifecycle',
+      '/projects',
+      '/finance',
+      '/negotiations',
+      '/portal/public',
+      '/incentive',
+      '/api/health',
+      '/api/v2/docs',
+      '/change-password',
+    ]);
 
     await logout(page);
     expect(consoleErrors).toEqual([]);

@@ -51,7 +51,7 @@ test.describe('S5-b 项目管理（engineer 新建/编辑/里程碑/周报 → a
     const tracker = trackConsoleErrors(page);
     const consoleErrors = tracker.errors;
 
-    // ---- engineer：登录 → 工作台（顶部导航由首页视图模型控制，不含项目入口）→ /projects ----
+    // ---- engineer：登录 → 工作台（顶部导航含项目入口）→ /projects ----
     await login(page, ENG.username);
     const homeRes = await page.goto('/');
     expect(homeRes?.status()).toBe(200);
