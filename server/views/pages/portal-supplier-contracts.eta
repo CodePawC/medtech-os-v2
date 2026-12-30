@@ -3,7 +3,7 @@
   <p class="lead"><strong><%= it.binding.displayName %></strong> · 合同 <strong><%= it.contractsTotal %></strong> 份 · 发票 <strong><%= it.invoicesTotal %></strong> 张</p>
   <p class="muted">仅展示本企业合同与发票；提交发票时关联订单必须属于本企业，跨企业订单将返回 404。</p>
 </section>
-<%~ include("partials/portal-supplier-nav") %>
+<%~ include("../partials/portal-supplier-nav") %>
 
 <% if (it.error) { %>
   <p class="form-error" role="alert"><%= it.error %></p>
@@ -13,7 +13,7 @@
   <h2 id="portal-sup-invoice-form-title"><%= it.form.title %></h2>
   <form method="post" action="<%= it.form.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.form.idempotencyKey %>">
-<%~ include("partials/portal-form-fields", { fields: it.form.fields, idPrefix: 'sinv' }) %>
+<%~ include("../partials/portal-form-fields", { fields: it.form.fields, idPrefix: 'sinv' }) %>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.form.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.form.cancelHref %>">取消</a>

@@ -3,7 +3,7 @@
   <p class="lead"><strong><%= it.binding.displayName %></strong> · 共 <strong><%= it.total %></strong> 条订单（仅本企业）</p>
   <p class="muted">订单流转：待确认 → 已确认 → 已发货 → 已送达；待确认/已确认可取消。流转提交 expectedVersion 乐观锁，由院内管理员或供应商确认。</p>
 </section>
-<%~ include("partials/portal-supplier-nav") %>
+<%~ include("../partials/portal-supplier-nav") %>
 
 <section class="panel" aria-labelledby="portal-sup-orders-filter-title">
   <h2 id="portal-sup-orders-filter-title">筛选</h2>
@@ -49,7 +49,7 @@
         <form method="post" action="<%= o.transitionForm.action %>" class="form">
           <input type="hidden" name="_idempotencyKey" value="<%= o.transitionForm.idempotencyKey %>">
           <input type="hidden" name="expectedVersion" value="<%= o.transitionForm.expectedVersion %>">
-<%~ include("partials/portal-form-fields", { fields: o.transitionForm.fields, idPrefix: `ord-${o.id}` }) %>
+<%~ include("../partials/portal-form-fields", { fields: o.transitionForm.fields, idPrefix: `ord-${o.id}` }) %>
           <div class="form-actions">
             <button type="submit" class="button"><%= o.transitionForm.submitLabel %></button>
           </div>

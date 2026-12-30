@@ -3,7 +3,7 @@
   <p class="lead"><strong><%= it.binding.displayName %></strong> · 仅本企业留言与反馈</p>
   <p class="muted">留言可查看院内回复并继续回复；反馈由院内处理（开始处理 → 标记已解决 → 关闭反馈）。</p>
 </section>
-<%~ include("partials/portal-supplier-nav") %>
+<%~ include("../partials/portal-supplier-nav") %>
 
 <% if (it.error) { %>
   <p class="form-error" role="alert"><%= it.error %></p>
@@ -68,7 +68,7 @@
   <h2 id="portal-sup-new-msg-title"><%= it.messageForm.title %></h2>
   <form method="post" action="<%= it.messageForm.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.messageForm.idempotencyKey %>">
-<%~ include("partials/portal-form-fields", { fields: it.messageForm.fields, idPrefix: 'smsg' }) %>
+<%~ include("../partials/portal-form-fields", { fields: it.messageForm.fields, idPrefix: 'smsg' }) %>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.messageForm.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.messageForm.cancelHref %>">取消</a>
@@ -80,7 +80,7 @@
   <h2 id="portal-sup-new-fb-title"><%= it.feedbackForm.title %></h2>
   <form method="post" action="<%= it.feedbackForm.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.feedbackForm.idempotencyKey %>">
-<%~ include("partials/portal-form-fields", { fields: it.feedbackForm.fields, idPrefix: 'sfb' }) %>
+<%~ include("../partials/portal-form-fields", { fields: it.feedbackForm.fields, idPrefix: 'sfb' }) %>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.feedbackForm.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.feedbackForm.cancelHref %>">取消</a>

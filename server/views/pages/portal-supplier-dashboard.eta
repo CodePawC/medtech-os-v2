@@ -9,7 +9,7 @@
     <a class="button button-secondary" href="/portal/public">公开门户</a>
   </div>
 </section>
-<%~ include("partials/portal-supplier-nav") %>
+<%~ include("../partials/portal-supplier-nav") %>
 
 <section aria-label="协作概览" class="portal-stats">
   <a class="portal-stat" href="/portal/supplier/orders"><span class="portal-stat-value"><%= it.counts.orders %></span><span class="portal-stat-label">订单</span></a>

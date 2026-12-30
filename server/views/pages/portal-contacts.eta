@@ -9,7 +9,7 @@
     <a class="button button-secondary" href="/portal/public">公开门户预览</a>
   </div>
 </section>
-<%~ include("partials/portal-admin-nav") %>
+<%~ include("../partials/portal-admin-nav") %>
 
 <section class="panel" aria-labelledby="portal-contacts-list-title">
   <h2 id="portal-contacts-list-title">公开联系渠道</h2>

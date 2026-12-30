@@ -9,7 +9,7 @@
     <a class="button button-secondary" href="/portal/public">公开门户预览</a>
   </div>
 </section>
-<%~ include("partials/portal-admin-nav") %>
+<%~ include("../partials/portal-admin-nav") %>
 
 <section class="panel" aria-labelledby="portal-sup-filter-title">
   <h2 id="portal-sup-filter-title">筛选</h2>

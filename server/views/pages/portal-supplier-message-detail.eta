@@ -7,7 +7,7 @@
     <span class="badge badge-info"><%= it.root.senderTypeLabel %></span>
   </p>
 </section>
-<%~ include("partials/portal-supplier-nav") %>
+<%~ include("../partials/portal-supplier-nav") %>
 
 <section class="panel" aria-labelledby="portal-sup-msg-root-title">
   <h2 id="portal-sup-msg-root-title">留言主题</h2>
@@ -50,7 +50,7 @@
   <h2 id="portal-sup-msg-reply-form-title"><%= it.replyForm.title %></h2>
   <form method="post" action="<%= it.replyForm.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.replyForm.idempotencyKey %>">
-<%~ include("partials/portal-form-fields", { fields: it.replyForm.fields, idPrefix: 'srep' }) %>
+<%~ include("../partials/portal-form-fields", { fields: it.replyForm.fields, idPrefix: 'srep' }) %>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.replyForm.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.replyForm.cancelHref %>">取消</a>

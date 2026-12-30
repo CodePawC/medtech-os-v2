@@ -3,7 +3,7 @@
   <h1 id="portal-ann-form-title"><%= it.form.title %></h1>
   <p class="muted">新建公告保存为草稿（draft），可在列表页发布；已归档公告只读。保存经命令处理器（行锁 + 版本 + 幂等 + 审计/outbox 同事务）。</p>
 </section>
-<%~ include("partials/portal-admin-nav") %>
+<%~ include("../partials/portal-admin-nav") %>
 
 <% if (it.error) { %>
   <p class="form-error" role="alert"><%= it.error %></p>

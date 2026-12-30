@@ -12,7 +12,7 @@
     <a class="button button-secondary" href="/portal/public">公开门户预览</a>
   </div>
 </section>
-<%~ include("partials/portal-admin-nav") %>
+<%~ include("../partials/portal-admin-nav") %>
 
 <% if (!it.canWrite) { %>
 <p class="readonly-notice" role="note">当前角色仅可查看供应商协同档案；绑定账号、登记资质、创建单据与流转操作需要 portal:write 权限（管理员）。</p>
@@ -54,7 +54,7 @@
   <h2 id="portal-sup-bind-form-title"><%= it.bindForm.title %></h2>
   <form method="post" action="<%= it.bindForm.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.bindForm.idempotencyKey %>">
-<%~ include("partials/portal-form-fields", { fields: it.bindForm.fields, idPrefix: 'bind' }) %>
+<%~ include("../partials/portal-form-fields", { fields: it.bindForm.fields, idPrefix: 'bind' }) %>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.bindForm.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.bindForm.cancelHref %>">取消</a>
@@ -95,7 +95,7 @@
   <h2 id="portal-sup-qual-form-title"><%= it.qualificationForm.title %></h2>
   <form method="post" action="<%= it.qualificationForm.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.qualificationForm.idempotencyKey %>">
-<%~ include("partials/portal-form-fields", { fields: it.qualificationForm.fields, idPrefix: 'aqual' }) %>
+<%~ include("../partials/portal-form-fields", { fields: it.qualificationForm.fields, idPrefix: 'aqual' }) %>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.qualificationForm.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.qualificationForm.cancelHref %>">取消</a>
@@ -152,7 +152,7 @@
   <h2 id="portal-sup-order-form-title"><%= it.orderForm.title %></h2>
   <form method="post" action="<%= it.orderForm.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.orderForm.idempotencyKey %>">
-<%~ include("partials/portal-form-fields", { fields: it.orderForm.fields, idPrefix: 'aord' }) %>
+<%~ include("../partials/portal-form-fields", { fields: it.orderForm.fields, idPrefix: 'aord' }) %>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.orderForm.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.orderForm.cancelHref %>">取消</a>
@@ -192,7 +192,7 @@
   <h2 id="portal-sup-contract-form-title"><%= it.contractForm.title %></h2>
   <form method="post" action="<%= it.contractForm.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.contractForm.idempotencyKey %>">
-<%~ include("partials/portal-form-fields", { fields: it.contractForm.fields, idPrefix: 'acon' }) %>
+<%~ include("../partials/portal-form-fields", { fields: it.contractForm.fields, idPrefix: 'acon' }) %>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.contractForm.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.contractForm.cancelHref %>">取消</a>
@@ -250,7 +250,7 @@
   <h2 id="portal-sup-invoice-form-title"><%= it.invoiceForm.title %></h2>
   <form method="post" action="<%= it.invoiceForm.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.invoiceForm.idempotencyKey %>">
-<%~ include("partials/portal-form-fields", { fields: it.invoiceForm.fields, idPrefix: 'ainv' }) %>
+<%~ include("../partials/portal-form-fields", { fields: it.invoiceForm.fields, idPrefix: 'ainv' }) %>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.invoiceForm.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.invoiceForm.cancelHref %>">取消</a>
@@ -281,7 +281,7 @@
       <div class="portal-form-inline">
         <form method="post" action="<%= m.replyForm.action %>" class="form">
           <input type="hidden" name="_idempotencyKey" value="<%= m.replyForm.idempotencyKey %>">
-<%~ include("partials/portal-form-fields", { fields: m.replyForm.fields, idPrefix: `mrep-${m.id}` }) %>
+<%~ include("../partials/portal-form-fields", { fields: m.replyForm.fields, idPrefix: `mrep-${m.id}` }) %>
           <div class="form-actions">
             <button type="submit" class="button"><%= m.replyForm.submitLabel %></button>
           </div>
@@ -299,7 +299,7 @@
   <h2 id="portal-sup-message-form-title"><%= it.messageForm.title %></h2>
   <form method="post" action="<%= it.messageForm.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.messageForm.idempotencyKey %>">
-<%~ include("partials/portal-form-fields", { fields: it.messageForm.fields, idPrefix: 'amsg' }) %>
+<%~ include("../partials/portal-form-fields", { fields: it.messageForm.fields, idPrefix: 'amsg' }) %>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.messageForm.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.messageForm.cancelHref %>">取消</a>

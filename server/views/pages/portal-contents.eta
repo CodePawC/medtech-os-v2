@@ -9,7 +9,7 @@
     <a class="button button-secondary" href="/portal/contacts">联系渠道与到期提醒</a>
   </div>
 </section>
-<%~ include("partials/portal-admin-nav") %>
+<%~ include("../partials/portal-admin-nav") %>
 
 <nav class="tabs" aria-label="内容分区">
 <% for (const tab of it.tabs) { %>

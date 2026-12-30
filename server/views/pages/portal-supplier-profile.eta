@@ -3,7 +3,7 @@
   <p class="lead"><strong><%= it.profile.displayName %></strong> · 供应商编码 <strong><%= it.profile.supplierCode %></strong> · 当前用户：<strong><%= it.principalName %></strong></p>
   <p class="muted">仅展示本企业协同档案与资质；供应商身份由服务端按登录账号解析，不接受客户端传入的供应商编号。</p>
 </section>
-<%~ include("partials/portal-supplier-nav") %>
+<%~ include("../partials/portal-supplier-nav") %>
 
 <% if (it.error) { %>
   <p class="form-error" role="alert"><%= it.error %></p>
@@ -56,7 +56,7 @@
   <p class="hint">资质到期前 30 天进入工作台提醒；到期日不得早于发证日。</p>
   <form method="post" action="<%= it.form.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.form.idempotencyKey %>">
-<%~ include("partials/portal-form-fields", { fields: it.form.fields, idPrefix: 'sq' }) %>
+<%~ include("../partials/portal-form-fields", { fields: it.form.fields, idPrefix: 'sq' }) %>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.form.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.form.cancelHref %>">取消</a>
