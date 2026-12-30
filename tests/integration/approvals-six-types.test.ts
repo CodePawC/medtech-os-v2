@@ -102,7 +102,9 @@ describe('S3-c 集成：5 个新类型 创建 → 更新草稿 → 提交 → �
     } else if (type === 'loan_extension') {
       const d = await h.pool.query('SELECT requested_due_date, extension_reason FROM approval_loan_extension_details WHERE application_id = $1', [id]);
       expect(d.rows[0].requested_due_date).toBeInstanceOf(Date);
-      expect((d.rows[0].requested_due_date as Date).toISOString().slice(0, 10)).toBe('2026-05-14');
+      const reqDue = d.rows[0].requested_due_date as Date;
+      const ymd = `${reqDue.getFullYear()}-${String(reqDue.getMonth() + 1).padStart(2, '0')}-${String(reqDue.getDate()).padStart(2, '0')}`;
+      expect(ymd).toBe('2026-05-15');
       expect(String(d.rows[0].extension_reason)).toContain('月底');
     } else if (type === 'overdue_filing') {
       const d = await h.pool.query('SELECT refurbish_cost, stability_test_report_no FROM approval_overdue_filing_details WHERE application_id = $1', [id]);
