@@ -80,10 +80,13 @@ for (const file of [...cssFiles, ...tplFiles]) {
 }
 if (bannedHits === 0) ok(`禁用清单扫描通过（${cssFiles.length} CSS + ${tplFiles.length} 模板，无 color-mix/oklch/@layer/@property/nesting 等）`);
 
-// 4) es-check：增强脚本 ES2019；htmx-init.js ES2019
+// 4) es-check：既有增强脚本 ES2019；议价房间脚本使用动态 import()（ES2020）且仅进房间时按需加载；vendor 第三方 bundle 不校验
 const es1 = run(bin('es-check'), ['es2019', 'public/js/htmx-init.js', 'public/js/app.js', 'public/js/app.src.js']);
 if (es1.status === 0) ok('es-check es2019 通过：public/js/htmx-init.js, app.js, app.src.js');
 else fail(`es-check 失败：\n${es1.out}`);
+const es2 = run(bin('es-check'), ['es2020', 'public/js/negotiation-room.js', 'public/js/negotiation-room.src.js']);
+if (es2.status === 0) ok('es-check es2020 通过：public/js/negotiation-room.js, negotiation-room.src.js（动态 import()，仅房间页加载）');
+else fail(`es-check 失败（negotiation-room）：\n${es2.out}`);
 
 // 5) browserslist 基线
 const bl = runNpx(['browserslist']);

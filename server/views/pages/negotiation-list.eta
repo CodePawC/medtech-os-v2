@@ -1,0 +1,52 @@
+<section class="hero" aria-labelledby="negotiations-title">
+  <h1 id="negotiations-title">阳光议价</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 场议价</p>
+<% if (it.canCreate) { %>
+  <p><a class="button" href="/negotiations/new">新建议价</a></p>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">筛选</h2>
+  <form method="get" action="/negotiations" class="filters">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="议价号 / 标题 / 说明 / 主持人">
+    </div>
+    <div class="field">
+      <label for="filter-status">状态</label>
+      <select id="filter-status" name="status">
+<% for (const opt of it.selects.statusOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <button type="submit" class="button">筛选</button>
+  </form>
+</section>
+
+<section class="cards" aria-label="议价列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty">暂无议价会话。</p>
+<% } %>
+<% for (const row of it.rows) { %>
+  <article class="card neg-card">
+    <div class="card-head">
+      <h2><a class="neg-title-link" href="<%= row.href %>"><%= row.title %></a></h2>
+      <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
+    </div>
+    <p class="muted">议价编号 <%= row.id %> · 主持人 <%= row.hostName %></p>
+    <div class="neg-meta">
+      <span>当前轮次：<%= row.currentRoundNo %></span>
+      <span>轮次状态：<%= row.roundOpen ? '开放中' : '未开放' %></span>
+      <span>更新：<%= row.updatedAt %></span>
+    </div>
+    <div class="action-bar">
+      <a class="button button-secondary" href="<%= row.href %>">查看详情</a>
+      <a class="button button-secondary" href="/negotiations/<%= row.id %>/room">进入房间</a>
+    </div>
+  </article>
+<% } %>
+</section>
+
+<%~ include("../partials/pagination", { pagination: it.pagination }) %>

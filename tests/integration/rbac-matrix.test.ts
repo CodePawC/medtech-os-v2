@@ -11,6 +11,7 @@ import {
   SKIP_ALLOW,
   headersFor,
 } from './rbac-matrix-probes.js';
+import { NEGOTIATION_SKIP_ALLOW, negotiationConcretePath, negotiationProbePayload } from './rbac-matrix-negotiation.js';
 
 let h: TestHarness;
 
@@ -27,10 +28,11 @@ describe('RBAC 权限矩阵集成（每接口 × 每角色：匿名页面 302 / 
     for (const ep of PERMISSION_MATRIX) {
       if (ep.expected.anonymous === 'allow') continue;
       if (ep.method === 'GET' && ep.path === '/api/v2/events') continue; // SSE 在下方单独验证
-      const url = concretePath(ep.path, null);
+      const url = negotiationConcretePath(ep.path) ?? concretePath(ep.path, null);
       const isSsrPageGet = ep.method === 'GET' && !ep.path.startsWith('/api/');
       const headers = isSsrPageGet ? { ...headersFor(ep.method, ep.path, null), accept: 'text/html' } : headersFor(ep.method, ep.path, null);
-      const res = await h.app.inject({ method: ep.method, url, headers, payload: payloadFor(ep.method, ep.path, null) as never });
+      const probe = negotiationProbePayload(ep.method, ep.path, null) ?? payloadFor(ep.method, ep.path, null);
+      const res = await h.app.inject({ method: ep.method, url, headers, payload: probe as never });
       if (isSsrPageGet) {
         expect(res.statusCode, `${ep.method} ${ep.path}`).toBe(302);
         expect(res.headers.location, `${ep.method} ${ep.path}`).toBe(`/login?next=${encodeURIComponent(url)}`);
@@ -42,7 +44,8 @@ describe('RBAC 权限矩阵集成（每接口 × 每角色：匿名页面 302 / 
     }
     for (const ep of PERMISSION_MATRIX.filter((e) => e.expected.anonymous === 'allow')) {
       if (ep.path === '/api/v2/events' || ep.path === '/login') continue; // 登录表单 POST 单独在 auth 集成测试验证
-      const res = await h.app.inject({ method: ep.method, url: concretePath(ep.path, null), headers: headersFor(ep.method, ep.path, null), payload: payloadFor(ep.method, ep.path, null) as never });
+      const probe = negotiationProbePayload(ep.method, ep.path, null) ?? payloadFor(ep.method, ep.path, null);
+      const res = await h.app.inject({ method: ep.method, url: negotiationConcretePath(ep.path) ?? concretePath(ep.path, null), headers: headersFor(ep.method, ep.path, null), payload: probe as never });
       expect([401, 403], `${ep.method} ${ep.path} -> ${res.statusCode} ${res.body}`).not.toContain(res.statusCode);
     }
   });
@@ -56,9 +59,9 @@ describe('RBAC 权限矩阵集成（每接口 × 每角色：匿名页面 302 / 
         if (ep.method === 'GET' && ep.path === '/api/v2/events') continue;
         const res = await h.app.inject({
           method: ep.method,
-          url: concretePath(ep.path, role),
+          url: negotiationConcretePath(ep.path) ?? concretePath(ep.path, role),
           headers: headersFor(ep.method, ep.path, tokens[role]!),
-          payload: payloadFor(ep.method, ep.path, role) as never,
+          payload: (negotiationProbePayload(ep.method, ep.path, role) ?? payloadFor(ep.method, ep.path, role)) as never,
         });
         expect(res.statusCode, `${role} ${ep.method} ${ep.path}`).toBe(403);
         expect(res.json(), `${role} ${ep.method} ${ep.path}`).toMatchObject({ success: false, error: { code: 'FORBIDDEN', details: { requiredPermission: ep.permission } } });
@@ -74,10 +77,11 @@ describe('RBAC 权限矩阵集成（每接口 × 每角色：匿名页面 302 / 
         if (ep.expected[role as Subject] !== 'allow') continue;
         if (ep.method === 'GET' && ep.path === '/api/v2/events') continue;
         if (SKIP_ALLOW.has(`${ep.method} ${ep.path}`)) continue;
-        const payload = ep.path === '/api/v2/roles/:code/permissions' ? { permissions: [...ROLE_PERMISSION_SEED.viewer] } : payloadFor(ep.method, ep.path, role);
+        if (NEGOTIATION_SKIP_ALLOW.includes(`${ep.method} ${ep.path}`)) continue;
+        const payload = ep.path === '/api/v2/roles/:code/permissions' ? { permissions: [...ROLE_PERMISSION_SEED.viewer] } : (negotiationProbePayload(ep.method, ep.path, role) ?? payloadFor(ep.method, ep.path, role));
         const res = await h.app.inject({
           method: ep.method,
-          url: concretePath(ep.path, role),
+          url: negotiationConcretePath(ep.path) ?? concretePath(ep.path, role),
           headers: headersFor(ep.method, ep.path, tokens[role]!),
           payload: payload as never,
         });

@@ -58,6 +58,12 @@ export const PERMISSIONS = {
   PROJECT_WRITE: 'project:write',
   TENDER_READ: 'tender:read',
   TENDER_WRITE: 'tender:write',
+  NEGOTIATION_READ: 'negotiation:read',
+  NEGOTIATION_CREATE: 'negotiation:create',
+  NEGOTIATION_QUOTE: 'negotiation:quote',
+  NEGOTIATION_HOST: 'negotiation:host',
+  NEGOTIATION_SIGNOFF: 'negotiation:signoff',
+  NEGOTIATION_ARCHIVE: 'negotiation:archive',
 } as const;
 
 export type KnownPermission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -122,6 +128,12 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: PERMISSIONS.PROJECT_WRITE, module: 'project', description: '维护项目台账、项目状态、里程碑与周报' },
   { key: PERMISSIONS.TENDER_READ, module: 'tender', description: '查看招标项目与投标人登记' },
   { key: PERMISSIONS.TENDER_WRITE, module: 'tender', description: '维护招标项目、投标人登记与招标流程动作' },
+  { key: PERMISSIONS.NEGOTIATION_READ, module: 'negotiation', description: '查看阳光议价列表/详情/报价与日志（供应商按身份隔离）' },
+  { key: PERMISSIONS.NEGOTIATION_CREATE, module: 'negotiation', description: '创建阳光议价会话' },
+  { key: PERMISSIONS.NEGOTIATION_QUOTE, module: 'negotiation', description: '提交供应商正式报价' },
+  { key: PERMISSIONS.NEGOTIATION_HOST, module: 'negotiation', description: '主持议价房间（准入/静音/暂停/开关轮次/退回报价/结束）' },
+  { key: PERMISSIONS.NEGOTIATION_SIGNOFF, module: 'negotiation', description: '议价结果会签' },
+  { key: PERMISSIONS.NEGOTIATION_ARCHIVE, module: 'negotiation', description: '归档议价会话（归档后只读）' },
 ];
 
 export const ROLE_CATALOG: readonly RoleDefinition[] = [
@@ -155,6 +167,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.LIFECYCLE_READ,
     PERMISSIONS.PROJECT_READ,
     PERMISSIONS.TENDER_READ,
+    PERMISSIONS.NEGOTIATION_READ,
   ],
   engineer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -184,6 +197,11 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.PROJECT_WRITE,
     PERMISSIONS.TENDER_READ,
     PERMISSIONS.TENDER_WRITE,
+    PERMISSIONS.NEGOTIATION_READ,
+    PERMISSIONS.NEGOTIATION_CREATE,
+    PERMISSIONS.NEGOTIATION_QUOTE,
+    PERMISSIONS.NEGOTIATION_HOST,
+    PERMISSIONS.NEGOTIATION_SIGNOFF,
   ],
   viewer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -203,6 +221,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.LIFECYCLE_READ,
     PERMISSIONS.PROJECT_READ,
     PERMISSIONS.TENDER_READ,
+    PERMISSIONS.NEGOTIATION_READ,
   ],
 };
 

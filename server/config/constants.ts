@@ -87,7 +87,19 @@ export const PROJECT_TABLES = [
 ] as const;
 export type ProjectTable = (typeof PROJECT_TABLES)[number];
 
-/** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 基础表 + S2 认证/RBAC 表 + S3 审批样板表 + S4 基础档案/设备 + S5 通知公告 + S6 附件 + S5-a 巡检/风险待办 + S5-b 项目/招标）。 */
+/** S5-c 阳光议价表清单（0013_negotiation；与 registry.ts TABLES 同步维护）。 */
+export const S7_TABLES = [
+  'negotiations',
+  'negotiation_rounds',
+  'negotiation_quotes',
+  'negotiation_logs',
+  'negotiation_signoffs',
+  'negotiation_participants',
+  'negotiation_recordings',
+] as const;
+export type S7Table = (typeof S7_TABLES)[number];
+
+/** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 基础表 + S2 认证/RBAC 表 + S3 审批样板表 + S4 基础档案/设备 + S5 通知公告 + S6 附件 + S5-a 巡检/风险待办 + S5-b 项目/招标 + S5-c 阳光议价）。 */
 export const S1_TABLES = [
   'idempotency_keys',
   'outbox_events',
@@ -100,6 +112,7 @@ export const S1_TABLES = [
   ...S6_TABLES,
   ...INSPECTIONS_TABLES,
   ...PROJECT_TABLES,
+  ...S7_TABLES,
 ] as const;
 export type S1Table = (typeof S1_TABLES)[number];
 

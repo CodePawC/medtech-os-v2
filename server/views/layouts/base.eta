@@ -27,6 +27,9 @@
 <% if (it.assets.inspectionsCss) { %>
   <link rel="stylesheet" href="<%= it.assets.inspectionsCss %>">
 <% } %>
+<% if (it.assets.negotiationCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.negotiationCss %>">
+<% } %>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>

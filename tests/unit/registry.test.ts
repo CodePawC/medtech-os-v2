@@ -44,11 +44,18 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
         'project_weekly_reports',
         'tenders',
         'tender_bidders',
+        'negotiations',
+        'negotiation_rounds',
+        'negotiation_quotes',
+        'negotiation_logs',
+        'negotiation_signoffs',
+        'negotiation_participants',
+        'negotiation_recordings',
         'pgmigrations',
       ]),
     );
     for (const t of TABLES) expect(t.backup).toBe(BACKUP_STRATEGY);
-    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0011']);
+    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0011', '0013']);
     expect(MIGRATIONS[1]?.tables).toEqual(
       expect.arrayContaining(['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings']),
     );
@@ -74,6 +81,16 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
     expect(MIGRATIONS[8]?.tables).toEqual(['inspection_plans', 'inspection_plan_items', 'inspection_tasks', 'inspection_task_items', 'inspection_risks', 'inspection_risk_logs']);
     expect(MIGRATIONS[9]?.file).toBe('0011_projects.ts');
     expect(MIGRATIONS[9]?.tables).toEqual(['projects', 'project_milestones', 'project_weekly_reports', 'tenders', 'tender_bidders']);
+    expect(MIGRATIONS[10]?.file).toBe('0013_negotiation.ts');
+    expect(MIGRATIONS[10]?.tables).toEqual([
+      'negotiations',
+      'negotiation_rounds',
+      'negotiation_quotes',
+      'negotiation_logs',
+      'negotiation_signoffs',
+      'negotiation_participants',
+      'negotiation_recordings',
+    ]);
   });
 
   it('outbox_events.event_data 登记为 JSONB 白名单例外（仅投递信封、永不查询）', () => {

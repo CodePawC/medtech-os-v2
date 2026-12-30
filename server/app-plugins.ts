@@ -22,7 +22,7 @@ export async function registerDocs(app: AppInstance): Promise<void> {
   await app.register(fastifySwagger, {
     openapi: {
       openapi: '3.1.0',
-      info: { title: 'MEDTECH OS v2 API', version: '0.8.0', description: 'S2 auth/RBAC/audit + S2-b approvals + S3-a master-data/equipment + S3-b workorders + S3-d notices + S3-e attachments + S5-a inspections + S5-b projects/key-projects/tenders 契约（内网文档）' },
+      info: { title: 'MEDTECH OS v2 API', version: '0.9.0', description: 'S2 auth/RBAC/audit + S2-b approvals + S3-a master-data/equipment + S3-b workorders + S3-d notices + S3-e attachments + S5-a inspections + S5-b projects/key-projects/tenders + S5-c negotiation 契约（内网文档）' },
     },
   });
   await app.register(fastifySwaggerUi, { routePrefix: DOCS_PATH.replace(/^\//, '') });

@@ -1,0 +1,61 @@
+<section class="hero neg-room" aria-labelledby="room-title">
+  <p><a href="/negotiations/<%= it.negotiation.id %>">← 返回议价详情</a></p>
+  <h1 id="room-title">议价房间 · <%= it.negotiation.title %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.negotiation.statusTone %>"><%= it.negotiation.statusLabel %></span>
+    <span class="muted">议价编号 <%= it.negotiation.id %> · 版本 v<%= it.negotiation.version %></span>
+  </p>
+<% if (it.livekitNotice) { %>
+  <p class="neg-notice" role="note"><%= it.livekitNotice %></p>
+<% } %>
+</section>
+
+<div id="neg-room-root"
+     class="neg-room-root"
+     data-negotiation-id="<%= it.negotiation.id %>"
+     data-version="<%= it.negotiation.version %>"
+     data-livekit-url="<%= it.livekitUrl %>"
+     data-livekit-configured="<%= it.viewer.livekitConfigured ? 'true' : 'false' %>"
+     data-room-script="<%= it.roomScript %>"
+     data-poll-ms="6000">
+  <section class="panel" aria-labelledby="room-conn-title">
+    <h2 id="room-conn-title">连接状态</h2>
+    <p id="neg-conn-status" class="neg-conn-status" role="status" aria-live="polite">正在初始化…</p>
+    <div class="neg-actions">
+      <button type="button" class="button" id="neg-audio-btn" disabled>开启音频（需点击授权）</button>
+      <button type="button" class="button button-secondary" id="neg-video-btn" disabled>开启视频（默认关闭）</button>
+      <button type="button" class="button button-secondary" id="neg-refresh-btn">刷新快照</button>
+    </div>
+    <p class="muted">手机进房间默认关闭摄像头，仅音频；可手动开启视频。iOS Safari 15+ 需点击“开启音频”后才能播放。内网自签 CA 需在手机安装根 CA。</p>
+  </section>
+
+  <section class="panel" aria-labelledby="room-live-title">
+    <h2 id="room-live-title">实时快照</h2>
+    <dl class="kv" id="neg-snapshot">
+      <dt>状态</dt><dd data-field="status"><%= it.negotiation.statusLabel %></dd>
+      <dt>当前轮次</dt><dd data-field="round"><%= it.negotiation.currentRoundNo %>（<%= it.negotiation.roundOpen ? '开放中' : '未开放' %>）</dd>
+      <dt>最新版本</dt><dd data-field="version"><%= it.negotiation.version %></dd>
+      <dt>最近更新</dt><dd data-field="updated"><%= it.negotiation.updatedAtText %></dd>
+    </dl>
+    <noscript><p class="neg-notice">当前浏览器未启用脚本：房间实时快照不可用，可返回详情页查看并提交报价。</p></noscript>
+  </section>
+
+  <section class="panel" aria-labelledby="room-quote-title">
+    <h2 id="room-quote-title">快速报价</h2>
+<% if (it.canQuote) { %>
+    <form method="post" action="/negotiations/<%= it.negotiation.id %>/quote" class="neg-action-form" data-confirm="确认提交报价？提交后本轮不可修改。">
+      <input type="hidden" name="expectedVersion" value="<%= it.negotiation.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.actionKey.quote %>">
+      <label for="room-quote-amount">报价金额（元）</label>
+      <input id="room-quote-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="例如 128000.00" required>
+      <label for="room-quote-note">备注</label>
+      <textarea id="room-quote-note" name="note" rows="2" maxlength="500" placeholder="报价说明（可选）"></textarea>
+      <button type="submit" class="button">提交报价</button>
+    </form>
+<% } else { %>
+    <p class="muted">当前状态或身份不可提交报价，请返回详情页查看。</p>
+<% } %>
+  </section>
+</div>
+
+<script src="<%= it.roomScript %>" defer></script>
