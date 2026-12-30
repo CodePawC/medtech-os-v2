@@ -8,7 +8,7 @@
  */
 import type pg from 'pg';
 import { randomUUID } from 'node:crypto';
-import { AppError, ERROR_CODES, unprocessable } from '../../shared/errors.js';
+import { AppError, ERROR_CODES, forbidden, unprocessable } from '../../shared/errors.js';
 import { HTTP_STATUS } from '../../config/constants.js';
 import type { RequestPrincipal } from '../../shared/request-auth.js';
 import { hasPermission, PERMISSIONS } from '../../shared/rbac.js';
@@ -108,6 +108,10 @@ export class ApprovalService {
   }
 
   async list(principal: RequestPrincipal, query: ListApprovalsQuery): Promise<ListResult> {
+    // 服务公开入口兜底鉴权：路由层已有 config.permission，但跨模块（如首页工作台）直接调用 service 时不经过路由守卫。
+    if (!hasPermission(principal, PERMISSIONS.APPROVAL_READ)) {
+      throw forbidden('无权限查看审批列表', { requiredPermission: PERMISSIONS.APPROVAL_READ });
+    }
     const filter = this.filterForTab(principal, query);
     if (filter.statuses !== undefined && filter.statuses.length === 0) return { items: [], total: 0 };
     const { rows, total } = await repo.listApplications(this.db(), filter, query.pageSize, (query.page - 1) * query.pageSize);
