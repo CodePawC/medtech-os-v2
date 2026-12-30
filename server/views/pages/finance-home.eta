@@ -1,0 +1,83 @@
+<section class="hero" aria-labelledby="finance-title">
+  <h1 id="finance-title">财务概览</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 合同 <strong><%= it.contractTotal %></strong> 份 · 发票 <strong><%= it.invoiceTotal %></strong> 张 · 预算 <strong><%= it.budgetTotal %></strong> 项 · 固定资产 <strong><%= it.assetTotal %></strong> 张</p>
+<% if (it.canWrite) { %>
+  <p><a class="button" href="/finance/contracts/new">新建合同</a> <a class="button button-secondary" href="/finance/invoices/new">登记发票</a> <a class="button button-secondary" href="/finance/budgets/new">新建预算</a> <a class="button button-secondary" href="/finance/fixed-assets/new">新建固定资产</a></p>
+<% } %>
+</section>
+
+<nav class="tabs" aria-label="财务模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="finance-stats" aria-label="财务统计">
+<% for (const stat of it.stats) { %>
+  <a class="finance-stat" href="<%= stat.href %>">
+    <span class="finance-stat-label"><%= stat.label %></span>
+    <span class="finance-stat-value"><%= stat.value %></span>
+  </a>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="expiring-title">
+  <h2 id="expiring-title">合同到期预警（<%= it.expiringCount %>）</h2>
+<% if (it.expiring.length === 0) { %>
+  <p class="empty">近 30 天内无到期合同。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const row of it.expiring) { %>
+    <article class="card finance-card">
+      <div class="card-head">
+        <h3><a class="finance-title-link" href="<%= row.detailHref %>"><%= row.name %></a></h3>
+        <span class="badge badge-<%= row.expiryTone %>"><%= row.expiryLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>合同编号</dt><dd><%= row.code %></dd>
+        <dt>相对方</dt><dd><%= row.counterparty %></dd>
+        <dt>金额</dt><dd><%= row.amountLabel %></dd>
+        <dt>到期</dt><dd><%= row.expiryReason %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button button-secondary" href="<%= row.detailHref %>">查看详情</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="pending-invoice-title">
+  <h2 id="pending-invoice-title">待处理发票（<%= it.pendingInvoiceCount %>）</h2>
+<% if (it.pendingInvoices.length === 0) { %>
+  <p class="empty">暂无待核验/待付款/核销中的发票。</p>
+<% } else { %>
+  <ul class="finance-list">
+<% for (const inv of it.pendingInvoices) { %>
+    <li class="finance-list-item">
+      <a href="<%= inv.detailHref %>"><%= inv.invoiceNo %></a>
+      <span class="badge badge-<%= inv.statusTone %>"><%= inv.statusLabel %></span>
+      <span class="muted"><%= inv.directionLabel %> · <%= inv.contractLabel %> · <%= inv.totalLabel %></span>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="overspend-title">
+  <h2 id="overspend-title">超支预警预算（<%= it.overspendCount %>）</h2>
+<% if (it.overspendBudgets.length === 0) { %>
+  <p class="empty">暂无超支预算。</p>
+<% } else { %>
+  <ul class="finance-list">
+<% for (const b of it.overspendBudgets) { %>
+    <li class="finance-list-item">
+      <a href="<%= b.detailHref %>"><%= b.code %> · <%= b.name %></a>
+      <span class="badge badge-danger"><%= b.overspendLabel %></span>
+      <span class="muted">执行 <%= b.percentLabel %> · 已执行 <%= b.executedLabel %> / 预算 <%= b.amountLabel %></span>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+</section>

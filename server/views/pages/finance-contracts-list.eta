@@ -1,0 +1,87 @@
+<section class="hero" aria-labelledby="contracts-title">
+  <h1 id="contracts-title">合同台账</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 份合同</p>
+<% if (it.canWrite) { %>
+  <p><a class="button" href="/finance/contracts/new">新建合同</a></p>
+<% } %>
+</section>
+
+<nav class="tabs" aria-label="财务模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">筛选</h2>
+  <form method="get" action="/finance/contracts" class="filters">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="编号 / 名称 / 相对方">
+    </div>
+    <div class="field">
+      <label for="filter-type">合同类型</label>
+      <select id="filter-type" name="contractType">
+<% for (const opt of it.selects.typeOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-status">状态</label>
+      <select id="filter-status" name="status">
+<% for (const opt of it.selects.statusOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+</section>
+
+<section aria-label="合同列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty">暂无符合条件的合同。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const row of it.rows) { %>
+    <article class="card finance-card">
+      <div class="card-head">
+        <h2><a class="finance-title-link" href="<%= row.detailHref %>"><%= row.name %></a></h2>
+        <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
+      </div>
+      <div class="finance-meta">
+        <span class="badge badge-muted"><%= row.typeLabel %></span>
+<% if (row.hasExpiry) { %>
+        <span class="badge badge-<%= row.expiryTone %>"><%= row.expiryLabel %>：<%= row.expiryReason %></span>
+<% } %>
+      </div>
+      <dl class="kv">
+        <dt>合同编号</dt><dd><%= row.code %></dd>
+        <dt>相对方</dt><dd><%= row.counterparty %></dd>
+        <dt>合同金额</dt><dd><%= row.amountLabel %></dd>
+        <dt>关联项目</dt><dd><%= row.projectLabel %></dd>
+        <dt>合同期限</dt><dd><%= row.periodLabel %></dd>
+        <dt>发票/变更</dt><dd><%= row.invoiceSummary %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button" href="<%= row.detailHref %>">查看详情</a>
+<% if (row.editHref) { %>
+        <a class="button button-secondary" href="<%= row.editHref %>">编辑</a>
+<% } %>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>

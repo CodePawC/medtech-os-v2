@@ -1,0 +1,48 @@
+<section class="hero finance-detail" aria-labelledby="detail-title">
+  <p><a href="<%= it.backHref %>">← 返回发票管理</a></p>
+  <h1 id="detail-title">发票 <%= it.invoice.invoiceNo %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.statusTone %>"><%= it.invoice.statusLabel %></span>
+    <span class="badge badge-muted"><%= it.invoice.directionLabel %></span>
+    <span class="muted">发票编号 <%= it.invoice.id %> · 版本 v<%= it.invoice.version %></span>
+  </p>
+  <div class="finance-actions">
+<% if (it.canEdit) { %>
+    <a class="button button-secondary" href="<%= it.editHref %>">编辑发票</a>
+<% } %>
+<% for (const act of it.statusActions) { %>
+    <form method="post" action="/finance/invoices/<%= it.invoice.id %>/status" class="inline-form">
+      <input type="hidden" name="action" value="<%= act.action %>">
+      <input type="hidden" name="expectedVersion" value="<%= it.invoice.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= act.key %>">
+      <button type="submit" class="button<%= act.primary ? '' : ' button-secondary' %>"><%= act.label %></button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="财务模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">发票信息</h2>
+  <dl class="kv">
+    <dt>发票号码</dt><dd><%= it.invoice.invoiceNo %></dd>
+    <dt>方向</dt><dd><%= it.invoice.directionLabel %></dd>
+    <dt>抬头/摘要</dt><dd><%= it.invoice.title ? it.invoice.title : '—' %></dd>
+    <dt>关联合同</dt><dd><%= it.contractLabel %></dd>
+    <dt>不含税金额</dt><dd><%= it.exclTaxLabel %></dd>
+    <dt>税额</dt><dd><%= it.taxLabel %></dd>
+    <dt>价税合计</dt><dd><%= it.totalLabel %></dd>
+    <dt>开票日期</dt><dd><%= it.invoice.issueDate %></dd>
+    <dt>核验</dt><dd><%= it.verifiedLabel %></dd>
+    <dt>登记人</dt><dd><%= it.invoice.createdByName %></dd>
+    <dt>更新时间</dt><dd><%= it.invoice.updatedAt %></dd>
+  </dl>
+<% if (it.invoice.remark) { %>
+  <p class="finance-text"><%= it.invoice.remark %></p>
+<% } %>
+</section>

@@ -67,6 +67,8 @@ export const PERMISSIONS = {
   PORTAL_READ: 'portal:read',
   PORTAL_WRITE: 'portal:write',
   PORTAL_SUPPLIER: 'portal:supplier',
+  FINANCE_READ: 'finance:read',
+  FINANCE_WRITE: 'finance:write',
 } as const;
 
 export type KnownPermission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -140,6 +142,8 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: PERMISSIONS.PORTAL_READ, module: 'portal', description: '查看门户内容、供应商协同档案与公开门户管理数据' },
   { key: PERMISSIONS.PORTAL_WRITE, module: 'portal', description: '维护公开门户内容/公告/联系渠道并发布门户公告' },
   { key: PERMISSIONS.PORTAL_SUPPLIER, module: 'portal', description: '供应商协同门户身份（需绑定 portal_supplier_accounts 后按供应商隔离访问）' },
+  { key: PERMISSIONS.FINANCE_READ, module: 'finance', description: '查看合同、发票、预算、固定资产与折旧台账' },
+  { key: PERMISSIONS.FINANCE_WRITE, module: 'finance', description: '维护合同与变更、发票、预算编制/执行、固定资产卡片与折旧计提' },
 ];
 
 export const ROLE_CATALOG: readonly RoleDefinition[] = [
@@ -175,6 +179,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.TENDER_READ,
     PERMISSIONS.NEGOTIATION_READ,
     PERMISSIONS.PORTAL_READ,
+    PERMISSIONS.FINANCE_READ,
   ],
   engineer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -211,6 +216,8 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.NEGOTIATION_SIGNOFF,
     PERMISSIONS.PORTAL_READ,
     PERMISSIONS.PORTAL_SUPPLIER,
+    PERMISSIONS.FINANCE_READ,
+    PERMISSIONS.FINANCE_WRITE,
   ],
   viewer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -232,6 +239,7 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.TENDER_READ,
     PERMISSIONS.NEGOTIATION_READ,
     PERMISSIONS.PORTAL_READ,
+    PERMISSIONS.FINANCE_READ,
   ],
 };
 

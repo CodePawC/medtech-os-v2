@@ -68,6 +68,30 @@ export function concretePath(path: string, role: string | null): string {
       .replace('/api/v2/inspection-risks/:id', '/api/v2/inspection-risks/IR-00000000000000000000')
       .replace('/inspection-risks/:id', '/inspection-risks/IR-00000000000000000000');
   }
+  // 财务（S5-b）：合法格式但不存在于库中的 ID（鉴权先于业务 404，避免 allow 循环改动真实数据）
+  if (path.startsWith('/api/v2/finance/contracts/:id') || path.startsWith('/finance/contracts/:id')) {
+    return path
+      .replace('/api/v2/finance/contracts/:id', '/api/v2/finance/contracts/CT-00000000000000000000')
+      .replace('/finance/contracts/:id', '/finance/contracts/CT-00000000000000000000');
+  }
+  if (path.startsWith('/api/v2/finance/invoices/:id') || path.startsWith('/finance/invoices/:id')) {
+    return path
+      .replace('/api/v2/finance/invoices/:id', '/api/v2/finance/invoices/INV-00000000000000000000')
+      .replace('/finance/invoices/:id', '/finance/invoices/INV-00000000000000000000');
+  }
+  if (path.startsWith('/api/v2/finance/budgets/:id') || path.startsWith('/finance/budgets/:id')) {
+    return path
+      .replace('/api/v2/finance/budgets/:id', '/api/v2/finance/budgets/BDG-00000000000000000000')
+      .replace('/finance/budgets/:id', '/finance/budgets/BDG-00000000000000000000');
+  }
+  if (path.startsWith('/api/v2/finance/fixed-assets/:id') || path.startsWith('/finance/fixed-assets/:id')) {
+    return path
+      .replace('/api/v2/finance/fixed-assets/:id', '/api/v2/finance/fixed-assets/FA-00000000000000000000')
+      .replace('/finance/fixed-assets/:id', '/finance/fixed-assets/FA-00000000000000000000');
+  }
+  if (path.startsWith('/api/v2/finance/depreciation/:id')) {
+    return path.replace('/api/v2/finance/depreciation/:id', '/api/v2/finance/depreciation/DPR-00000000000000000000');
+  }
   // 通用附件（S3-e）：具体前缀优先，避免通用 :id 误伤（鉴权先于业务 404）
   if (path.startsWith('/api/v2/attachments/:id')) {
     return path.replace('/api/v2/attachments/:id', '/api/v2/attachments/ATT-00000000000000000000');
@@ -255,6 +279,49 @@ export function payloadFor(method: string, path: string, role: string | null): u
   }
   if (path === '/api/v2/inspection-risks/:id/rectify' || path === '/inspection-risks/:id/rectify') {
     return { expectedVersion: 1, rectificationNote: '探针整改说明', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  // ---- 财务（S5-b）：合法形状探针载荷（不存在 ID + 合法字段 → 404/422，<500，不写库） ----
+  if (path === '/api/v2/finance/contracts' || path === '/finance/contracts') {
+    return { code: `CTP${role ?? 'anon'}`, name: '权限矩阵探针合同', contractType: 'equipment_procurement', counterparty: '探针相对方', amount: '1000.00', startDate: '2027-01-01', endDate: '2027-12-31', status: 'active', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/finance/contracts/:id' || path === '/finance/contracts/:id') {
+    return { expectedVersion: 1, code: `CTP${role ?? 'anon'}`, name: '权限矩阵探针合同', contractType: 'equipment_procurement', counterparty: '探针相对方', amount: '1000.00', startDate: '2027-01-01', endDate: '2027-12-31', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/finance/contracts/:id/status' || path === '/finance/contracts/:id/status') {
+    return { action: 'archive', expectedVersion: 1, comment: '探针', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/finance/contracts/:id/changes' || path === '/finance/contracts/:id/changes') {
+    return { changeType: 'amount', changeDate: '2027-03-01', amountDelta: '100.00', reason: '探针变更', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/finance/invoices' || path === '/finance/invoices') {
+    return { direction: 'issued', invoiceNo: `INV-PROBE-${role ?? 'anon'}`, title: '探针发票', amountExclTax: '100.00', taxRate: '13', issueDate: '2027-01-10', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/finance/invoices/:id' || path === '/finance/invoices/:id') {
+    return { expectedVersion: 1, direction: 'issued', invoiceNo: `INV-PROBE-${role ?? 'anon'}`, title: '探针发票', amountExclTax: '100.00', taxRate: '13', issueDate: '2027-01-10', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/finance/invoices/:id/status' || path === '/finance/invoices/:id/status') {
+    return { action: 'verify', expectedVersion: 1, comment: '探针', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/finance/budgets' || path === '/finance/budgets') {
+    return { code: `BDGP${role ?? 'anon'}`, name: '权限矩阵探针预算', year: 2027, category: 'equipment', amount: '1000.00', status: 'draft', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/finance/budgets/:id' || path === '/finance/budgets/:id') {
+    return { expectedVersion: 1, code: `BDGP${role ?? 'anon'}`, name: '权限矩阵探针预算', year: 2027, category: 'equipment', amount: '1000.00', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/finance/budgets/:id/status' || path === '/finance/budgets/:id/status') {
+    return { action: 'approve', expectedVersion: 1, comment: '探针', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/finance/budgets/:id/executions' || path === '/finance/budgets/:id/executions') {
+    return { amount: '100.00', expectedVersion: 1, note: '探针执行', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/finance/fixed-assets' || path === '/finance/fixed-assets') {
+    return { cardNo: `FAP-${role ?? 'anon'}`, name: '权限矩阵探针资产', category: 'medical_equipment', originalValue: '10000.00', residualRate: '5', usefulLifeYears: 5, depreciationMethod: 'straight_line', startDate: '2027-01-01', status: 'in_use', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/finance/fixed-assets/:id' || path === '/finance/fixed-assets/:id') {
+    return { expectedVersion: 1, cardNo: `FAP-${role ?? 'anon'}`, name: '权限矩阵探针资产', category: 'medical_equipment', originalValue: '10000.00', residualRate: '5', usefulLifeYears: 5, depreciationMethod: 'straight_line', startDate: '2027-01-01', status: 'in_use', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/finance/depreciation' || path === '/finance/depreciation') {
+    return { assetId: 'FA-00000000000000000000', period: '2027-01', note: '探针计提', _idempotencyKey: `matrix-${role ?? 'anon'}` };
   }
   // 通用附件（S3-e）：不支持的 MIME 探针 → 415（<500），不写库、不依赖存储配置
   if (path === '/api/v2/attachments') {

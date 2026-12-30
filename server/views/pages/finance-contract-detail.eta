@@ -1,0 +1,127 @@
+<section class="hero finance-detail" aria-labelledby="detail-title">
+  <p><a href="<%= it.backHref %>">← 返回合同台账</a></p>
+  <h1 id="detail-title"><%= it.contract.name %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.statusTone %>"><%= it.contract.statusLabel %></span>
+<% if (it.hasExpiry) { %>
+    <span class="badge badge-<%= it.expiryTone %>">到期：<%= it.contract.expiryLabel %>（<%= it.contract.expiryReason %>）</span>
+<% } %>
+    <span class="badge badge-muted"><%= it.contract.contractTypeLabel %></span>
+    <span class="muted">合同编号 <%= it.contract.code %> · 版本 v<%= it.contract.version %></span>
+  </p>
+<% if (it.readOnlyNotice) { %>
+  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  <div class="finance-actions">
+<% if (it.canEdit) { %>
+    <a class="button button-secondary" href="<%= it.editHref %>">编辑合同</a>
+<% } %>
+<% for (const act of it.statusActions) { %>
+    <form method="post" action="/finance/contracts/<%= it.contract.id %>/status" class="inline-form">
+      <input type="hidden" name="action" value="<%= act.action %>">
+      <input type="hidden" name="expectedVersion" value="<%= it.contract.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= act.key %>">
+      <button type="submit" class="button<%= act.primary ? '' : ' button-secondary' %>"><%= act.label %></button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="财务模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">合同信息</h2>
+  <dl class="kv">
+    <dt>合同编号</dt><dd><%= it.contract.code %></dd>
+    <dt>合同类型</dt><dd><%= it.contract.contractTypeLabel %></dd>
+    <dt>相对方</dt><dd><%= it.contract.counterparty %></dd>
+    <dt>合同金额</dt><dd><%= it.amountLabel %></dd>
+    <dt>已开票金额</dt><dd><%= it.invoicedTotalLabel %>（<%= it.contract.invoiceCount %> 张发票）</dd>
+    <dt>关联项目</dt><dd><%= it.projectLabel %></dd>
+    <dt>合同期限</dt><dd><%= it.periodLabel %></dd>
+    <dt>到期预警</dt><dd><% if (it.hasExpiry) { %><%= it.contract.expiryLabel %>：<%= it.contract.expiryReason %><% } else { %>正常<% } %></dd>
+    <dt>创建人</dt><dd><%= it.contract.createdByName %></dd>
+    <dt>更新时间</dt><dd><%= it.contract.updatedAt %></dd>
+  </dl>
+<% if (it.contract.description) { %>
+  <p class="finance-text"><%= it.contract.description %></p>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="changes-title">
+  <h2 id="changes-title">变更记录（<%= it.changes.length %>）</h2>
+<% if (it.changes.length === 0) { %>
+  <p class="empty">暂无变更记录。</p>
+<% } else { %>
+  <ul class="finance-list">
+<% for (const c of it.changes) { %>
+    <li class="finance-list-item">
+      <span class="badge badge-muted"><%= c.changeTypeLabel %></span>
+      <span class="badge badge-warn"><%= c.amountDeltaLabel %></span>
+      <span><%= c.changeDate %></span>
+      <span class="muted"><%= c.createdByName %> · <%= c.createdAt %></span>
+      <p class="finance-text"><%= c.reason %></p>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+
+<% if (it.canAddChange) { %>
+  <details class="edit-details" open>
+    <summary>新增变更记录</summary>
+    <form method="post" action="<%= it.changeForm.action %>" class="inline-edit-form">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.changeForm.idempotencyKey %>">
+<% for (const field of it.changeForm.fields) { %>
+  <% if (field.type === 'textarea') { %>
+      <label for="cc-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <textarea id="cc-<%= field.name %>" name="<%= field.name %>" rows="3" maxlength="<%= field.maxLength %>" placeholder="<%= field.placeholder %>"<%= field.required ? ' required' : '' %>><%= field.value %></textarea>
+  <% } else if (field.type === 'select') { %>
+      <label for="cc-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <select id="cc-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+    <% for (const opt of field.options) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+    <% } %>
+      </select>
+  <% } else { %>
+      <label for="cc-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <input id="cc-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><%= field.required ? ' required' : '' %>>
+  <% } %>
+  <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+<% } %>
+      <button type="submit" class="button">保存变更记录</button>
+    </form>
+  </details>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="invoices-title">
+  <h2 id="invoices-title">关联发票（<%= it.invoices.length %>）</h2>
+<% if (it.invoices.length === 0) { %>
+  <p class="empty">暂无关联发票。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const inv of it.invoices) { %>
+    <article class="card finance-card">
+      <div class="card-head">
+        <h3><a class="finance-title-link" href="<%= inv.detailHref %>"><%= inv.invoiceNo %></a></h3>
+        <span class="badge badge-<%= inv.statusTone %>"><%= inv.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>方向</dt><dd><%= inv.directionLabel %></dd>
+        <dt>不含税</dt><dd><%= inv.exclTaxLabel %></dd>
+        <dt>税额</dt><dd><%= inv.taxLabel %></dd>
+        <dt>价税合计</dt><dd><%= inv.totalLabel %></dd>
+        <dt>开票日期</dt><dd><%= inv.issueDate %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button button-secondary" href="<%= inv.detailHref %>">查看发票</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
