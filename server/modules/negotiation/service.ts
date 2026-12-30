@@ -147,7 +147,6 @@ export class NegotiationService {
     ]);
     const adapter = getLiveKitAdapter();
     const isHost = negotiation.hostId === principal.userId || principal.role === 'admin';
-    const isParticipant = participants.some((p) => p.userId === principal.userId);
     const canHost = hasPermission(principal, PERMISSIONS.NEGOTIATION_HOST) && (isHost || principal.role === 'admin');
     const canQuote = hasPermission(principal, PERMISSIONS.NEGOTIATION_QUOTE) && (!scoped || Boolean(supplierId) || participants.some((p) => p.userId === principal.userId && p.supplierId !== null));
     const canSignoff = hasPermission(principal, PERMISSIONS.NEGOTIATION_SIGNOFF) && !scoped;

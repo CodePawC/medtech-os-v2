@@ -206,12 +206,12 @@ export class NegotiationFlowCommands {
           if (locked.status !== 'open' && locked.status !== 'paused') throw invalidTransition('仅进行中/已暂停状态可开始录制');
           const recId = newId(NEGOTIATION_RECORDING_PREFIX);
           let egressId = '';
-          let status = 'pending';
+          let status: string;
           try {
             const out = await adapter.startEgress({ roomName: cmd.negotiationId, negotiationId: cmd.negotiationId });
             egressId = out.egressId;
             status = out.status;
-          } catch (err) {
+          } catch {
             await repo.insertRecording(tx.client, { id: recId, negotiationId: cmd.negotiationId, egressId, status: 'failed', startedBy: principal.userId });
             throw serviceUnavailable(ERROR_CODES.RECORDING_UNAVAILABLE, '录制服务启动失败');
           }

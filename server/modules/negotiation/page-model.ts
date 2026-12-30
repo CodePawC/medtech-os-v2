@@ -4,7 +4,7 @@
  */
 import type { NegotiationDetailView, NegotiationView, QuoteView, RoundView, SignoffView, ParticipantView, RecordingView, LogView } from './schema.js';
 import { formatDateTime, statusTone, quoteStatusTone, participantStatusTone, recordingStatusTone, signoffDecisionTone, logActionLabel, participantRoleLabel } from './view-model.js';
-import { NEGOTIATION_STATUS_LABELS, NEGOTIATION_STATUSES, type NegotiationStatus } from './constants.js';
+import { NEGOTIATION_STATUS_LABELS, NEGOTIATION_STATUSES } from './constants.js';
 
 export interface SelectOptionVm {
   readonly value: string;

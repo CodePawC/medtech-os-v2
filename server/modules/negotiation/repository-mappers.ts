@@ -136,10 +136,6 @@ export function mapRecording(r: Raw): RecordingRow {
   };
 }
 
-function escapeLike(q: string): string {
-  return q.trim().replace(/[\\%_]/g, '\\$&');
-}
-
 // ---- 读 ----
 
 export interface ListNegotiationFilter {

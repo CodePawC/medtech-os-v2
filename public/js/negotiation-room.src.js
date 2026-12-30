@@ -1,4 +1,4 @@
-/* 阳光议价房间脚本（S5-c；ES2019 语法，Chrome 109 基线）：
+/* 阳光议价房间脚本（S5-c；ES2020 语法，Chrome 109 基线）：
  * - 实时：优先统一 SSE /api/v2/events（只推 {entity,id,version,type}），收到本议价事件时重取快照；
  * - 断线/3 秒未连上自动切 5–8 秒轮询（默认 6 秒）；visibilitychange 回前台刷新；
  * - 进房间默认关摄像头仅音频；livekit-client 仅进房间动态 import()（不进首屏）；
@@ -8,20 +8,20 @@
 (function () {
   'use strict';
 
-  var root = document.getElementById('neg-room-root');
+  const root = document.getElementById('neg-room-root');
   if (!root) return;
-  var negotiationId = root.getAttribute('data-negotiation-id') || '';
-  var version = Number(root.getAttribute('data-version') || '0');
-  var livekitUrl = root.getAttribute('data-livekit-url') || '';
-  var livekitConfigured = root.getAttribute('data-livekit-configured') === 'true';
-  var pollMs = Number(root.getAttribute('data-poll-ms') || '6000');
-  var statusEl = document.getElementById('neg-conn-status');
-  var audioBtn = document.getElementById('neg-audio-btn');
-  var videoBtn = document.getElementById('neg-video-btn');
-  var refreshBtn = document.getElementById('neg-refresh-btn');
-  var snapshot = document.getElementById('neg-snapshot');
+  const negotiationId = root.getAttribute('data-negotiation-id') || '';
+  let version = Number(root.getAttribute('data-version') || '0');
+  const livekitUrl = root.getAttribute('data-livekit-url') || '';
+  const livekitConfigured = root.getAttribute('data-livekit-configured') === 'true';
+  const pollMs = Number(root.getAttribute('data-poll-ms') || '6000');
+  const statusEl = document.getElementById('neg-conn-status');
+  const audioBtn = document.getElementById('neg-audio-btn');
+  const videoBtn = document.getElementById('neg-video-btn');
+  const refreshBtn = document.getElementById('neg-refresh-btn');
+  const snapshot = document.getElementById('neg-snapshot');
 
-  var state = {
+  const state = {
     sse: null,
     pollTimer: null,
     connectTimer: null,
@@ -43,28 +43,28 @@
 
   function formatTime(iso) {
     if (!iso) return '';
-    var d = new Date(iso);
+    const d = new Date(iso);
     if (isNaN(d.getTime())) return String(iso);
-    var shifted = new Date(d.getTime() + 8 * 3600 * 1000);
-    function pad(n) { return n < 10 ? '0' + n : String(n); }
+    const shifted = new Date(d.getTime() + 8 * 3600 * 1000);
+    const pad = function (n) { return n < 10 ? '0' + n : String(n); };
     return shifted.getUTCFullYear() + '-' + pad(shifted.getUTCMonth() + 1) + '-' + pad(shifted.getUTCDate()) + ' ' + pad(shifted.getUTCHours()) + ':' + pad(shifted.getUTCMinutes());
   }
 
   function applySnapshot(item) {
     if (!item || !item.negotiation) return;
-    var n = item.negotiation;
+    const n = item.negotiation;
     version = n.version;
     root.setAttribute('data-version', String(version));
     if (!snapshot) return;
-    var fields = {
+    const fields = {
       status: n.statusLabel,
       round: String(n.currentRoundNo) + '（' + (n.roundOpen ? '开放中' : '未开放') + '）',
       version: 'v' + n.version,
       updated: formatTime(n.updatedAt)
     };
-    var keys = Object.keys(fields);
-    for (var i = 0; i < keys.length; i += 1) {
-      var el = snapshot.querySelector('[data-field="' + keys[i] + '"]');
+    const keys = Object.keys(fields);
+    for (let i = 0; i < keys.length; i += 1) {
+      const el = snapshot.querySelector('[data-field="' + keys[i] + '"]');
       if (el) el.textContent = fields[keys[i]];
     }
   }
@@ -101,7 +101,7 @@
 
   function closeSse() {
     if (state.sse) {
-      try { state.sse.close(); } catch (e) { /* ignore */ }
+      try { state.sse.close(); } catch { /* ignore */ }
       state.sse = null;
     }
     state.sseConnected = false;
@@ -119,19 +119,19 @@
     closeSse();
     try {
       state.sse = new EventSource('/api/v2/events', { withCredentials: true });
-    } catch (e) {
+    } catch {
       startPolling();
       return;
     }
     state.sse.addEventListener('domain', function (ev) {
       try {
-        var data = JSON.parse(ev.data);
+        const data = JSON.parse(ev.data);
         if (data && data.entity === 'negotiation' && data.id === negotiationId) {
           refreshSnapshot();
         } else if (data && data.entity === 'negotiation_quote' && data.id) {
           refreshSnapshot();
         }
-      } catch (e) { /* ignore malformed event */ }
+      } catch { /* ignore malformed event */ }
     });
     state.sse.onopen = function () {
       state.sseConnected = true;
@@ -197,16 +197,16 @@
     requestToken().then(function (out) {
       if (!out.ok || !out.json || !out.json.success) {
         state.joining = false;
-        var msg = out.json && out.json.error && out.json.error.message ? out.json.error.message : '音视频不可用';
+        const msg = out.json && out.json.error && out.json.error.message ? out.json.error.message : '音视频不可用';
         setStatus('音视频不可用，降级为“仅信令议价”：' + msg, 'polling');
         return null;
       }
-      var data = out.json.data;
+      const data = out.json.data;
       setStatus('正在加载音视频组件…', 'idle');
       return import('/public/js/vendor/livekit-client.bundle.js').then(function (LK) {
-        var Room = LK.Room;
-        var RoomEvent = LK.RoomEvent;
-        var room = new Room({ adaptiveStream: true, dynacast: true });
+        const Room = LK.Room;
+        const RoomEvent = LK.RoomEvent;
+        const room = new Room({ adaptiveStream: true, dynacast: true });
         state.room = room;
         room.on(RoomEvent.Disconnected, function () {
           setStatus('音视频已断开（仍可通过 SSE/轮询同步议价状态）', 'polling');
@@ -218,7 +218,7 @@
           setStatus('已进入音视频房间（默认仅音频，摄像头关闭）', 'live');
         });
       });
-    }).catch(function (err) {
+    }).catch(function () {
       state.joining = false;
       setStatus('音视频不可用，降级为“仅信令议价”', 'polling');
     });
@@ -240,7 +240,7 @@
 
   function toggleVideo() {
     if (!state.room) return;
-    var next = !state.videoEnabled;
+    const next = !state.videoEnabled;
     state.room.localParticipant.setCameraEnabled(next).then(function () {
       state.videoEnabled = next;
       setVideoUi(next ? '关闭视频' : '开启视频（默认关闭）', false);
@@ -265,7 +265,7 @@
     stopPolling();
     closeSse();
     if (state.room) {
-      try { state.room.disconnect(); } catch (e) { /* ignore */ }
+      try { state.room.disconnect(); } catch { /* ignore */ }
     }
   });
 

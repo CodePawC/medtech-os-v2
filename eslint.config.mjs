@@ -13,6 +13,10 @@ export default tseslint.config(
       'test-results/**',
       'public/htmx/**',
       'public/js/app.js',
+      // 构建产物（esbuild 压缩输出）：与 app.js 一致不参与 lint；源文件 negotiation-room.src.js 仍纳入 lint
+      'public/js/negotiation-room.js',
+      // 第三方 vendor 大包（livekit-client ESM，仅议价房间动态 import()）
+      'public/js/vendor/**',
       'tests/fixtures/**',
     ],
   },

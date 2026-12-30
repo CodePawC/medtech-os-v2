@@ -3,7 +3,7 @@
  * All SQL for the negotiation module lives in repository.ts and this file.
  */
 import type pg from 'pg';
-import type { Db, QuoteRow, RoundRow, RecordingRow, NegotiationRow } from './types.js';
+import type { RoundRow } from './types.js';
 import { mapRound } from './repository-mappers.js';
 type Raw = Record<string, unknown>;
 export interface InsertNegotiationInput {
@@ -31,27 +31,10 @@ export function statusFieldsSet(f: { status: string; roundOpen: boolean; current
   const s = startIndex;
   const parts = [`status = $${s}`, `round_open = $${s + 1}::boolean`];
   const params: unknown[] = [f.status, f.roundOpen];
-  let idx = s + 2;
-  if (f.currentRoundNo !== undefined) {
-    parts.push(`current_round_no = $${idx}::integer`);
-    params.push(f.currentRoundNo);
-    idx += 1;
-  }
-  if (f.pausedAt !== undefined) {
-    parts.push(`paused_at = $${idx}::timestamptz`);
-    params.push(f.pausedAt);
-    idx += 1;
-  }
-  if (f.endedAt !== undefined) {
-    parts.push(`ended_at = $${idx}::timestamptz`);
-    params.push(f.endedAt);
-    idx += 1;
-  }
-  if (f.archivedAt !== undefined) {
-    parts.push(`archived_at = $${idx}::timestamptz`);
-    params.push(f.archivedAt);
-    idx += 1;
-  }
+  if (f.currentRoundNo !== undefined) { parts.push(`current_round_no = $${s + params.length}::integer`); params.push(f.currentRoundNo); }
+  if (f.pausedAt !== undefined) { parts.push(`paused_at = $${s + params.length}::timestamptz`); params.push(f.pausedAt); }
+  if (f.endedAt !== undefined) { parts.push(`ended_at = $${s + params.length}::timestamptz`); params.push(f.endedAt); }
+  if (f.archivedAt !== undefined) { parts.push(`archived_at = $${s + params.length}::timestamptz`); params.push(f.archivedAt); }
   return { setSql: parts.join(', '), params };
 }
 
@@ -151,13 +134,12 @@ export function participantFieldsSet(f: { status?: string; micMuted?: boolean; c
   const s = startIndex;
   const parts: string[] = [];
   const params: unknown[] = [];
-  let idx = s;
-  if (f.status !== undefined) { parts.push(`status = $${idx}`); params.push(f.status); idx += 1; }
-  if (f.micMuted !== undefined) { parts.push(`mic_muted = $${idx}::boolean`); params.push(f.micMuted); idx += 1; }
-  if (f.cameraEnabled !== undefined) { parts.push(`camera_enabled = $${idx}::boolean`); params.push(f.cameraEnabled); idx += 1; }
-  if (f.admittedBy !== undefined) { parts.push(`admitted_by = $${idx}`); params.push(f.admittedBy); idx += 1; }
-  if (f.admittedAt !== undefined) { parts.push(`admitted_at = $${idx}::timestamptz`); params.push(f.admittedAt); idx += 1; }
-  if (parts.length === 0) parts.push('status = status');
+  if (f.status !== undefined) { parts.push(`status = $${s + params.length}`); params.push(f.status); }
+  if (f.micMuted !== undefined) { parts.push(`mic_muted = $${s + params.length}::boolean`); params.push(f.micMuted); }
+  if (f.cameraEnabled !== undefined) { parts.push(`camera_enabled = $${s + params.length}::boolean`); params.push(f.cameraEnabled); }
+  if (f.admittedBy !== undefined) { parts.push(`admitted_by = $${s + params.length}`); params.push(f.admittedBy); }
+  if (f.admittedAt !== undefined) { parts.push(`admitted_at = $${s + params.length}::timestamptz`); params.push(f.admittedAt); }
+  if (parts.length === 0) parts.push(`status = $${s}`);
   return { setSql: parts.join(', '), params };
 }
 
@@ -173,10 +155,9 @@ export function recordingFieldsSet(f: { status: string; egressId?: string; ended
   const s = startIndex;
   const parts = [`status = $${s}`];
   const params: unknown[] = [f.status];
-  let idx = s + 1;
-  if (f.egressId !== undefined) { parts.push(`egress_id = $${idx}`); params.push(f.egressId); idx += 1; }
-  if (f.endedAt !== undefined) { parts.push(`ended_at = $${idx}::timestamptz`); params.push(f.endedAt); idx += 1; }
-  if (f.errorMessage !== undefined) { parts.push(`error_message = $${idx}`); params.push(f.errorMessage); idx += 1; }
+  if (f.egressId !== undefined) { parts.push(`egress_id = $${s + params.length}`); params.push(f.egressId); }
+  if (f.endedAt !== undefined) { parts.push(`ended_at = $${s + params.length}::timestamptz`); params.push(f.endedAt); }
+  if (f.errorMessage !== undefined) { parts.push(`error_message = $${s + params.length}`); params.push(f.errorMessage); }
   return { setSql: parts.join(', '), params };
 }
 
