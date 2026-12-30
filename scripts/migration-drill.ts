@@ -100,18 +100,19 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   const S7_CORE = ['workorders', 'workorder_history'];
   const S5_CORE = ['notices', 'notice_reads'];
   const S6_CORE = ['attachments'];
+  const S5B_CORE = ['projects', 'project_milestones', 'project_weekly_reports', 'tenders', 'tender_bidders'];
   runMigrate('up', ownerUrl);
   steps.push('owner up: OK');
   const owner = await open(ownerUrl);
   try {
     const names = await tableNames(owner);
-    for (const t of ['pgmigrations', ...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE]) {
+    for (const t of ['pgmigrations', ...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...S5B_CORE]) {
       assert(names.includes(t), `up 后缺少表 ${t}（实际：${names.join(',')}）`);
     }
     const ledger1 = await ledgerRows(owner);
-    assertLedger(ledger1, ['0001_init_core', '0002_auth_rbac', '0003_approvals_sample', '0004_masterdata_equipment', '0005_workorders', '0006_approvals_six_types', '0007_notices', '0008_attachments'], 'up 后');
+    assertLedger(ledger1, ['0001_init_core', '0002_auth_rbac', '0003_approvals_sample', '0004_masterdata_equipment', '0005_workorders', '0006_approvals_six_types', '0007_notices', '0008_attachments', '0011_projects'], 'up 后');
     const versions = await versionRows(owner);
-    assertVersions(versions, '0001,0002,0003,0004,0005,0006,0007,0008', 'schema_versions');
+    assertVersions(versions, '0001,0002,0003,0004,0005,0006,0007,0008,0011', 'schema_versions');
     const seedCounts = await owner.query<{ roles: number; perms: number; role_perms: number; admins: number; dicts: number; settings: number; cats: number }>(
       `SELECT (SELECT count(*)::int FROM roles) AS roles, (SELECT count(*)::int FROM permissions) AS perms,
               (SELECT count(*)::int FROM role_permissions) AS role_perms,
@@ -121,12 +122,34 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     );
     const sc = seedCounts.rows[0];
     assert(
-      sc && sc.roles >= 4 && sc.perms >= 28 && sc.role_perms >= 76 && sc.admins === 1 && sc.dicts >= 1 && sc.settings >= 1 && sc.cats >= 5,
-      `S2/S3/S4/S5/S6 种子计数异常：${JSON.stringify(sc)}`,
+      sc && sc.roles >= 4 && sc.perms >= 32 && sc.role_perms >= 88 && sc.admins === 1 && sc.dicts >= 1 && sc.settings >= 1 && sc.cats >= 5,
+      `S2/S3/S4/S5/S6/S5-b 种子计数异常：${JSON.stringify(sc)}`,
     );
-    steps.push('owner up: S1+S2+S3+S4+S5+S6+S7 tables + pgmigrations ledger (8) + schema_versions (0001,0002,0003,0004,0005,0006,0007,0008) + seed counts OK');
+    steps.push('owner up: S1+S2+S3+S4+S5+S6+S7+S5-b tables + pgmigrations ledger (9) + schema_versions (0001..0008,0011) + seed counts OK');
   } finally {
     await owner.end();
+  }
+
+  // down 一条：仅回滚 0011（验证 0011.down 可逆：项目/招标 5 表删除 + project/tender 权限点移除；S1+S2+S3+S4+S5+S6+S7 表保留）
+  runMigrate('down', ownerUrl, 1);
+  const ownerS5B = await open(ownerUrl);
+  try {
+    const s5bNames = await tableNames(ownerS5B);
+    for (const t of S5B_CORE) assert(!s5bNames.includes(t), `0011 down 后表 ${t} 应已删除`);
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE]) assert(s5bNames.includes(t), `0011 down 后表 ${t} 应保留`);
+    const ledgerS5B = await ledgerRows(ownerS5B);
+    assertLedger(ledgerS5B, ['0001_init_core', '0002_auth_rbac', '0003_approvals_sample', '0004_masterdata_equipment', '0005_workorders', '0006_approvals_six_types', '0007_notices', '0008_attachments'], '0011 down 后');
+    const s5bPerms = await ownerS5B.query<{ c: number }>(`SELECT count(*)::int AS c FROM permissions WHERE key LIKE 'project:%' OR key LIKE 'tender:%'`);
+    assert(s5bPerms.rows[0]?.c === 0, `0011 down 后 project:*/tender:* 权限点应已删除，实际 ${s5bPerms.rows[0]?.c}`);
+    const s5bCounts = await ownerS5B.query<{ perms: number; role_perms: number }>(
+      `SELECT (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`,
+    );
+    assert(s5bCounts.rows[0]?.perms === 28 && s5bCounts.rows[0]?.role_perms === 76, `0011 down 后权限计数应恢复 28/76，实际 ${JSON.stringify(s5bCounts.rows[0])}`);
+    const s5bVersions = await versionRows(ownerS5B);
+    assertVersions(s5bVersions, '0001,0002,0003,0004,0005,0006,0007,0008', 'schema_versions');
+    steps.push('owner down 1 (0011_projects): S5-b projects/tenders 5 tables + project/tender permissions dropped + schema_versions 0011 removed + S1/S2/S3/S4/S5/S6/S7 tables kept + ledger has 0001..0008 OK');
+  } finally {
+    await ownerS5B.end();
   }
 
   // down 一条：仅回滚 0008（验证 0008.down 可逆：附件表删除 + attachment 权限点移除；S1+S2+S3+S4+S5 表保留）
@@ -266,12 +289,12 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   const owner2 = await open(ownerUrl);
   try {
     const names = await tableNames(owner2);
-    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE]) {
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S5B_CORE]) {
       assert(!names.includes(t), `down 后表 ${t} 应已删除`);
     }
     const ledger2 = await owner2.query(`SELECT count(*)::int AS c FROM "${MIGRATIONS_TABLE}"`);
     assert(ledger2.rows[0]?.c === 0, 'down 后 pgmigrations 应为空');
-    steps.push('owner down: all S1+S2+S3+S4+S5+S6+S7 tables dropped + ledger empty OK');
+    steps.push('owner down: all S1+S2+S3+S4+S5+S6+S7+S5-b tables dropped + ledger empty OK');
   } finally {
     await owner2.end();
   }
@@ -280,7 +303,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   const owner3 = await open(ownerUrl);
   try {
     const ledger3 = await ledgerRows(owner3);
-    assertLedger(ledger3, ['0001_init_core', '0002_auth_rbac', '0003_approvals_sample', '0004_masterdata_equipment', '0005_workorders', '0006_approvals_six_types', '0007_notices', '0008_attachments'], '再次 up 后');
+    assertLedger(ledger3, ['0001_init_core', '0002_auth_rbac', '0003_approvals_sample', '0004_masterdata_equipment', '0005_workorders', '0006_approvals_six_types', '0007_notices', '0008_attachments', '0011_projects'], '再次 up 后');
     steps.push('owner up (again): OK');
   } finally {
     await owner3.end();

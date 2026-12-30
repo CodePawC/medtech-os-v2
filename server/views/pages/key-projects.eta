@@ -1,0 +1,83 @@
+<section class="hero" aria-labelledby="key-title">
+  <h1 id="key-title">重点项目监控</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 重点项目 <strong><%= it.total %></strong> 个 · 需关注 <strong><%= it.warningCount %></strong> 个</p>
+</section>
+
+<nav class="tabs" aria-label="项目模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">筛选</h2>
+  <form method="get" action="/key-projects" class="filters">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="编号 / 名称 / 负责人">
+    </div>
+    <div class="field">
+      <label for="filter-type">类型</label>
+      <select id="filter-type" name="projectType">
+<% for (const opt of it.selects.typeOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-status">状态</label>
+      <select id="filter-status" name="status">
+<% for (const opt of it.selects.statusOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+</section>
+
+<section aria-label="重点项目监控列表">
+<% if (it.cards.length === 0) { %>
+  <p class="empty">暂无符合条件的重点项目。可在项目台账中将项目标记为重点项目。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const card of it.cards) { %>
+    <article class="card key-project-card">
+      <div class="card-head">
+        <h2><a class="project-title-link" href="<%= card.monitorHref %>"><%= card.name %></a></h2>
+        <span class="badge badge-<%= card.statusTone %>"><%= card.statusLabel %></span>
+      </div>
+      <div class="project-meta">
+        <span class="badge badge-<%= card.riskTone %>">风险：<%= card.riskLabel %></span>
+<% if (card.hasWarning) { %>
+        <span class="badge badge-<%= card.warningTone %>"><%= card.warningLabel %>：<%= card.warningReason %></span>
+<% } else { %>
+        <span class="badge badge-muted">运行正常</span>
+<% } %>
+      </div>
+      <dl class="kv">
+        <dt>项目编号</dt><dd><%= card.code %></dd>
+        <dt>负责人</dt><dd><%= card.managerName %> · <%= card.department %></dd>
+        <dt>整体进度</dt><dd><%= card.progressLabel %></dd>
+        <dt>里程碑</dt><dd><%= card.milestoneLabel %></dd>
+        <dt>最新周报</dt><dd><%= card.latestReportLabel %></dd>
+        <dt>预算</dt><dd><%= card.budgetLabel %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button" href="<%= card.monitorHref %>">查看监控详情</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>

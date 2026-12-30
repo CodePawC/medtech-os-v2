@@ -49,6 +49,10 @@ export const PERMISSIONS = {
   NOTICE_WRITE: 'notice:write',
   ATTACHMENT_READ: 'attachment:read',
   ATTACHMENT_WRITE: 'attachment:write',
+  PROJECT_READ: 'project:read',
+  PROJECT_WRITE: 'project:write',
+  TENDER_READ: 'tender:read',
+  TENDER_WRITE: 'tender:write',
 } as const;
 
 export type KnownPermission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -104,6 +108,10 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: PERMISSIONS.NOTICE_WRITE, module: 'notice', description: '创建/编辑/发布/归档通知公告' },
   { key: PERMISSIONS.ATTACHMENT_READ, module: 'attachment', description: '查看/下载附件元数据与文件' },
   { key: PERMISSIONS.ATTACHMENT_WRITE, module: 'attachment', description: '上传/预签名/删除附件' },
+  { key: PERMISSIONS.PROJECT_READ, module: 'project', description: '查看项目台账、重点项目监控与里程碑/周报' },
+  { key: PERMISSIONS.PROJECT_WRITE, module: 'project', description: '维护项目台账、项目状态、里程碑与周报' },
+  { key: PERMISSIONS.TENDER_READ, module: 'tender', description: '查看招标项目与投标人登记' },
+  { key: PERMISSIONS.TENDER_WRITE, module: 'tender', description: '维护招标项目、投标人登记与招标流程动作' },
 ];
 
 export const ROLE_CATALOG: readonly RoleDefinition[] = [
@@ -133,6 +141,8 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.MASTER_READ,
     PERMISSIONS.NOTICE_READ,
     PERMISSIONS.ATTACHMENT_READ,
+    PERMISSIONS.PROJECT_READ,
+    PERMISSIONS.TENDER_READ,
   ],
   engineer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -154,6 +164,10 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.NOTICE_READ,
     PERMISSIONS.ATTACHMENT_READ,
     PERMISSIONS.ATTACHMENT_WRITE,
+    PERMISSIONS.PROJECT_READ,
+    PERMISSIONS.PROJECT_WRITE,
+    PERMISSIONS.TENDER_READ,
+    PERMISSIONS.TENDER_WRITE,
   ],
   viewer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -169,6 +183,8 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.MASTER_READ,
     PERMISSIONS.NOTICE_READ,
     PERMISSIONS.ATTACHMENT_READ,
+    PERMISSIONS.PROJECT_READ,
+    PERMISSIONS.TENDER_READ,
   ],
 };
 

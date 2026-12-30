@@ -1,0 +1,146 @@
+<section class="hero tender-detail" aria-labelledby="detail-title">
+  <p><a href="<%= it.backHref %>">← 返回招标项目</a></p>
+  <h1 id="detail-title"><%= it.tender.title %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.statusTone %>"><%= it.tender.statusLabel %></span>
+    <span class="badge badge-muted"><%= it.tender.methodLabel %></span>
+    <span class="muted">招标编号 <%= it.tender.id %> · 版本 v<%= it.tender.version %></span>
+  </p>
+<% if (it.readOnlyNotice) { %>
+  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  <div class="project-actions">
+<% if (it.canEdit) { %>
+    <a class="button button-secondary" href="<%= it.editHref %>">编辑招标项目</a>
+<% } %>
+<% for (const act of it.actions) { %>
+    <form method="post" action="/tenders/<%= it.tender.id %>/action" class="inline-form">
+      <input type="hidden" name="action" value="<%= act.action %>">
+      <input type="hidden" name="expectedVersion" value="<%= it.tender.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= act.key %>">
+      <button type="submit" class="button<%= act.primary ? '' : ' button-secondary' %>"><%= act.label %></button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">招标信息</h2>
+  <dl class="kv">
+    <dt>招标编号</dt><dd><%= it.tender.code %></dd>
+    <dt>关联项目</dt><dd><%= it.tender.projectName ? it.tender.projectName : '未关联项目' %></dd>
+    <dt>招标方式</dt><dd><%= it.tender.methodLabel %></dd>
+    <dt>预算/控制价</dt><dd><%= it.budgetLabel %></dd>
+    <dt>公告日期</dt><dd><%= it.tender.announcementDate ? it.tender.announcementDate : '—' %></dd>
+    <dt>投标截止日</dt><dd><%= it.tender.bidDeadline ? it.tender.bidDeadline : '—' %></dd>
+    <dt>开标日期</dt><dd><%= it.tender.bidOpeningDate ? it.tender.bidOpeningDate : '—' %></dd>
+    <dt>中标人</dt><dd><%= it.tender.awardWinnerName ? it.tender.awardWinnerName : '—' %></dd>
+    <dt>中标金额</dt><dd><%= it.awardAmountLabel %></dd>
+    <dt>定标日期</dt><dd><%= it.tender.awardDate ? it.tender.awardDate : '—' %></dd>
+    <dt>结果说明</dt><dd><%= it.tender.resultNote ? it.tender.resultNote : '—' %></dd>
+    <dt>创建人</dt><dd><%= it.tender.createdByName %></dd>
+    <dt>更新时间</dt><dd><%= it.tender.updatedAt %></dd>
+  </dl>
+<% if (it.tender.description) { %>
+  <p class="project-description"><%= it.tender.description %></p>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="bidders-title">
+  <h2 id="bidders-title">投标人登记（<%= it.bidders.length %>）</h2>
+<% if (it.bidders.length === 0) { %>
+  <p class="empty">暂无投标人登记。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const b of it.bidders) { %>
+    <article class="card bidder-card">
+      <div class="card-head">
+        <h3><%= b.supplierName %></h3>
+        <span class="badge badge-<%= b.bidStatusTone %>"><%= b.bidStatusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>投标报价</dt><dd><%= b.quoteLabel %></dd>
+        <dt>综合评分</dt><dd><%= b.scoreLabel %></dd>
+        <dt>联系人</dt><dd><%= b.contactName ? b.contactName : '—' %><%= b.contactPhone ? ` · ${b.contactPhone}` : '' %></dd>
+        <dt>备注</dt><dd><%= b.remark ? b.remark : '—' %></dd>
+      </dl>
+<% if (it.canAddBidder) { %>
+      <details class="edit-details">
+        <summary>更新投标人</summary>
+        <form method="post" action="/tenders/<%= it.tender.id %>/bidders/<%= b.id %>" class="inline-edit-form">
+          <input type="hidden" name="expectedVersion" value="<%= b.version %>">
+          <input type="hidden" name="_idempotencyKey" value="<%= b.editKey %>">
+          <label for="bd-name-<%= b.id %>">投标人名称 *</label>
+          <input id="bd-name-<%= b.id %>" name="supplierName" type="text" value="<%= b.supplierName %>" maxlength="200" required>
+          <label for="bd-quote-<%= b.id %>">投标报价（元）*</label>
+          <input id="bd-quote-<%= b.id %>" name="quoteAmount" type="text" value="<%= b.quoteAmount %>" maxlength="15" required>
+          <label for="bd-contact-<%= b.id %>">联系人</label>
+          <input id="bd-contact-<%= b.id %>" name="contactName" type="text" value="<%= b.contactName %>" maxlength="100">
+          <label for="bd-phone-<%= b.id %>">联系电话</label>
+          <input id="bd-phone-<%= b.id %>" name="contactPhone" type="text" value="<%= b.contactPhone %>" maxlength="40">
+          <label for="bd-status-<%= b.id %>">投标状态 *</label>
+          <select id="bd-status-<%= b.id %>" name="bidStatus" required>
+<% for (const opt of b.statusOptions) { %>
+            <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+          </select>
+          <label for="bd-score-<%= b.id %>">综合评分</label>
+          <input id="bd-score-<%= b.id %>" name="score" type="text" value="<%= b.score ? b.score : '' %>" maxlength="6" placeholder="0–100（可选）">
+          <label for="bd-remark-<%= b.id %>">备注</label>
+          <textarea id="bd-remark-<%= b.id %>" name="remark" rows="2" maxlength="1000"><%= b.remark %></textarea>
+          <button type="submit" class="button button-secondary">保存投标人</button>
+        </form>
+      </details>
+<% } %>
+    </article>
+<% } %>
+  </div>
+<% } %>
+
+<% if (it.canAddBidder) { %>
+  <details class="edit-details" open>
+    <summary>登记投标人</summary>
+    <form method="post" action="/tenders/<%= it.tender.id %>/bidders" class="inline-edit-form">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.bidderForm.idempotencyKey %>">
+<% for (const field of it.bidderForm.fields) { %>
+  <% if (field.type === 'textarea') { %>
+      <label for="bd-new-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <textarea id="bd-new-<%= field.name %>" name="<%= field.name %>" rows="2" maxlength="<%= field.maxLength %>" placeholder="<%= field.placeholder %>"<%= field.required ? ' required' : '' %>></textarea>
+  <% } else if (field.type === 'select') { %>
+      <label for="bd-new-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <select id="bd-new-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+    <% for (const opt of field.options) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+    <% } %>
+      </select>
+  <% } else { %>
+      <label for="bd-new-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <input id="bd-new-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><%= field.required ? ' required' : '' %>>
+  <% } %>
+  <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+<% } %>
+      <button type="submit" class="button">登记投标人</button>
+    </form>
+  </details>
+<% } %>
+</section>
+
+<% if (it.awardAction) { %>
+<section class="panel" aria-labelledby="award-title">
+  <h2 id="award-title">定标</h2>
+  <form method="post" action="/tenders/<%= it.tender.id %>/action" class="inline-edit-form">
+    <input type="hidden" name="action" value="award">
+    <input type="hidden" name="expectedVersion" value="<%= it.tender.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.awardKey %>">
+    <label for="award-winner">中标人名称 *</label>
+    <input id="award-winner" name="awardWinnerName" type="text" maxlength="200" placeholder="中标供应商/单位全称" required>
+    <label for="award-amount">中标金额（元）*</label>
+    <input id="award-amount" name="awardAmount" type="text" maxlength="15" placeholder="0.00" required>
+    <label for="award-date">定标日期</label>
+    <input id="award-date" name="awardDate" type="date" value="<%= it.today %>">
+    <label for="award-note">定标说明</label>
+    <textarea id="award-note" name="resultNote" rows="2" maxlength="2000" placeholder="评审结论或定标理由（可选）"></textarea>
+    <button type="submit" class="button">确认定标</button>
+  </form>
+</section>
+<% } %>

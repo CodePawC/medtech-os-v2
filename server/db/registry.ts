@@ -61,6 +61,11 @@ export const TABLES: readonly TableRegistration[] = [
   { name: 'notices', migration: '0007_notices', backup: BACKUP_STRATEGY, description: '通知公告（NT-xxxx；status draft/published/archived；is_pinned；created_by FK；version 乐观锁）' },
   { name: 'notice_reads', migration: '0007_notices', backup: BACKUP_STRATEGY, description: '公告已读关系（notice_id FK CASCADE；user_id FK RESTRICT；复合主键 (notice_id, user_id)；read_at）' },
   { name: 'attachments', migration: '0008_attachments', backup: BACKUP_STRATEGY, description: '通用附件元数据（ATT-xxxx；owner_type/owner_id 归属；storage_key UNIQUE；sha256；uploaded_by FK；status active/deleted 软删；version 乐观锁）' },
+  { name: 'projects', migration: '0011_projects', backup: BACKUP_STRATEGY, description: '项目台账（PRJ-xxxx；code 唯一；类型/预算/负责人/状态/重点项目标记；equipment_id FK；approval_id 仅记录审批单号；version 乐观锁）' },
+  { name: 'project_milestones', migration: '0011_projects', backup: BACKUP_STRATEGY, description: '项目里程碑（MS-xxxx；project_id FK CASCADE；截止日期/状态/进度 0–100；version 乐观锁）' },
+  { name: 'project_weekly_reports', migration: '0011_projects', backup: BACKUP_STRATEGY, description: '重点项目周报（WR-xxxx；project_id FK CASCADE；周起始日唯一；进度/风险级别/总结/问题/下周计划；reported_by FK）' },
+  { name: 'tenders', migration: '0011_projects', backup: BACKUP_STRATEGY, description: '招标项目（TND-xxxx；code 唯一；project_id FK SET NULL；方式/预算/公告与开标日期/状态/定标结果；version 乐观锁）' },
+  { name: 'tender_bidders', migration: '0011_projects', backup: BACKUP_STRATEGY, description: '招标投标人登记（BD-xxxx；tender_id FK CASCADE；同一招标投标人名称唯一；报价/评分 0–100/投标状态；version 乐观锁）' },
   { name: 'pgmigrations', migration: 'node-pg-migrate ledger', backup: BACKUP_STRATEGY, description: '迁移账本（工具维护）' },
 ];
 
@@ -108,6 +113,11 @@ export const MIGRATIONS: readonly { readonly version: string; readonly file: str
     version: '0008',
     file: '0008_attachments.ts',
     tables: ['attachments'],
+  },
+  {
+    version: '0011',
+    file: '0011_projects.ts',
+    tables: ['projects', 'project_milestones', 'project_weekly_reports', 'tenders', 'tender_bidders'],
   },
 ];
 
