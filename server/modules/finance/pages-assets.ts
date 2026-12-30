@@ -99,7 +99,7 @@ export async function registerAssetPages(app: AppInstance, deps: FinancePagesDep
     '/finance/fixed-assets/:id',
     {
       config: { permission: PERMISSIONS.FINANCE_READ },
-      schema: { tags: ['pages'], summary: 'SSR 固定资产详情（卡片信息 + 折旧计提明细 + 计提表单）', querystring: FORM_QUERY.querystring },
+      schema: { tags: ['pages'], summary: 'SSR 固定资产详情（卡片信息 + 折旧计提明细 + 计提表单）', querystring: LOOSE_QUERY.querystring },
     } as never,
     async (req, reply) => {
       const principal = getPrincipal(req);
