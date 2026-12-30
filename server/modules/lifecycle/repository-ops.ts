@@ -1,4 +1,4 @@
-﻿/**
+/**
  * lifecycle 数据访问层（二）：报废申请/处置单、借用/应急调配与流转日志、备件目录/库存/出入库流水。
  * 与 repository.ts 共用 Where/paged（此处不重复实现）。
  */
@@ -204,7 +204,7 @@ export function scrapDecisionFieldsSet(status: 'approved' | 'rejected', decidedB
   };
 }
 
-export function scrapDisposeFieldsSet(startIndex = 3): { setSql: string; params: unknown[] } {
+export function scrapDisposeFieldsSet(): { setSql: string; params: unknown[] } {
   return { setSql: `status = 'disposed'`, params: [] };
 }
 
@@ -324,59 +324,4 @@ export async function listLoanEvents(db: Db, loanId: string): Promise<LoanEventR
     [loanId],
   );
   return res.rows;
-}
-
-// ---- 备件目录 / 库存 / 流水 ----
-
-const PART_FROM = 'FROM lifecycle_spare_parts sp LEFT JOIN lifecycle_spare_part_stock st ON st.part_id = sp.id';
-const PART_SELECT = `SELECT sp.id, sp.code, sp.name, sp.specification, sp.unit, sp.category, sp.safety_stock, sp.unit_price,
-  sp.status, sp.note, sp.created_by, sp.version, sp.created_at, sp.updated_at,
-  COALESCE(st.quantity, 0) AS quantity, COALESCE(st.location, '') AS location, COALESCE(st.version, 1) AS stock_version
-  ${PART_FROM}`;
-
-export interface SparePartFilter {
-  readonly q?: string;
-  readonly status?: string;
-  readonly lowStock?: boolean;
-  readonly limit: number;
-  readonly offset: number;
-}
-
-export async function listSpareParts(db: Db, f: SparePartFilter): Promise<ListResult<SparePartRow>> {
-  const w = new Where()
-    .eq('sp.status', f.status)
-    .like(['sp.id', 'sp.code', 'sp.name', 'sp.specification', 'sp.category', 'st.location'], f.q);
-  if (f.lowStock === true) w.parts.push('COALESCE(st.quantity, 0) <= sp.safety_stock');
-  return paged<SparePartRow>(db, PART_FROM, PART_SELECT, w, 'sp.updated_at DESC, sp.id DESC', f.limit, f.offset);
-}
-
-export async function findSparePartById(db: Db, id: string): Promise<SparePartRow | undefined> {
-  const res = await db.query<SparePartRow>(`${PART_SELECT} WHERE sp.id = $1`, [id]);
-  return res.rows[0];
-}
-
-export interface SparePartInput {
-  readonly code: string;
-  readonly name: string;
-  readonly specification: string;
-  readonly unit: string;
-  readonly category: string;
-  readonly safetyStock: number;
-  readonly unitPrice: string;
-  readonly status: string;
-  readonly note: string;
-  readonly location: string;
-}
-
-export async function insertSparePart(client: pg.PoolClient, i: SparePartInput & { id: string; createdBy: string }): Promise<void> {
-  await client.query(
-    `INSERT INTO lifecycle_spare_parts
-       (id, code, name, specification, unit, category, safety_stock, unit_price, status, note, created_by, version)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::numeric, $9, $10, $11, 1)`,
-    [i.id, i.code, i.name, i.specification, i.unit, i.category, i.safetyStock, i.unitPrice, i.status, i.note, i.createdBy],
-  );
-  await client.query(
-    `INSERT INTO lifecycle_spare_part_stock (part_id, quantity, location, version) VALUES ($1, 0, $2, 1)`,
-    [i.id, i.location],
-  );
 }

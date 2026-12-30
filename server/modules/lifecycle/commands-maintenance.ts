@@ -22,7 +22,6 @@ import {
   newId,
   recordNotFound,
   todayStr,
-  validationError,
   versionConflict,
   withPgErrors,
 } from './command-kit.js';

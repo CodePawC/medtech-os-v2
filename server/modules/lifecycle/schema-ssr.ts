@@ -8,6 +8,7 @@ import {
   LIFECYCLE_INSTRUMENT_STATUSES,
   LIFECYCLE_LOAN_STATUSES,
   LIFECYCLE_MAINT_FREQUENCIES,
+  LIFECYCLE_MAINT_RECORD_STATUSES,
   LIFECYCLE_MANDATORY_STATUSES,
   LIFECYCLE_MOVEMENT_TYPES,
   LIFECYCLE_SCRAP_STATUSES,
@@ -44,11 +45,16 @@ const loanStatus = z.enum(LIFECYCLE_LOAN_STATUSES);
 const partStatus = z.enum(LIFECYCLE_SPARE_PART_STATUSES);
 const movementType = z.enum(LIFECYCLE_MOVEMENT_TYPES);
 
-const listQuery = (extra: z.ZodRawShape) =>
-  z.preprocess(dropEmptyStrings, z.object({ q: z.string().trim().max(100).optional(), page: pageSchema, pageSize: pageSizeSchema, ...extra }).strict());
+const listQuery = <T extends z.ZodRawShape>(extra: T) =>
+  z.preprocess(
+    dropEmptyStrings,
+    z.object({ q: z.string().trim().max(100).optional(), page: pageSchema, pageSize: pageSizeSchema, ...extra }).strict(),
+  );
 
 export const maintenanceListPageQuerySchema = listQuery({ status: activeStatus.optional(), frequency: freq.optional() });
 export type MaintenanceListPageQuery = z.infer<typeof maintenanceListPageQuerySchema>;
+export const maintenanceRecordListPageQuerySchema = listQuery({ status: z.enum(LIFECYCLE_MAINT_RECORD_STATUSES).optional() });
+export type MaintenanceRecordListPageQuery = z.infer<typeof maintenanceRecordListPageQuerySchema>;
 export const mandatoryListPageQuerySchema = listQuery({ status: mandatoryStatus.optional() });
 export type MandatoryListPageQuery = z.infer<typeof mandatoryListPageQuerySchema>;
 export const instrumentListPageQuerySchema = listQuery({ status: instrumentStatus.optional() });
@@ -124,6 +130,7 @@ export const mandatoryRecordFormSchema = z
     _idempotencyKey: idemSchema,
   })
   .strict();
+export type MandatoryRecordForm = z.infer<typeof mandatoryRecordFormSchema>;
 
 export const instrumentFormSchema = z.preprocess(
   dropEmptyStrings,
@@ -159,6 +166,7 @@ export const calibrationFormSchema = z
     _idempotencyKey: idemSchema,
   })
   .strict();
+export type CalibrationForm = z.infer<typeof calibrationFormSchema>;
 
 export const scrapFormSchema = z.preprocess(
   dropEmptyStrings,
@@ -178,9 +186,11 @@ export const scrapFormSchema = z.preprocess(
 export type ScrapForm = z.infer<typeof scrapFormSchema>;
 
 export const scrapSubmitFormSchema = z.object({ expectedVersion: expectedVersionSchema, approvalId: approvalIdSchema.optional(), _idempotencyKey: idemSchema }).strict();
+export type ScrapSubmitForm = z.infer<typeof scrapSubmitFormSchema>;
 export const scrapDecisionFormSchema = z
   .object({ expectedVersion: expectedVersionSchema, note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema })
   .strict();
+export type ScrapDecisionForm = z.infer<typeof scrapDecisionFormSchema>;
 export const scrapDisposeFormSchema = z
   .object({
     expectedVersion: expectedVersionSchema,
@@ -192,6 +202,7 @@ export const scrapDisposeFormSchema = z
     _idempotencyKey: idemSchema,
   })
   .strict();
+export type ScrapDisposeForm = z.infer<typeof scrapDisposeFormSchema>;
 
 export const loanFormSchema = z.preprocess(
   dropEmptyStrings,
@@ -213,13 +224,17 @@ export const loanFormSchema = z.preprocess(
 export type LoanForm = z.infer<typeof loanFormSchema>;
 
 export const loanLoanFormSchema = z.object({ expectedVersion: expectedVersionSchema, loanedOn: dateSchema, note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema }).strict();
+export type LoanLoanForm = z.infer<typeof loanLoanFormSchema>;
 export const loanReturnFormSchema = z.object({ expectedVersion: expectedVersionSchema, returnedOn: dateSchema, note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema }).strict();
+export type LoanReturnForm = z.infer<typeof loanReturnFormSchema>;
 export const loanExtendFormSchema = z
   .object({ expectedVersion: expectedVersionSchema, dueOn: dateSchema, approvalId: approvalIdSchema.optional(), note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema })
   .strict();
+export type LoanExtendForm = z.infer<typeof loanExtendFormSchema>;
 export const loanCancelFormSchema = z
   .object({ expectedVersion: expectedVersionSchema, note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema })
   .strict();
+export type LoanCancelForm = z.infer<typeof loanCancelFormSchema>;
 
 export const sparePartFormSchema = z.preprocess(
   dropEmptyStrings,
@@ -252,3 +267,4 @@ export const movementFormSchema = z
     _idempotencyKey: idemSchema,
   })
   .strict();
+export type MovementForm = z.infer<typeof movementFormSchema>;
