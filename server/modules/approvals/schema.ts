@@ -1,6 +1,7 @@
 /**
  * 审批 API 契约（zod schema）与响应包工厂（OpenAPI 契约用）。
  * 页面路由（SSR）的查询/表单 schema 也集中在此，模板与路由均不写业务规则。
+ * S3-c：6 类审批共用同一视图契约（列表项/详情通用 groups + 采购旧字段兼容 + 子表）。
  */
 import { z } from 'zod';
 import {
@@ -19,6 +20,7 @@ import {
   type ProcurementMethod,
   type Urgency,
 } from './definitions/procurement-increase.js';
+import { APPROVAL_TYPES } from './definitions/shared.js';
 import { LIST_TABS, type ListTab } from './constants.js';
 
 export { LIST_TABS, type ListTab } from './constants.js';
@@ -64,7 +66,7 @@ export const listApprovalsQuerySchema = z
   .object({
     tab: z.enum(LIST_TABS).default('all'),
     q: z.string().trim().max(100).optional(),
-    type: z.enum(['procurement_increase']).optional(),
+    type: z.enum(APPROVAL_TYPES).optional(),
     urgency: urgencySchema.optional(),
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(20),
@@ -102,10 +104,11 @@ export const attachBodySchema = z
   .strict();
 export type AttachBody = z.infer<typeof attachBodySchema>;
 
-/** 审批列表项视图（已按权限脱敏与格式化）。 */
+/** 审批列表项视图（已按权限脱敏与格式化；通用摘要 primary/secondary/amount/date + 采购旧字段兼容）。 */
 export const approvalListItemViewSchema = z.object({
   id: z.string(),
   type: z.string(),
+  typeLabel: z.string(),
   title: z.string(),
   status: z.string(),
   statusLabel: z.string(),
@@ -120,33 +123,73 @@ export const approvalListItemViewSchema = z.object({
   supplierName: z.string(),
   totalAmount: z.string(),
   budgetAmount: z.string(),
+  primary: z.string(),
+  secondary: z.string(),
+  amount: z.string(),
+  date: z.string(),
   version: z.number(),
   updatedAt: z.string(),
   createdAt: z.string(),
 });
 
-/** 审批明细视图（金额/手机号按权限脱敏）。 */
+/** 详情分组字段（label/value 已格式化与脱敏）。 */
+export const approvalDetailFieldViewSchema = z.object({
+  label: z.string(),
+  value: z.string(),
+  group: z.string(),
+  sensitive: z.boolean().optional(),
+  empty: z.boolean().optional(),
+});
+
+export const approvalDetailGroupViewSchema = z.object({
+  title: z.string(),
+  fields: z.array(approvalDetailFieldViewSchema),
+});
+
+/** 关系型子表视图（供应商报价 / 零部件清单）。 */
+export const approvalChildTableColumnViewSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  kind: z.string().optional(),
+});
+
+export const approvalChildTableViewSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  columns: z.array(approvalChildTableColumnViewSchema),
+  rows: z.array(z.record(z.string(), z.string())),
+});
+
+/** 打印元数据视图（红头/标题/副标题/页脚）。 */
+export const approvalPrintViewSchema = z.object({
+  title: z.string(),
+  subtitle: z.string(),
+  redHeader: z.string(),
+  footerNote: z.string(),
+});
+
+/** 审批明细视图（采购旧字段保留兼容；6 类通用展示见 approvalView.groups / childTables）。 */
 export const approvalDetailsViewSchema = z.object({
-  deviceName: z.string(),
-  deviceCategory: z.string(),
-  deviceCategoryLabel: z.string(),
-  deviceModel: z.string(),
-  quantity: z.number(),
-  unitPrice: z.string(),
-  totalAmount: z.string(),
-  budgetAmount: z.string(),
-  budgetSource: z.string(),
-  supplierName: z.string(),
-  supplierPhone: z.string(),
-  procurementMethod: z.string(),
-  procurementMethodLabel: z.string(),
-  comparisonCount: z.number(),
-  comparisonSummary: z.string(),
-  justification: z.string(),
-  expectedBenefit: z.string(),
-  expectedDeliveryAt: z.string().nullable(),
-  contactName: z.string(),
-  contactPhone: z.string(),
+  deviceName: z.string().optional(),
+  deviceCategory: z.string().optional(),
+  deviceCategoryLabel: z.string().optional(),
+  deviceModel: z.string().optional(),
+  quantity: z.number().optional(),
+  unitPrice: z.string().optional(),
+  totalAmount: z.string().optional(),
+  budgetAmount: z.string().optional(),
+  budgetSource: z.string().optional(),
+  supplierName: z.string().optional(),
+  supplierPhone: z.string().optional(),
+  procurementMethod: z.string().optional(),
+  procurementMethodLabel: z.string().optional(),
+  comparisonCount: z.number().optional(),
+  comparisonSummary: z.string().optional(),
+  justification: z.string().optional(),
+  expectedBenefit: z.string().optional(),
+  expectedDeliveryAt: z.string().nullable().optional(),
+  contactName: z.string().optional(),
+  contactPhone: z.string().optional(),
   redacted: z.boolean(),
 });
 
@@ -193,6 +236,8 @@ export const approvalActionViewSchema = z.object({
 export const approvalViewSchema = z.object({
   id: z.string(),
   type: z.string(),
+  typeLabel: z.string(),
+  typeShortLabel: z.string(),
   title: z.string(),
   summary: z.string(),
   status: z.string(),
@@ -212,6 +257,9 @@ export const approvalViewSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   details: approvalDetailsViewSchema,
+  groups: z.array(approvalDetailGroupViewSchema),
+  childTables: z.array(approvalChildTableViewSchema),
+  print: approvalPrintViewSchema,
   attachments: z.array(approvalAttachmentViewSchema),
   timeline: z.array(approvalTimelineItemSchema),
   actions: z.array(approvalActionViewSchema),
@@ -258,7 +306,11 @@ function dropEmptyListFilters(raw: unknown): unknown {
 /** SSR 页面查询 schema（列表筛选 + 分页；空字符串 type/urgency 归一化为 undefined）。 */
 export const listPageQuerySchema = z.preprocess(dropEmptyListFilters, listApprovalsQuerySchema);
 export const detailPageQuerySchema = z.object({}).strict();
-export const newPageQuerySchema = z.object({}).strict();
+/** 新建页 query：可选 type（缺省 procurement_increase，保持 `/approvals/new` 直接展示采购表单兼容 e2e）。 */
+export const newPageQuerySchema = z.preprocess(
+  dropEmptyListFilters,
+  z.object({ type: z.enum(APPROVAL_TYPES).optional() }).strict(),
+);
 export const decidePageQuerySchema = z.object({ action: z.enum(['approve', 'reject']).default('approve') }).strict();
 
 /** SSR 决策表单（application/x-www-form-urlencoded）。 */
@@ -310,6 +362,10 @@ export type ListTabValue = ListTab;
 
 export type ApprovalTimelineItemView = z.infer<typeof approvalTimelineItemSchema>;
 export type ApprovalActionView = z.infer<typeof approvalActionViewSchema>;
+export type ApprovalDetailFieldView = z.infer<typeof approvalDetailFieldViewSchema>;
+export type ApprovalDetailGroupView = z.infer<typeof approvalDetailGroupViewSchema>;
+export type ApprovalChildTableView = z.infer<typeof approvalChildTableViewSchema>;
+export type ApprovalPrintView = z.infer<typeof approvalPrintViewSchema>;
 export type ApprovalDetailsView = z.infer<typeof approvalDetailsViewSchema>;
 export type ApprovalAttachmentView = z.infer<typeof approvalAttachmentViewSchema>;
 export type ApprovalListItemView = z.infer<typeof approvalListItemViewSchema>;

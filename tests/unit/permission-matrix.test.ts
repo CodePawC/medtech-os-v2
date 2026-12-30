@@ -18,7 +18,7 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     expect(declared).toContain('GET /api/health');
     expect(declared).toContain('GET /');
     expect(declared).toContain('GET /api/v2/events');
-    expect(declared).toHaveLength(117);
+    expect(declared).toHaveLength(118);
   });
 
   it('每个路由源码声明的 permission 与矩阵一致', () => {
@@ -47,8 +47,8 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     }
   });
 
-  it('矩阵规模：117 条路由 × 5 主体（匿名 + 4 角色）；角色权限边界符合蓝图', () => {
-    expect(PERMISSION_MATRIX).toHaveLength(117);
+  it('矩阵规模：118 条路由 × 5 主体（匿名 + 4 角色）；角色权限边界符合蓝图', () => {
+    expect(PERMISSION_MATRIX).toHaveLength(118);
     const find = (method: string, path: string) => PERMISSION_MATRIX.find((e) => e.method === method && e.path === path)!;
     expect(find('GET', '/api/v2/users').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'deny', viewer: 'deny' });
     expect(find('PUT', '/api/v2/users/:id/roles').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
@@ -90,6 +90,11 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     expect(find('GET', '/api/v2/workorders/:id/history').expected).toMatchObject({ admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
     expect(find('GET', '/workorders').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
     expect(find('GET', '/workorders/new').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    // S3-c：审批 6 类沿用 approval:read/create/decide/archive（打印页 approval:read；归档仅 admin）
+    expect(find('GET', '/approvals/:id/print').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('POST', '/api/v2/approvals').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('POST', '/api/v2/approvals/:id/decisions').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('POST', '/api/v2/approvals/:id/archive').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
     // S3-e：attachment:write 给 admin/engineer；attachment:read 四角色均可
     expect(find('POST', '/api/v2/attachments').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
     expect(find('DELETE', '/api/v2/attachments/:id').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });

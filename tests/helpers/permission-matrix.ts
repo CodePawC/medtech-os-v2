@@ -81,6 +81,7 @@ export const PERMISSION_MATRIX: readonly MatrixEndpoint[] = [
   { method: 'GET', path: '/approvals/:id', permission: PERMISSIONS.APPROVAL_READ, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_READ) },
   { method: 'GET', path: '/approvals/:id/edit', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },
   { method: 'POST', path: '/approvals/:id', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },
+  { method: 'GET', path: '/approvals/:id/print', permission: PERMISSIONS.APPROVAL_READ, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_READ) },
   { method: 'GET', path: '/approvals/:id/decide', permission: PERMISSIONS.APPROVAL_DECIDE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_DECIDE) },
   { method: 'POST', path: '/approvals/:id/decisions', permission: PERMISSIONS.APPROVAL_DECIDE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_DECIDE) },
   { method: 'POST', path: '/approvals/:id/submit', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },

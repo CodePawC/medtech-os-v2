@@ -1,0 +1,170 @@
+/**
+ * 6 类审批分型明细表的列映射（camelCase ↔ snake_case；金额 NUMERIC(14,2)、日期 DATE、整数 INT）。
+ * 由 repository.ts 使用（本文件不含 SQL 语句，仅列清单与表名；列名与 0006_approvals_six_types 迁移一一对应）。
+ */
+
+export type ColKind = 'text' | 'int' | 'numeric' | 'date';
+
+export interface ColSpec {
+  readonly key: string;
+  readonly col: string;
+  readonly kind: ColKind;
+}
+
+const PROCUREMENT_COLS: readonly ColSpec[] = [
+  { key: 'deviceName', col: 'device_name', kind: 'text' },
+  { key: 'deviceCategory', col: 'device_category', kind: 'text' },
+  { key: 'deviceModel', col: 'device_model', kind: 'text' },
+  { key: 'quantity', col: 'quantity', kind: 'int' },
+  { key: 'unitPrice', col: 'unit_price', kind: 'numeric' },
+  { key: 'totalAmount', col: 'total_amount', kind: 'numeric' },
+  { key: 'budgetAmount', col: 'budget_amount', kind: 'numeric' },
+  { key: 'budgetSource', col: 'budget_source', kind: 'text' },
+  { key: 'supplierName', col: 'supplier_name', kind: 'text' },
+  { key: 'supplierPhone', col: 'supplier_phone', kind: 'text' },
+  { key: 'procurementMethod', col: 'procurement_method', kind: 'text' },
+  { key: 'comparisonCount', col: 'comparison_count', kind: 'int' },
+  { key: 'comparisonSummary', col: 'comparison_summary', kind: 'text' },
+  { key: 'justification', col: 'justification', kind: 'text' },
+  { key: 'expectedBenefit', col: 'expected_benefit', kind: 'text' },
+  { key: 'expectedDeliveryAt', col: 'expected_delivery_at', kind: 'date' },
+  { key: 'contactName', col: 'contact_name', kind: 'text' },
+  { key: 'contactPhone', col: 'contact_phone', kind: 'text' },
+  { key: 'targetEquipmentName', col: 'target_equipment_name', kind: 'text' },
+  { key: 'targetModel', col: 'target_model', kind: 'text' },
+  { key: 'targetCount', col: 'target_count', kind: 'int' },
+  { key: 'estimatedBudget', col: 'estimated_budget', kind: 'numeric' },
+  { key: 'clinicalNecessityReason', col: 'clinical_necessity_reason', kind: 'text' },
+  { key: 'borrowingHistorySummary', col: 'borrowing_history_summary', kind: 'text' },
+  { key: 'clinicalRiskAnalysis', col: 'clinical_risk_analysis', kind: 'text' },
+  { key: 'aiRecommendationReport', col: 'ai_recommendation_report', kind: 'text' },
+  { key: 'budgetPoolId', col: 'budget_pool_id', kind: 'text' },
+  { key: 'budgetPoolName', col: 'budget_pool_name', kind: 'text' },
+  { key: 'budgetAvailableSnapshot', col: 'budget_available_snapshot', kind: 'numeric' },
+  { key: 'sameCategoryStockCount', col: 'same_category_stock_count', kind: 'int' },
+  { key: 'sameCategoryAvgUtilization', col: 'same_category_avg_utilization', kind: 'numeric' },
+  { key: 'expectedMonthlyExams', col: 'expected_monthly_exams', kind: 'int' },
+  { key: 'expectedUnitFee', col: 'expected_unit_fee', kind: 'numeric' },
+  { key: 'estimatedPaybackMonths', col: 'estimated_payback_months', kind: 'numeric' },
+  { key: 'sitePreparationStatus', col: 'site_preparation_status', kind: 'text' },
+  { key: 'staffQualificationStatus', col: 'staff_qualification_status', kind: 'text' },
+  { key: 'sourceReplacementDemandId', col: 'source_replacement_demand_id', kind: 'text' },
+  { key: 'sourceScrapOrderId', col: 'source_scrap_order_id', kind: 'text' },
+  { key: 'linkedScrapOrderId', col: 'linked_scrap_order_id', kind: 'text' },
+  { key: 'scenePhoto', col: 'scene_photo', kind: 'text' },
+];
+
+const PART_REPLACEMENT_COLS: readonly ColSpec[] = [
+  { key: 'equipmentName', col: 'equipment_name', kind: 'text' },
+  { key: 'equipmentModel', col: 'equipment_model', kind: 'text' },
+  { key: 'equipmentSn', col: 'equipment_sn', kind: 'text' },
+  { key: 'equipmentLocation', col: 'equipment_location', kind: 'text' },
+  { key: 'equipmentPurchasePrice', col: 'equipment_purchase_price', kind: 'numeric' },
+  { key: 'equipmentPurchaseDate', col: 'equipment_purchase_date', kind: 'date' },
+  { key: 'equipmentCumulativeMaintenanceCost', col: 'equipment_cumulative_maintenance_cost', kind: 'numeric' },
+  { key: 'partName', col: 'part_name', kind: 'text' },
+  { key: 'partModel', col: 'part_model', kind: 'text' },
+  { key: 'partEstimatedCost', col: 'part_estimated_cost', kind: 'numeric' },
+  { key: 'faultSymptoms', col: 'fault_symptoms', kind: 'text' },
+  { key: 'technicalAssessment', col: 'technical_assessment', kind: 'text' },
+  { key: 'downtimeImpact', col: 'downtime_impact', kind: 'text' },
+  { key: 'scenePhoto', col: 'scene_photo', kind: 'text' },
+];
+
+const SCRAP_DISPOSAL_COLS: readonly ColSpec[] = [
+  { key: 'equipmentName', col: 'equipment_name', kind: 'text' },
+  { key: 'equipmentModel', col: 'equipment_model', kind: 'text' },
+  { key: 'equipmentSn', col: 'equipment_sn', kind: 'text' },
+  { key: 'equipmentLocation', col: 'equipment_location', kind: 'text' },
+  { key: 'equipmentPurchasePrice', col: 'equipment_purchase_price', kind: 'numeric' },
+  { key: 'equipmentPurchaseDate', col: 'equipment_purchase_date', kind: 'date' },
+  { key: 'equipmentCumulativeMaintenanceCost', col: 'equipment_cumulative_maintenance_cost', kind: 'numeric' },
+  { key: 'scrapCategory', col: 'scrap_category', kind: 'text' },
+  { key: 'technicalEvaluation', col: 'technical_evaluation', kind: 'text' },
+  { key: 'salvageValueEstimate', col: 'salvage_value_estimate', kind: 'numeric' },
+  { key: 'safetyHazardNotice', col: 'safety_hazard_notice', kind: 'text' },
+  { key: 'suggestedDisposalWay', col: 'suggested_disposal_way', kind: 'text' },
+  { key: 'scenePhoto', col: 'scene_photo', kind: 'text' },
+];
+
+const LOAN_EXTENSION_COLS: readonly ColSpec[] = [
+  { key: 'equipmentName', col: 'equipment_name', kind: 'text' },
+  { key: 'equipmentModel', col: 'equipment_model', kind: 'text' },
+  { key: 'equipmentSn', col: 'equipment_sn', kind: 'text' },
+  { key: 'equipmentLocation', col: 'equipment_location', kind: 'text' },
+  { key: 'loanId', col: 'loan_id', kind: 'text' },
+  { key: 'originalDueDate', col: 'original_due_date', kind: 'date' },
+  { key: 'requestedDueDate', col: 'requested_due_date', kind: 'date' },
+  { key: 'extensionReason', col: 'extension_reason', kind: 'text' },
+  { key: 'scenePhoto', col: 'scene_photo', kind: 'text' },
+];
+
+const OVERDUE_FILING_COLS: readonly ColSpec[] = [
+  { key: 'equipmentName', col: 'equipment_name', kind: 'text' },
+  { key: 'equipmentModel', col: 'equipment_model', kind: 'text' },
+  { key: 'equipmentSn', col: 'equipment_sn', kind: 'text' },
+  { key: 'equipmentLocation', col: 'equipment_location', kind: 'text' },
+  { key: 'equipmentPurchasePrice', col: 'equipment_purchase_price', kind: 'numeric' },
+  { key: 'equipmentPurchaseDate', col: 'equipment_purchase_date', kind: 'date' },
+  { key: 'equipmentCumulativeMaintenanceCost', col: 'equipment_cumulative_maintenance_cost', kind: 'numeric' },
+  { key: 'overdueYears', col: 'overdue_years', kind: 'numeric' },
+  { key: 'originalLifespanYears', col: 'original_lifespan_years', kind: 'numeric' },
+  { key: 'refurbishDate', col: 'refurbish_date', kind: 'date' },
+  { key: 'refurbishProvider', col: 'refurbish_provider', kind: 'text' },
+  { key: 'refurbishSummary', col: 'refurbish_summary', kind: 'text' },
+  { key: 'refurbishCost', col: 'refurbish_cost', kind: 'numeric' },
+  { key: 'stabilityTestDate', col: 'stability_test_date', kind: 'date' },
+  { key: 'stabilityTestAgency', col: 'stability_test_agency', kind: 'text' },
+  { key: 'stabilityTestReportNo', col: 'stability_test_report_no', kind: 'text' },
+  { key: 'continuousRunHours', col: 'continuous_run_hours', kind: 'int' },
+  { key: 'electricalSafetyStandard', col: 'electrical_safety_standard', kind: 'text' },
+  { key: 'extendedValidUntil', col: 'extended_valid_until', kind: 'date' },
+  { key: 'monitoringFrequency', col: 'monitoring_frequency', kind: 'text' },
+  { key: 'filingNo', col: 'filing_no', kind: 'text' },
+  { key: 'technicalAssessment', col: 'technical_assessment', kind: 'text' },
+  { key: 'scenePhoto', col: 'scene_photo', kind: 'text' },
+];
+
+const RETURN_FACTORY_COLS: readonly ColSpec[] = [
+  { key: 'targetEquipmentId', col: 'target_equipment_id', kind: 'text' },
+  { key: 'targetEquipmentName', col: 'target_equipment_name', kind: 'text' },
+  { key: 'targetModel', col: 'target_model', kind: 'text' },
+  { key: 'targetCount', col: 'target_count', kind: 'int' },
+  { key: 'targetVendor', col: 'target_vendor', kind: 'text' },
+  { key: 'vendorContact', col: 'vendor_contact', kind: 'text' },
+  { key: 'vendorPhone', col: 'vendor_phone', kind: 'text' },
+  { key: 'estimatedBudget', col: 'estimated_budget', kind: 'numeric' },
+  { key: 'estimatedCost', col: 'estimated_cost', kind: 'numeric' },
+  { key: 'originalPrice', col: 'original_price', kind: 'numeric' },
+  { key: 'warrantyMonths', col: 'warranty_months', kind: 'int' },
+  { key: 'draftedBy', col: 'drafted_by', kind: 'text' },
+  { key: 'draftedRole', col: 'drafted_role', kind: 'text' },
+  { key: 'borrowingHistorySummary', col: 'borrowing_history_summary', kind: 'text' },
+  { key: 'clinicalNecessityReason', col: 'clinical_necessity_reason', kind: 'text' },
+  { key: 'clinicalRiskAnalysis', col: 'clinical_risk_analysis', kind: 'text' },
+  { key: 'aiRecommendationReport', col: 'ai_recommendation_report', kind: 'text' },
+  { key: 'ofFilingNo', col: 'of_filing_no', kind: 'text' },
+  { key: 'ofOriginalLifespanYears', col: 'of_original_lifespan_years', kind: 'numeric' },
+  { key: 'ofOverdueYears', col: 'of_overdue_years', kind: 'numeric' },
+  { key: 'ofRefurbishDate', col: 'of_refurbish_date', kind: 'date' },
+  { key: 'ofRefurbishSummary', col: 'of_refurbish_summary', kind: 'text' },
+  { key: 'ofStabilityTestAgency', col: 'of_stability_test_agency', kind: 'text' },
+  { key: 'ofStabilityTestReportNo', col: 'of_stability_test_report_no', kind: 'text' },
+  { key: 'ofContinuousRunHours', col: 'of_continuous_run_hours', kind: 'int' },
+  { key: 'ofDriftRate', col: 'of_drift_rate', kind: 'text' },
+  { key: 'ofGb9706Result', col: 'of_gb9706_result', kind: 'text' },
+  { key: 'ofValidUntil', col: 'of_valid_until', kind: 'date' },
+  { key: 'ofLeadEngineer', col: 'of_lead_engineer', kind: 'text' },
+  { key: 'ofMonitoringFrequency', col: 'of_monitoring_frequency', kind: 'text' },
+  { key: 'ofApprovalDocNo', col: 'of_approval_doc_no', kind: 'text' },
+  { key: 'scenePhoto', col: 'scene_photo', kind: 'text' },
+];
+
+export const DETAIL_SPECS: Record<string, { table: string; cols: readonly ColSpec[] }> = {
+  procurement_increase: { table: 'approval_procurement_increase_details', cols: PROCUREMENT_COLS },
+  part_replacement: { table: 'approval_part_replacement_details', cols: PART_REPLACEMENT_COLS },
+  scrap_disposal: { table: 'approval_scrap_disposal_details', cols: SCRAP_DISPOSAL_COLS },
+  loan_extension: { table: 'approval_loan_extension_details', cols: LOAN_EXTENSION_COLS },
+  overdue_filing: { table: 'approval_overdue_filing_details', cols: OVERDUE_FILING_COLS },
+  return_factory_repair: { table: 'approval_return_factory_repair_details', cols: RETURN_FACTORY_COLS },
+};

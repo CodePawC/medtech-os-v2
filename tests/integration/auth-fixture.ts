@@ -81,6 +81,14 @@ export async function cleanupTestData(pool: pg.Pool): Promise<void> {
   await pool.query(`DELETE FROM idempotency_keys WHERE command LIKE 'approvals.%' OR command LIKE 'master.%' OR command LIKE 'equipment.%' OR command LIKE 'workorders.%' OR command LIKE 'notices.%' OR command LIKE 'attachments.%'`);
   await pool.query(`DELETE FROM approval_audit_logs WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
   await pool.query(`DELETE FROM approval_attachments WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
+  // S3-c 6 类：先清两张关系型子表，再清 5 张新增分型明细表与采购明细表
+  await pool.query(`DELETE FROM approval_part_replacement_quotations WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
+  await pool.query(`DELETE FROM approval_overdue_filing_parts WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
+  await pool.query(`DELETE FROM approval_part_replacement_details WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
+  await pool.query(`DELETE FROM approval_scrap_disposal_details WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
+  await pool.query(`DELETE FROM approval_loan_extension_details WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
+  await pool.query(`DELETE FROM approval_overdue_filing_details WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
+  await pool.query(`DELETE FROM approval_return_factory_repair_details WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
   await pool.query(`DELETE FROM approval_procurement_increase_details WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
   await pool.query('DELETE FROM approval_applications WHERE applicant_id = ANY($1::text[])', [TEST_IDS]);
   await pool.query('DELETE FROM auth_sessions WHERE user_id = ANY($1::text[])', [TEST_IDS]);

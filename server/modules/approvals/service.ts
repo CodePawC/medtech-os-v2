@@ -1,9 +1,9 @@
 /**
- * 审批核心服务（S2-b 最小样板，蓝图 §3.6 二 / §4 approvals）：
+ * 审批核心服务（S2-b 最小样板 + S3-c 6 类铺开，蓝图 §3.6 二 / §4 approvals）：
  * - 读：列表（标签筛选 + 搜索/类型/紧急度 + 服务端分页）、详情（时间线/附件/脱敏/可执行动作）；
  * - 写：全部走 kernel/command 的 runCommand（事务 + SELECT ... FOR UPDATE 行锁 + version 乐观锁 + 幂等键 +
  *   审计/outbox 同事务）；决策经状态机 executeTransition 校验节点角色 + 状态机 + 守卫，并同事务写 approval_audit_logs；
- * - 构造时不访问 DB（单测 buildApp 不传 pool 也能装配）。
+ * - 6 类共用同一状态机与通用 renderer：类型元数据（标题/字段/分组/默认值/打印）来自 definitions/index.ts。
  * 本文件为服务核心（构造/读写入口/SSR 视图模型）；命令实现见 commands.ts，状态机落库见 transition.ts。
  */
 import type pg from 'pg';
@@ -14,14 +14,17 @@ import type { RequestPrincipal } from '../../shared/request-auth.js';
 import { hasPermission, PERMISSIONS } from '../../shared/rbac.js';
 import { minioAdapter } from '../../adapters/minio/index.js';
 import { DECISION_QUICK_TEMPLATES } from './definitions/workflow.js';
+import { URGENCY_OPTIONS } from './definitions/procurement-increase.js';
 import {
-  PROCUREMENT_INCREASE_DEFAULTS,
-  PROCUREMENT_INCREASE_FIELDS,
-  URGENCY_OPTIONS,
-  type CreateApplicationBody,
-  type ProcurementIncreaseFormValues,
-  type UpdateApplicationBody,
-} from './definitions/procurement-increase.js';
+  APPROVAL_TYPE_DEFINITIONS,
+  APPROVAL_TYPE_OPTIONS,
+  formGroupsFor,
+  formToBody,
+  getApprovalDefinition,
+  type ApprovalType,
+  type CreateApprovalBody,
+  type UpdateApprovalBody,
+} from './definitions/index.js';
 import { LIST_TABS, LIST_TAB_LABELS, type ListTab } from './constants.js';
 import * as repo from './repository.js';
 
@@ -55,6 +58,10 @@ const TAB_STATUSES: Record<ListTab, readonly string[] | undefined> = {
 
 export function newSsrKey(): string {
   return `ssr-${randomUUID()}`;
+}
+
+function resolveType(type: string | undefined): ApprovalType {
+  return type && getApprovalDefinition(type) ? (type as ApprovalType) : 'procurement_increase';
 }
 
 export class ApprovalService {
@@ -112,7 +119,7 @@ export class ApprovalService {
     const db = this.db();
     const app = await repo.findApplicationById(db, id);
     if (!app) throw new AppError(ERROR_CODES.APPROVAL_NOT_FOUND, HTTP_STATUS.notFound, '审批申请不存在');
-    const details = await repo.findDetailsByApplicationId(db, id);
+    const details = await repo.findDetailsByApplicationId(db, id, app.type);
     if (!details) throw new AppError(ERROR_CODES.APPROVAL_NOT_FOUND, HTTP_STATUS.notFound, '审批明细不存在');
     const [attachments, audits] = await Promise.all([repo.listAttachments(db, id), repo.listApprovalAudits(db, id)]);
     return { app, details, attachments, audits };
@@ -128,12 +135,12 @@ export class ApprovalService {
 
   // ---------- 写（全部 runCommand；实现见 commands.ts） ----------
 
-  async create(principal: RequestPrincipal, body: CreateApplicationBody, reqCtx: RequestCtx = {}): Promise<CommandOutcome> {
+  async create(principal: RequestPrincipal, body: CreateApprovalBody, reqCtx: RequestCtx = {}): Promise<CommandOutcome> {
     const res = await this.commands.create(principal, body, reqCtx);
     return this.outcome(principal, res.id, res.replayed);
   }
 
-  async updateDraft(principal: RequestPrincipal, id: string, body: UpdateApplicationBody, reqCtx: RequestCtx = {}): Promise<CommandOutcome> {
+  async updateDraft(principal: RequestPrincipal, id: string, body: UpdateApprovalBody, reqCtx: RequestCtx = {}): Promise<CommandOutcome> {
     const res = await this.commands.updateDraft(principal, id, body, reqCtx);
     return this.outcome(principal, res.id, res.replayed);
   }
@@ -196,7 +203,7 @@ export class ApprovalService {
         q: query.q ?? '',
         typeOptions: [
           { value: '', label: '全部类型', selected: query.type === undefined },
-          { value: 'procurement_increase', label: '采购增配', selected: query.type === 'procurement_increase' },
+          ...APPROVAL_TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label, selected: query.type === o.value })),
         ],
         urgencyOptions: [
           { value: '', label: '全部紧急度', selected: query.urgency === undefined },
@@ -228,17 +235,32 @@ export class ApprovalService {
     };
   }
 
-  newPage(): Record<string, unknown> {
+  /** 打印页视图模型（红头/标题/副标题/通用分组与子表；复用详情视图的权限脱敏结果）。 */
+  async printPage(principal: RequestPrincipal, id: string): Promise<Record<string, unknown>> {
+    const loaded = await this.load(id);
+    const approval = await this.toView(principal, loaded);
+    return { approval, backHref: `/approvals/${id}` };
+  }
+
+  /** 新建页视图模型：按 type 取声明式定义（缺省采购增配，保持 `/approvals/new` 既有 e2e 兼容）。 */
+  newPage(type?: string): Record<string, unknown> {
+    const t = resolveType(type);
+    const def = APPROVAL_TYPE_DEFINITIONS[t];
     return {
       mode: 'create',
+      type: t,
+      typeLabel: def.label,
       formAction: '/approvals',
-      title: '发起采购增配申请',
-      fields: PROCUREMENT_INCREASE_FIELDS,
-      values: { ...PROCUREMENT_INCREASE_DEFAULTS },
+      title: def.createTitle,
+      panelTitle: def.panelTitle,
+      fields: def.fields,
+      groups: formGroupsFor(t),
+      values: { ...def.defaults },
       error: null as string | null,
       idempotencyKey: newSsrKey(),
       expectedVersion: null as number | null,
       cancelHref: '/approvals',
+      typeOptions: APPROVAL_TYPE_OPTIONS,
     };
   }
 
@@ -246,16 +268,23 @@ export class ApprovalService {
     const loaded = await this.load(id);
     if (loaded.app.status !== 'draft') throw unprocessable(ERROR_CODES.STATE_INVALID_TRANSITION, '仅草稿状态可编辑');
     if (loaded.app.applicant_id !== principal.userId) throw new AppError(ERROR_CODES.FORBIDDEN, HTTP_STATUS.forbidden, '仅申请人可编辑草稿');
+    const t = resolveType(loaded.app.type);
+    const def = APPROVAL_TYPE_DEFINITIONS[t];
     return {
       mode: 'edit',
+      type: t,
+      typeLabel: def.label,
       formAction: `/approvals/${id}`,
       title: '编辑审批草稿',
-      fields: PROCUREMENT_INCREASE_FIELDS,
-      values: { ...PROCUREMENT_INCREASE_DEFAULTS, ...buildFormValues(loaded.app, loaded.details) },
+      panelTitle: def.panelTitle,
+      fields: def.fields,
+      groups: formGroupsFor(t),
+      values: { ...def.defaults, ...buildFormValues(loaded.app, loaded.details, t) },
       error: null as string | null,
       idempotencyKey: newSsrKey(),
       expectedVersion: loaded.app.version,
       cancelHref: `/approvals/${id}`,
+      typeOptions: APPROVAL_TYPE_OPTIONS,
     };
   }
 
@@ -294,41 +323,24 @@ export class ApprovalService {
     });
   }
 
-  /** SSR 扁平表单 → 创建/更新（创建时 intent=submit 同事务提交）。 */
-  async saveForm(principal: RequestPrincipal, form: ProcurementIncreaseFormValues, opts: { id?: string; expectedVersion?: number }, reqCtx: RequestCtx = {}): Promise<CommandOutcome> {
-    const fields = {
-      title: form.title,
-      department: form.department,
-      urgency: form.urgency,
-      summary: form.summary,
-      details: {
-        deviceName: form.deviceName,
-        deviceCategory: form.deviceCategory,
-        deviceModel: form.deviceModel,
-        quantity: form.quantity,
-        unitPrice: form.unitPrice,
-        budgetAmount: form.budgetAmount,
-        budgetSource: form.budgetSource,
-        supplierName: form.supplierName,
-        supplierPhone: form.supplierPhone,
-        procurementMethod: form.procurementMethod,
-        comparisonCount: form.comparisonCount,
-        comparisonSummary: form.comparisonSummary,
-        justification: form.justification,
-        expectedBenefit: form.expectedBenefit,
-        expectedDeliveryAt: form.expectedDeliveryAt,
-        contactName: form.contactName,
-        contactPhone: form.contactPhone,
-      },
-    };
-    const ctx: RequestCtx = { ...reqCtx, idempotencyKey: reqCtx.idempotencyKey ?? form._idempotencyKey };
+  /** SSR 扁平表单 → 创建/更新（按 type 转嵌套 details；创建时 intent=submit 同事务提交）。 */
+  async saveForm(
+    principal: RequestPrincipal,
+    type: ApprovalType,
+    form: Record<string, unknown>,
+    opts: { id?: string; expectedVersion?: number },
+    reqCtx: RequestCtx = {},
+  ): Promise<CommandOutcome> {
+    const body = formToBody(type, form);
+    const ctx: RequestCtx = { ...reqCtx, idempotencyKey: reqCtx.idempotencyKey ?? (typeof form._idempotencyKey === 'string' ? form._idempotencyKey : undefined) };
+    const submit = form.intent === 'submit';
     if (opts.id !== undefined) {
       if (opts.expectedVersion === undefined) throw new AppError(ERROR_CODES.VALIDATION_ERROR, HTTP_STATUS.badRequest, '缺少 expectedVersion');
-      const out = await this.updateDraft(principal, opts.id, { expectedVersion: opts.expectedVersion, ...fields }, ctx);
-      if (form.intent === 'submit') return this.submit(principal, opts.id, out.approval.version, { ...ctx, idempotencyKey: undefined });
+      const out = await this.updateDraft(principal, opts.id, { ...body, expectedVersion: opts.expectedVersion } as UpdateApprovalBody, ctx);
+      if (submit) return this.submit(principal, opts.id, out.approval.version, { ...ctx, idempotencyKey: undefined });
       return out;
     }
-    return this.create(principal, { ...fields, submit: form.intent === 'submit' }, ctx);
+    return this.create(principal, { ...body, submit } as CreateApprovalBody, ctx);
   }
 
   /** 提交/归档 SSR 表单（隐藏 expectedVersion + 幂等键）。 */

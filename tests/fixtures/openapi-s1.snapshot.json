@@ -49,7 +49,7 @@
         "tags": [
           "approvals"
         ],
-        "summary": "创建采购增配申请（草稿或同事务提交；写操作走命令处理器 + 幂等 + 审计/outbox 同事务）",
+        "summary": "创建审批申请（6 类：采购增配/高额配件更换/报废鉴定/借用延期/超期备案/返厂大修；草稿或同事务提交；命令处理器 + 幂等 + 审计/outbox 同事务）",
         "responses": [
           "200",
           "400",
@@ -173,7 +173,7 @@
         "tags": [
           "approvals"
         ],
-        "summary": "提交草稿进入审批链（仅申请人 + 草稿状态 + 守卫：单价>0 且论证≥10 字；expectedVersion 乐观锁）",
+        "summary": "提交草稿进入审批链（仅申请人 + 草稿状态 + 守卫：金额>0 且论证/鉴定/原因≥10 字 + 类型附加守卫；expectedVersion 乐观锁）",
         "responses": [
           "200",
           "400",
@@ -1235,7 +1235,7 @@
         "tags": [
           "pages"
         ],
-        "summary": "SSR 审批列表（状态标签 + 搜索/类型/紧急度 + 分页）",
+        "summary": "SSR 审批列表（状态标签 + 搜索/6 类类型/紧急度 + 分页）",
         "responses": [
           "200"
         ]
@@ -1244,7 +1244,7 @@
         "tags": [
           "pages"
         ],
-        "summary": "SSR 创建审批表单提交（草稿 / 提交）",
+        "summary": "SSR 创建审批表单提交（6 类；草稿 / 提交）",
         "responses": [
           "200"
         ]
@@ -1255,7 +1255,7 @@
         "tags": [
           "pages"
         ],
-        "summary": "SSR 审批详情（时间线/附件/脱敏/可执行动作）",
+        "summary": "SSR 审批详情（时间线/附件/脱敏/可执行动作/通用分组与子表）",
         "responses": [
           "200"
         ]
@@ -1264,7 +1264,7 @@
         "tags": [
           "pages"
         ],
-        "summary": "SSR 保存草稿 / 保存并提交",
+        "summary": "SSR 保存草稿 / 保存并提交（按申请类型解析表单）",
         "responses": [
           "200"
         ]
@@ -1308,7 +1308,18 @@
         "tags": [
           "pages"
         ],
-        "summary": "SSR 编辑审批草稿",
+        "summary": "SSR 编辑审批草稿（按申请类型渲染声明式字段）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/approvals/{id}/print": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 审批打印页（红头呈批表 + 通用分组/子表，按权限脱敏）",
         "responses": [
           "200"
         ]
@@ -1330,7 +1341,7 @@
         "tags": [
           "pages"
         ],
-        "summary": "SSR 发起采购增配申请",
+        "summary": "SSR 发起审批申请（6 类声明式表单；?type= 切换，缺省采购增配）",
         "responses": [
           "200"
         ]

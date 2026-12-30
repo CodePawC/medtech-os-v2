@@ -1,6 +1,7 @@
 /**
  * 审批写命令（全部走 kernel/command 的 runCommand：事务 + SELECT ... FOR UPDATE 行锁 + version 乐观锁 +
  * 幂等键 + 审计/outbox 同事务）。SQL 只出现在 repository.ts。
+ * S3-c：按 body.type 分派到 6 类明细表与归一化函数；状态机/守卫数据统一由 definitions.buildGuardData 生成。
  */
 import type pg from 'pg';
 import { randomUUID } from 'node:crypto';
@@ -8,13 +9,9 @@ import { runCommand } from '../../kernel/command.js';
 import { AppError, ERROR_CODES, conflict, isUniqueViolation, unprocessable } from '../../shared/errors.js';
 import { HTTP_STATUS } from '../../config/constants.js';
 import type { RequestPrincipal } from '../../shared/request-auth.js';
-import {
-  normalizeProcurementIncrease,
-  type CreateApplicationBody,
-  type UpdateApplicationBody,
-} from './definitions/procurement-increase.js';
+import { normalizeApproval, requireApprovalDefinition, type ApprovalType, type CreateApprovalBody, type UpdateApprovalBody } from './definitions/index.js';
 import type { ApprovalWorkflowData } from './definitions/workflow.js';
-import { APPROVAL_COMMANDS, APPROVAL_ENTITY, APPROVAL_TYPE } from './constants.js';
+import { APPROVAL_COMMANDS, APPROVAL_ENTITY } from './constants.js';
 import * as repo from './repository.js';
 import type { ApplicationRow } from './repository.js';
 import { buildWorkflowData } from './view-model.js';
@@ -51,12 +48,12 @@ function asValidationError(err: unknown): AppError {
   return new AppError(ERROR_CODES.VALIDATION_ERROR, HTTP_STATUS.badRequest, message);
 }
 
-function normalize(raw: { title: string; department: string; urgency: string; summary: string; details: CreateApplicationBody['details'] }) {
+function normalize(raw: { type: string; title: string; department: string; urgency: string; summary: string; details: unknown }) {
   try {
-    return normalizeProcurementIncrease({
+    return normalizeApproval(raw.type as ApprovalType, {
       title: raw.title,
       department: raw.department,
-      urgency: raw.urgency as CreateApplicationBody['urgency'],
+      urgency: raw.urgency as 'normal' | 'urgent' | 'critical',
       summary: raw.summary,
       details: raw.details,
     });
@@ -79,14 +76,16 @@ export class ApprovalCommands {
     return this.deps();
   }
 
-  async create(principal: RequestPrincipal, body: CreateApplicationBody, reqCtx: RequestCtx): Promise<CommandResultRef> {
+  async create(principal: RequestPrincipal, body: CreateApprovalBody, reqCtx: RequestCtx): Promise<CommandResultRef> {
     const normalized = normalize(body);
-    const input = normalized.input;
+    const type = normalized.type;
+    const input = normalized;
     const res = await runCommand(
       this.runDeps,
       {
         ...baseCtx(principal, reqCtx),
         operatorName: principal.displayName,
+        type,
         title: input.title,
         department: input.department,
         urgency: input.urgency,
@@ -100,14 +99,14 @@ export class ApprovalCommands {
           const id = newApprovalId();
           await repo.insertApplication(tx.client, {
             id,
-            type: APPROVAL_TYPE,
+            type,
             title: cmd.title,
             applicantId: principal.userId,
             department: cmd.department,
             urgency: cmd.urgency,
             summary: cmd.summary,
           });
-          await repo.insertDetails(tx.client, id, cmd.details);
+          await repo.insertDetails(tx.client, type, id, cmd.details);
           await repo.insertApprovalAudit(tx.client, {
             applicationId: id,
             applicationVersion: 1,
@@ -120,17 +119,20 @@ export class ApprovalCommands {
             operatorName: cmd.operatorName,
             comment: '',
           });
-          await tx.audit({ action: 'approvals.create', entity: APPROVAL_ENTITY, entityId: id, entityVersion: 1, summary: '发起审批申请', detail: { type: APPROVAL_TYPE, status: 'draft' } });
-          await tx.outbox({ eventType: 'approval.created', entity: APPROVAL_ENTITY, entityId: id, entityVersion: 1, payload: { type: APPROVAL_TYPE, status: 'draft' } });
+          await tx.audit({ action: 'approvals.create', entity: APPROVAL_ENTITY, entityId: id, entityVersion: 1, summary: '发起审批申请', detail: { type, status: 'draft' } });
+          await tx.outbox({ eventType: 'approval.created', entity: APPROVAL_ENTITY, entityId: id, entityVersion: 1, payload: { type, status: 'draft' } });
           let version = 1;
           if (cmd.submit) {
+            const guard = requireApprovalDefinition(type).buildGuardData({ ...input.details, applicantId: principal.userId });
             const wfData: ApprovalWorkflowData = {
               applicantId: principal.userId,
-              unitPriceCents: normalized.unitPriceCents,
-              justification: input.details.justification,
+              amountCents: guard.amountCents,
+              unitPriceCents: type === 'procurement_increase' ? guard.amountCents : undefined,
+              justification: guard.justification,
+              extraOk: guard.extraOk,
               comment: '',
             };
-            const appRow = { id, status: 'draft', type: APPROVAL_TYPE, applicant_id: principal.userId, current_node: null, version: 1 } as ApplicationRow;
+            const appRow = { id, status: 'draft', type, applicant_id: principal.userId, current_node: null, version: 1 } as ApplicationRow;
             version = await runTransition(tx, {
               app: appRow,
               wfData,
@@ -148,8 +150,9 @@ export class ApprovalCommands {
     return { id: res.result.id, replayed: res.replayed };
   }
 
-  async updateDraft(principal: RequestPrincipal, id: string, body: UpdateApplicationBody, reqCtx: RequestCtx): Promise<CommandResultRef> {
-    const input = normalize(body).input;
+  async updateDraft(principal: RequestPrincipal, id: string, body: UpdateApprovalBody, reqCtx: RequestCtx): Promise<CommandResultRef> {
+    const normalized = normalize(body);
+    const input = normalized;
     const res = await runCommand(
       this.runDeps,
       {
@@ -172,7 +175,7 @@ export class ApprovalCommands {
           if (locked.version !== cmd.expectedVersion) throw conflict(ERROR_CODES.VERSION_CONFLICT, '版本冲突，请刷新后重试', { expectedVersion: cmd.expectedVersion });
           const fields = repo.applicationFieldsSet({ title: cmd.title, department: cmd.department, urgency: cmd.urgency, summary: cmd.summary });
           const newVersion = await tx.updateWithVersion('approval_applications', cmd.approvalId, locked.version, fields.setSql, fields.params);
-          await repo.updateDetails(tx.client, cmd.approvalId, cmd.details);
+          await repo.updateDetails(tx.client, locked.type, cmd.approvalId, cmd.details);
           await repo.insertApprovalAudit(tx.client, {
             applicationId: cmd.approvalId,
             applicationVersion: newVersion,
@@ -185,8 +188,8 @@ export class ApprovalCommands {
             operatorName: cmd.operatorName,
             comment: '',
           });
-          await tx.audit({ action: 'approvals.update', entity: APPROVAL_ENTITY, entityId: cmd.approvalId, entityVersion: newVersion, summary: '修改草稿' });
-          await tx.outbox({ eventType: 'approval.updated', entity: APPROVAL_ENTITY, entityId: cmd.approvalId, entityVersion: newVersion, payload: { status: 'draft' } });
+          await tx.audit({ action: 'approvals.update', entity: APPROVAL_ENTITY, entityId: cmd.approvalId, entityVersion: newVersion, summary: '修改草稿', detail: { type: locked.type } });
+          await tx.outbox({ eventType: 'approval.updated', entity: APPROVAL_ENTITY, entityId: cmd.approvalId, entityVersion: newVersion, payload: { status: 'draft', type: locked.type } });
           return { id: cmd.approvalId, version: newVersion };
         },
       },
@@ -203,7 +206,7 @@ export class ApprovalCommands {
         async execute(tx, cmd) {
           const locked = await lockApplication(tx, cmd.approvalId);
           if (locked.version !== cmd.expectedVersion) throw conflict(ERROR_CODES.VERSION_CONFLICT, '版本冲突，请刷新后重试', { expectedVersion: cmd.expectedVersion });
-          const details = await requireDetails(tx, cmd.approvalId);
+          const details = await requireDetails(tx, cmd.approvalId, locked.type);
           const version = await runTransition(tx, {
             app: locked,
             wfData: buildWorkflowData(locked, details),
@@ -236,7 +239,7 @@ export class ApprovalCommands {
         async execute(tx, cmd) {
           const locked = await lockApplication(tx, cmd.approvalId);
           if (locked.version !== cmd.expectedVersion) throw conflict(ERROR_CODES.VERSION_CONFLICT, '版本冲突，请刷新后重试', { expectedVersion: cmd.expectedVersion });
-          const details = await requireDetails(tx, cmd.approvalId);
+          const details = await requireDetails(tx, cmd.approvalId, locked.type);
           const version = await runTransition(tx, {
             app: locked,
             wfData: buildWorkflowData(locked, details, cmd.comment),
@@ -262,7 +265,7 @@ export class ApprovalCommands {
         async execute(tx, cmd) {
           const locked = await lockApplication(tx, cmd.approvalId);
           if (locked.version !== cmd.expectedVersion) throw conflict(ERROR_CODES.VERSION_CONFLICT, '版本冲突，请刷新后重试', { expectedVersion: cmd.expectedVersion });
-          const details = await requireDetails(tx, cmd.approvalId);
+          const details = await requireDetails(tx, cmd.approvalId, locked.type);
           const version = await runTransition(tx, {
             app: locked,
             wfData: buildWorkflowData(locked, details),
@@ -279,7 +282,7 @@ export class ApprovalCommands {
     return { id: res.result.id, replayed: res.replayed };
   }
 
-  /** 添加附件元数据（文件体由 MinIO 预签名直传；S2-b 仅登记关系行 + 审计/outbox 同事务）。 */
+  /** 添加附件元数据（文件体由 MinIO 预签名直传；仅登记关系行 + 审计/outbox 同事务）。 */
   async attach(principal: RequestPrincipal, id: string, body: AttachBody, reqCtx: RequestCtx): Promise<CommandResultRef> {
     const res = await runCommand(
       this.runDeps,

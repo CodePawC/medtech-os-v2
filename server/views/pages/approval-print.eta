@@ -1,0 +1,55 @@
+<section class="print-sheet" aria-labelledby="print-title">
+  <header class="print-header">
+    <p class="print-red"><%= it.approval.print.redHeader %></p>
+    <h1 id="print-title"><%= it.approval.print.title %></h1>
+    <p class="muted"><%= it.approval.print.subtitle %></p>
+  </header>
+
+  <dl class="detail-grid">
+    <dt>单号</dt><dd><%= it.approval.id %></dd>
+    <dt>类型</dt><dd><%= it.approval.typeLabel %></dd>
+    <dt>标题</dt><dd><%= it.approval.title %></dd>
+    <dt>科室</dt><dd><%= it.approval.department %></dd>
+    <dt>申请人</dt><dd><%= it.approval.applicantName %></dd>
+    <dt>紧急度</dt><dd><%= it.approval.urgencyLabel %></dd>
+    <dt>状态</dt><dd><%= it.approval.statusLabel %></dd>
+    <dt>版本</dt><dd>v<%= it.approval.version %></dd>
+  </dl>
+  <p class="summary"><%= it.approval.summary %></p>
+
+  <% for (const group of it.approval.groups) { %>
+  <section class="panel">
+    <h2><%= group.title %></h2>
+    <dl class="detail-grid">
+    <% for (const f of group.fields) { %>
+      <dt><%= f.label %></dt><dd><%= f.value %></dd>
+    <% } %>
+    </dl>
+  </section>
+  <% } %>
+
+  <% for (const table of it.approval.childTables) { %>
+    <% if (table.rows.length > 0) { %>
+  <section class="panel">
+    <h2><%= table.title %></h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><% for (const col of table.columns) { %><th><%= col.label %></th><% } %></tr>
+        </thead>
+        <tbody>
+        <% for (const row of table.rows) { %>
+          <tr><% for (const col of table.columns) { %><td><%= row[col.key] %></td><% } %></tr>
+        <% } %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+    <% } %>
+  <% } %>
+
+  <footer class="print-footer">
+    <p class="muted"><%= it.approval.print.footerNote %></p>
+    <p><a class="button button-neutral" href="/approvals/<%= it.approval.id %>">返回详情</a></p>
+  </footer>
+</section>

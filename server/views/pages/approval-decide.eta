@@ -2,7 +2,7 @@
   <p><a href="<%= it.backHref %>">← 返回审批详情</a></p>
   <h1 id="decide-title"><%= it.actionLabel %>审批</h1>
   <p class="lead"><%= it.approval.title %> · <span class="badge badge-<%= it.approval.status %>"><%= it.approval.statusLabel %></span></p>
-  <p class="muted">当前节点：<%= it.approval.nodeLabel ? it.approval.nodeLabel : '—' %> · 版本 v<%= it.expectedVersion %> · 签批凭证记录 操作人 + 时间 + 意见</p>
+  <p class="muted">类型：<%= it.approval.typeLabel %> · 当前节点：<%= it.approval.nodeLabel ? it.approval.nodeLabel : '—' %> · 版本 v<%= it.expectedVersion %> · 签批凭证记录 操作人 + 时间 + 意见</p>
 </section>
 
 <% if (it.error) { %>
@@ -16,18 +16,15 @@
     <input type="hidden" name="expectedVersion" value="<%= it.expectedVersion %>">
     <input type="hidden" name="_idempotencyKey" value="<%= it.idempotencyKey %>">
     <label for="comment">审批意见</label>
-    <textarea id="comment" name="comment" rows="4" maxlength="2000"<%= it.action === 'reject' ? ' required' : '' %> placeholder="填写审批意见"><%= it.comment %></textarea>
-    <div class="quick-templates" aria-label="快捷意见模板">
-      <p class="muted">快捷模板（点击填入上方意见框）：</p>
-      <ul class="template-list">
-      <% for (const tpl of it.templates) { %>
-        <li><button type="button" class="button button-ghost template-btn" data-template="<%= tpl %>" data-template-target="comment"><%= tpl %></button></li>
-      <% } %>
-      </ul>
+    <textarea id="comment" name="comment" rows="4" maxlength="2000"<%= it.action === 'reject' ? ' required' : '' %>><%= it.comment %></textarea>
+    <div class="quick-templates">
+    <% for (const tpl of it.templates) { %>
+      <button type="button" class="template-btn" data-template="<%= tpl %>" data-template-target="comment"><%= tpl %></button>
+    <% } %>
     </div>
     <div class="form-actions">
-      <button type="submit" class="button<%= it.action === 'reject' ? ' button-danger' : '' %>">确认<%= it.actionLabel %></button>
-      <a class="button button-ghost" href="<%= it.backHref %>">取消</a>
+      <button type="submit" class="button button-<%= it.action === 'reject' ? 'danger' : 'primary' %>">确认<%= it.actionLabel %></button>
+      <a class="button button-neutral" href="<%= it.backHref %>">取消</a>
     </div>
   </form>
 </section>

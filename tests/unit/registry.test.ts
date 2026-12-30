@@ -17,14 +17,19 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
         'auth_sessions',
         'dictionaries',
         'site_settings',
+        'approval_part_replacement_details',
+        'approval_part_replacement_quotations',
+        'approval_scrap_disposal_details',
+        'approval_loan_extension_details',
+        'approval_overdue_filing_details',
+        'approval_overdue_filing_parts',
+        'approval_return_factory_repair_details',
         'equipment_categories',
         'departments',
         'staff',
         'suppliers',
         'equipment',
         'equipment_history',
-        'workorders',
-        'workorder_history',
         'notices',
         'notice_reads',
         'attachments',
@@ -32,7 +37,7 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
       ]),
     );
     for (const t of TABLES) expect(t.backup).toBe(BACKUP_STRATEGY);
-    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0007', '0008']);
+    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008']);
     expect(MIGRATIONS[1]?.tables).toEqual(
       expect.arrayContaining(['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings']),
     );
@@ -41,9 +46,19 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
     );
     expect(MIGRATIONS[4]?.tables).toEqual(['workorders', 'workorder_history']);
     expect(MIGRATIONS[4]?.file).toBe('0005_workorders.ts');
-    expect(MIGRATIONS[5]?.tables).toEqual(['notices', 'notice_reads']);
-    expect(MIGRATIONS[6]?.tables).toEqual(['attachments']);
-    expect(MIGRATIONS[6]?.file).toBe('0008_attachments.ts');
+    expect(MIGRATIONS[5]?.file).toBe('0006_approvals_six_types.ts');
+    expect(MIGRATIONS[5]?.tables).toEqual([
+      'approval_part_replacement_details',
+      'approval_part_replacement_quotations',
+      'approval_scrap_disposal_details',
+      'approval_loan_extension_details',
+      'approval_overdue_filing_details',
+      'approval_overdue_filing_parts',
+      'approval_return_factory_repair_details',
+    ]);
+    expect(MIGRATIONS[6]?.tables).toEqual(['notices', 'notice_reads']);
+    expect(MIGRATIONS[7]?.tables).toEqual(['attachments']);
+    expect(MIGRATIONS[7]?.file).toBe('0008_attachments.ts');
   });
 
   it('outbox_events.event_data 登记为 JSONB 白名单例外（仅投递信封、永不查询）', () => {

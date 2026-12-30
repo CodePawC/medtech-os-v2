@@ -32,7 +32,7 @@ import {
   listApprovalsQuerySchema,
   submitBodySchema,
 } from './schema.js';
-import { createApplicationBodySchema, updateApplicationBodySchema } from './definitions/procurement-increase.js';
+import { createApprovalBodySchema, updateApprovalBodySchema } from './definitions/index.js';
 import type { ApprovalService, RequestCtx } from './service.js';
 
 export interface ApprovalRouteDeps {
@@ -78,8 +78,8 @@ export async function registerApprovalRoutes(app: AppServer, deps: ApprovalRoute
       config: { permission: PERMISSIONS.APPROVAL_CREATE },
       schema: {
         tags: ['approvals'],
-        summary: '创建采购增配申请（草稿或同事务提交；写操作走命令处理器 + 幂等 + 审计/outbox 同事务）',
-        body: createApplicationBodySchema,
+        summary: '创建审批申请（6 类：采购增配/高额配件更换/报废鉴定/借用延期/超期备案/返厂大修；草稿或同事务提交；命令处理器 + 幂等 + 审计/outbox 同事务）',
+        body: createApprovalBodySchema,
         querystring: EMPTY_QUERY.querystring,
         response: { 200: approvalResponseSchema, ...errorResponses },
       },
@@ -117,7 +117,7 @@ export async function registerApprovalRoutes(app: AppServer, deps: ApprovalRoute
         tags: ['approvals'],
         summary: '更新草稿（仅申请人 + 草稿状态 + expectedVersion 乐观锁；写操作走命令处理器）',
         params: approvalIdParamSchema,
-        body: updateApplicationBodySchema,
+        body: updateApprovalBodySchema,
         querystring: EMPTY_QUERY.querystring,
         response: { 200: approvalResponseSchema, ...errorResponses },
       },
@@ -134,7 +134,7 @@ export async function registerApprovalRoutes(app: AppServer, deps: ApprovalRoute
       config: { permission: PERMISSIONS.APPROVAL_CREATE },
       schema: {
         tags: ['approvals'],
-        summary: '提交草稿进入审批链（仅申请人 + 草稿状态 + 守卫：单价>0 且论证≥10 字；expectedVersion 乐观锁）',
+        summary: '提交草稿进入审批链（仅申请人 + 草稿状态 + 守卫：金额>0 且论证/鉴定/原因≥10 字 + 类型附加守卫；expectedVersion 乐观锁）',
         params: approvalIdParamSchema,
         body: submitBodySchema,
         querystring: EMPTY_QUERY.querystring,

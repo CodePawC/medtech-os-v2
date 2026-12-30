@@ -9,6 +9,9 @@
 <% if (it.assets.approvalsCss) { %>
   <link rel="stylesheet" href="<%= it.assets.approvalsCss %>">
 <% } %>
+<% if (it.assets.approvalFormsCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.approvalFormsCss %>">
+<% } %>
 <% if (it.assets.masterDataCss) { %>
   <link rel="stylesheet" href="<%= it.assets.masterDataCss %>">
 <% } %>

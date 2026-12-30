@@ -2,6 +2,7 @@
  * 事务内状态机落库（SQL 仍只出现在 repository.ts）：
  * executeTransition（状态机 + 节点角色 + 守卫）→ onPersist：乐观锁更新 approval_applications（version+1）→
  * 同事务写 approval_audit_logs（签批凭证：operator_id + 时间 + 意见）+ audit_logs + outbox_events。
+ * 6 类审批共用同一状态机；明细读取按 app.type 分发到对应明细表（0006）。
  */
 import type pg from 'pg';
 import { executeTransition } from '../../kernel/state-machine.js';
@@ -26,8 +27,8 @@ export async function lockApplication(tx: Pick<TransitionTx, 'lockById'>, id: st
   return locked;
 }
 
-export async function requireDetails(tx: { client: pg.PoolClient }, id: string): Promise<DetailsRow> {
-  const details = await repo.findDetailsByApplicationId(tx.client, id);
+export async function requireDetails(tx: { client: pg.PoolClient }, id: string, type: string): Promise<DetailsRow> {
+  const details = await repo.findDetailsByApplicationId(tx.client, id, type);
   if (!details) throw new AppError(ERROR_CODES.APPROVAL_NOT_FOUND, HTTP_STATUS.notFound, '审批明细不存在');
   return details;
 }
@@ -85,7 +86,7 @@ export async function runTransition(tx: TransitionTx, input: RunTransitionInput)
     entityId: app.id,
     entityVersion: newVersion,
     summary: `审批${APPROVAL_ACTION_LABELS[action] ?? action}`,
-    detail: { from: result.from, to: result.to, node: app.current_node },
+    detail: { from: result.from, to: result.to, node: app.current_node, type: app.type },
   });
   await tx.outbox({
     eventType: eventTypeFor(toStatus),
