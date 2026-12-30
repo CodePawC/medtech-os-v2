@@ -6,6 +6,7 @@ import type { AppInstance } from '../../shared/types.js';
 import { PERMISSIONS } from '../../shared/rbac.js';
 import { getPrincipal } from '../../shared/request-auth.js';
 import type { AppEnv } from '../../config/env.js';
+import { z } from 'zod';
 import {
   contractChangeFormSchema,
   contractFormSchema,
@@ -16,6 +17,7 @@ import {
   emptyQuerySchema,
   type ContractListPageQuery,
 } from './schema.js';
+import { dropEmptyStrings } from './schema-common.js';
 import type { FinancePageService } from './page-service.js';
 import type { FinanceFormVm } from './page-model-forms.js';
 import {
@@ -36,6 +38,8 @@ export interface FinancePagesDeps {
 }
 
 const FORM_QUERY = { querystring: emptyQuerySchema } as const;
+/** 页面查询的宽松校验：空串/非法值回退默认，不因筛选参数 400（页面自行 safeParse）。 */
+const LOOSE_QUERY = { querystring: z.unknown() } as const;
 const DEFAULT_QUERY: ContractListPageQuery = { page: 1, pageSize: 20 };
 
 export async function registerContractPages(app: AppInstance, deps: FinancePagesDeps): Promise<void> {
@@ -65,12 +69,12 @@ export async function registerContractPages(app: AppInstance, deps: FinancePages
     '/finance/contracts',
     {
       config: { permission: PERMISSIONS.FINANCE_READ },
-      schema: { tags: ['pages'], summary: 'SSR 合同台账列表（类型/状态筛选 + 分页 + 到期预警）', querystring: contractListPageQuerySchema },
+      schema: { tags: ['pages'], summary: 'SSR 合同台账列表（类型/状态筛选 + 分页 + 到期预警）', querystring: LOOSE_QUERY.querystring },
     } as never,
     async (req, reply) => {
       const principal = getPrincipal(req);
       if (!principal) return reply.redirect('/login');
-      const parsed = contractListPageQuerySchema.safeParse(req.query ?? {});
+      const parsed = contractListPageQuerySchema.safeParse(dropEmptyStrings(req.query ?? {}));
       const query = parsed.success ? parsed.data : DEFAULT_QUERY;
       const vm = await svc.contractListPage(principal, query);
       return viewPage(reply, 'pages/finance-contracts-list', { ...baseVm(env, '合同台账 · MEDTECH OS v2'), ...vm });

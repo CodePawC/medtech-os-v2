@@ -3,10 +3,12 @@
  * 薄入口：视图模型在 page-service/page-model 预计算，模板只做展示循环。
  */
 import type { AppInstance } from '../../shared/types.js';
+import { z } from 'zod';
 import { PERMISSIONS } from '../../shared/rbac.js';
 import { getPrincipal } from '../../shared/request-auth.js';
 import { invoiceFormSchema, invoiceStatusFormSchema } from './schema-forms.js';
 import { emptyQuerySchema, invoiceListPageQuerySchema, type InvoiceListPageQuery } from './schema.js';
+import { dropEmptyStrings } from './schema-common.js';
 import type { FinanceFormVm } from './page-model-forms.js';
 import {
   baseVm,
@@ -21,6 +23,8 @@ import {
 import type { FinancePagesDeps } from './pages-contracts.js';
 
 const FORM_QUERY = { querystring: emptyQuerySchema } as const;
+/** 页面查询的宽松校验：空串/非法值回退默认，不因筛选参数 400（页面自行 safeParse）。 */
+const LOOSE_QUERY = { querystring: z.unknown() } as const;
 const DEFAULT_QUERY: InvoiceListPageQuery = { page: 1, pageSize: 20 };
 
 export async function registerInvoicePages(app: AppInstance, deps: FinancePagesDeps): Promise<void> {
@@ -32,12 +36,12 @@ export async function registerInvoicePages(app: AppInstance, deps: FinancePagesD
     '/finance/invoices',
     {
       config: { permission: PERMISSIONS.FINANCE_READ },
-      schema: { tags: ['pages'], summary: 'SSR 发票列表（方向/状态/合同筛选 + 分页）', querystring: invoiceListPageQuerySchema },
+      schema: { tags: ['pages'], summary: 'SSR 发票列表（方向/状态/合同筛选 + 分页）', querystring: LOOSE_QUERY.querystring },
     } as never,
     async (req, reply) => {
       const principal = getPrincipal(req);
       if (!principal) return reply.redirect('/login');
-      const parsed = invoiceListPageQuerySchema.safeParse(req.query ?? {});
+      const parsed = invoiceListPageQuerySchema.safeParse(dropEmptyStrings(req.query ?? {}));
       const query = parsed.success ? parsed.data : DEFAULT_QUERY;
       const vm = await svc.invoiceListPage(principal, query);
       return viewPage(reply, 'pages/finance-invoices-list', { ...baseVm(env, '发票管理 · MEDTECH OS v2'), ...vm });

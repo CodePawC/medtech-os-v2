@@ -3,10 +3,12 @@
  * 薄入口：视图模型在 page-service/page-model 预计算，模板只做展示循环。
  */
 import type { AppInstance } from '../../shared/types.js';
+import { z } from 'zod';
 import { PERMISSIONS } from '../../shared/rbac.js';
 import { getPrincipal } from '../../shared/request-auth.js';
 import { budgetExecutionFormSchema, budgetFormSchema, budgetStatusFormSchema } from './schema-forms.js';
 import { budgetListPageQuerySchema, emptyQuerySchema, type BudgetListPageQuery } from './schema.js';
+import { dropEmptyStrings } from './schema-common.js';
 import type { FinanceFormVm } from './page-model-forms.js';
 import {
   baseVm,
@@ -21,6 +23,8 @@ import {
 import type { FinancePagesDeps } from './pages-contracts.js';
 
 const FORM_QUERY = { querystring: emptyQuerySchema } as const;
+/** 页面查询的宽松校验：空串/非法值回退默认，不因筛选参数 400（页面自行 safeParse）。 */
+const LOOSE_QUERY = { querystring: z.unknown() } as const;
 const DEFAULT_QUERY: BudgetListPageQuery = { page: 1, pageSize: 20 };
 
 export async function registerBudgetPages(app: AppInstance, deps: FinancePagesDeps): Promise<void> {
@@ -32,12 +36,12 @@ export async function registerBudgetPages(app: AppInstance, deps: FinancePagesDe
     '/finance/budgets',
     {
       config: { permission: PERMISSIONS.FINANCE_READ },
-      schema: { tags: ['pages'], summary: 'SSR 预算列表（年度/科目/状态筛选 + 分页 + 执行率/超支预警）', querystring: budgetListPageQuerySchema },
+      schema: { tags: ['pages'], summary: 'SSR 预算列表（年度/科目/状态筛选 + 分页 + 执行率/超支预警）', querystring: LOOSE_QUERY.querystring },
     } as never,
     async (req, reply) => {
       const principal = getPrincipal(req);
       if (!principal) return reply.redirect('/login');
-      const parsed = budgetListPageQuerySchema.safeParse(req.query ?? {});
+      const parsed = budgetListPageQuerySchema.safeParse(dropEmptyStrings(req.query ?? {}));
       const query = parsed.success ? parsed.data : DEFAULT_QUERY;
       const vm = await svc.budgetListPage(principal, query);
       return viewPage(reply, 'pages/finance-budgets-list', { ...baseVm(env, '预算管理 · MEDTECH OS v2'), ...vm });
