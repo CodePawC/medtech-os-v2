@@ -1,15 +1,10 @@
 import Fastify from 'fastify';
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from '@fastify/type-provider-zod';
 import fastifyCookie from '@fastify/cookie';
-import fastifyStatic from '@fastify/static';
-import fastifyView from '@fastify/view';
-import fastifySwagger from '@fastify/swagger';
-import fastifySwaggerUi from '@fastify/swagger-ui';
-import { Eta } from 'eta';
 import type { AppEnv } from './config/env.js';
 import type { Logger } from './shared/logger.js';
 import type { Envelope } from './shared/response.js';
-import { DOCS_PATH, HEALTH_PATH, SSE_PATH } from './config/constants.js';
+import { HEALTH_PATH, SSE_PATH } from './config/constants.js';
 import { EventBus } from './kernel/event-bus.js';
 import { registerHealthRoutes } from './modules/health/routes.js';
 import { registerHomeRoutes } from './modules/home/routes.js';
@@ -34,7 +29,8 @@ import { PUBLIC_DIR, VIEWS_DIR } from './paths.js';
 import { registerSecurity } from './security.js';
 import { registerErrorHandlers } from './error-handler.js';
 import { registerRateLimit } from './rate-limit.js';
-import { createRedisAdapter, closeRedisAdapter, type RedisAdapter } from './db/redis.js';
+import type { RedisAdapter } from './db/redis.js';
+import { registerDocs, registerFormBodyParser, resolveRedis, registerStaticAndViews } from './app-plugins.js';
 
 export { PUBLIC_DIR, VIEWS_DIR };
 export type { AppInstance };
@@ -57,16 +53,6 @@ export interface BuildAppOptions {
   readonly storage?: ObjectStorageAdapter;
 }
 
-/** OpenAPI 3.1（内网可访问；S2：auth/RBAC/audit 契约 + 权限矩阵基线）。 */
-async function registerDocs(app: AppInstance): Promise<void> {
-  await app.register(fastifySwagger, {
-    openapi: {
-      openapi: '3.1.0',
-      info: { title: 'MEDTECH OS v2 API', version: '0.6.0', description: 'S2 auth/RBAC/audit + S2-b approvals + S3-a master-data/equipment + S3-b workorders + S3-d notices + S3-e attachments 契约（内网文档）' },
-    },
-  });
-  await app.register(fastifySwaggerUi, { routePrefix: DOCS_PATH.replace(/^\//, '') });
-}
 /**
  * 组装 Fastify 实例并注册模块（≤150 行，蓝图 §2.2）。
  * 启动/运行期不 import 迁移模块；数据库连接由调用方（server.ts）注入到 app.pg。
@@ -82,43 +68,17 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
-  await registerSecurity(app as unknown as AppInstance, env);
+  const instance = app as unknown as AppInstance;
+  await registerSecurity(instance, env);
 
   await app.register(fastifyCookie, { secret: env.APP_SESSION_SECRET });
   const storage = opts.storage ?? configureStorageFromEnv(env);
-  await registerMultipart(app as unknown as AppInstance);
-  // SSR 表单（application/x-www-form-urlencoded）：解析为扁平键值对象，未知字段由 zod .strict() 拒绝。
-  app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, body, done) => {
-    try {
-      done(null, Object.fromEntries(new URLSearchParams(body as string)));
-    } catch (err) {
-      done(err as Error, undefined);
-    }
-  });
+  await registerMultipart(instance);
+  registerFormBodyParser(instance);
 
-  const redis = opts.redis !== undefined ? opts.redis : createRedisAdapter(env.REDIS_URL);
-  if (opts.redis === undefined && redis) {
-    app.addHook('onClose', async () => {
-      await closeRedisAdapter(redis);
-    });
-  }
-  const instance = app as unknown as AppInstance;
+  const redis = resolveRedis(instance, env, opts.redis);
   await registerRateLimit(instance, env, redis);
-
-  await app.register(fastifyStatic, {
-    root: PUBLIC_DIR,
-    prefix: '/public/',
-    decorateReply: true,
-    cacheControl: true,
-    maxAge: env.APP_ENV === 'production' ? '30d' : 0,
-  });
-
-  await app.register(fastifyView, {
-    engine: { eta: new Eta() },
-    root: VIEWS_DIR,
-    viewExt: 'eta',
-    production: env.APP_ENV === 'production',
-  });
+  await registerStaticAndViews(instance, env);
 
   const eventBus = opts.eventBus ?? new EventBus({ maxConnections: env.SSE_MAX_CONNECTIONS, logger });
   instance.decorate('eventBus', eventBus);

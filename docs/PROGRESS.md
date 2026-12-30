@@ -187,6 +187,7 @@
 
 ## 进行中
 
+- 进行中：`chore/app-ts-slim` 抽离 `server/app.ts` 注册逻辑到 `server/app-plugins.ts`（registerDocs / urlencoded parser / Redis 生命周期 / fastifyStatic + fastifyView），`app.ts` 150 → 110 行，为 S5 并行模块腾出行数余量（待 PR 复核）
 - S3-e 通用附件已合并（PR #20 合并 `37c62f1`，head `0abcd17`，迁移 0008）并部署到 10.200.0.30（迁移 0008 已应用，app healthy，冒烟通过）；S3-d 通知公告已合并（PR #18 合并 `a38a8d7`，head `34c3311`）并部署到 10.200.0.30（迁移 0007）；S3-a master-data + equipment 已合并（PR #15 合并 `d331fdf`，head `768898e`）；S2 规范样板模块已完成：S2-a 已合并（PR #5 `9580214`），S2-b 已合并（PR #7 `8b76495`）；命名规范整改已合并（PR #9 `671d2ce`）；SSR 未登录跳转修复已合并（PR #10 `654f126`）；登录后首页工作台已合并（PR #11 `5bd58f5`，head `0c5c6e5`）；v2 首次部署记录已合并（PR #13 `a0b19f8`，PR #14 记录合并 `58ebb42`）；v2 公网访问与 deploy nginx 18443 同步已合并（PR #16 `9dd0922`，head `e42c91d`）；S3-b workorders 已合并（PR #23 合并 `3f1642b`，head `f976ea7`，迁移 0005）并部署到 10.200.0.30（迁移 0005 已应用，app healthy，冒烟通过）；S3-c approvals 6 类铺开已合并（PR #25 合并 `da197b1`，head `fb1e431`，迁移 0006）并部署到 10.200.0.30（迁移 0006 已应用，app healthy，冒烟通过）
 
 ## 遗留问题
