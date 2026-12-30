@@ -1,0 +1,85 @@
+<section class="hero" aria-labelledby="portal-contacts-title">
+  <h1 id="portal-contacts-title">联系渠道与资质到期提醒</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 公开联系渠道 <strong><%= it.contacts.length %></strong> 条 · 即将到期/已过期资质 <strong><%= it.reminders.length %></strong> 条</p>
+  <p class="muted">联系渠道仅包含公开办公信息（科室/办公电话/办公邮箱/服务时间），不含个人隐私；资质到期阈值 30 天（服务端按北京时间计算）。</p>
+  <div class="action-bar">
+    <a class="button button-secondary" href="/portal">门户内容管理</a>
+    <a class="button button-secondary" href="/portal/announcements">门户公告管理</a>
+    <a class="button button-secondary" href="/portal/suppliers">供应商协同</a>
+    <a class="button button-secondary" href="/portal/public">公开门户预览</a>
+  </div>
+</section>
+<%~ include("partials/portal-admin-nav") %>
+
+<section class="panel" aria-labelledby="portal-contacts-list-title">
+  <h2 id="portal-contacts-list-title">公开联系渠道</h2>
+<% if (it.contacts.length === 0) { %>
+  <p class="empty">暂无联系渠道。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const c of it.contacts) { %>
+    <article class="card portal-card">
+      <h3><%= c.name %></h3>
+      <dl class="kv">
+<% if (c.department) { %>
+        <dt>所属科室</dt><dd><%= c.department %></dd>
+<% } %>
+<% if (c.phone) { %>
+        <dt>联系电话</dt><dd><%= c.phone %></dd>
+<% } %>
+<% if (c.email) { %>
+        <dt>电子邮箱</dt><dd><%= c.email %></dd>
+<% } %>
+<% if (c.serviceHours) { %>
+        <dt>服务时间</dt><dd><%= c.serviceHours %></dd>
+<% } %>
+      </dl>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<% if (it.canWrite) { %>
+<section class="panel" aria-labelledby="portal-contact-form-title">
+  <h2 id="portal-contact-form-title"><%= it.contactForm.title %></h2>
+  <form method="post" action="<%= it.contactForm.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.contactForm.idempotencyKey %>">
+<% for (const field of it.contactForm.fields) { %>
+    <label for="c-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+    <input id="c-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<%= field.maxLength ? ` maxlength="${field.maxLength}"` : '' %><%= field.placeholder ? ` placeholder="${field.placeholder}"` : '' %><%= field.required ? ' required' : '' %>>
+<% if (field.hint) { %>
+    <p class="hint"><%= field.hint %></p>
+<% } %>
+<% } %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.contactForm.submitLabel %></button>
+      <a class="button button-ghost" href="/portal/contacts">重置</a>
+    </div>
+  </form>
+</section>
+<% } else { %>
+<p class="readonly-notice" role="note">当前角色仅可查看联系渠道与到期提醒；新增联系渠道需要 portal:write 权限（管理员）。</p>
+<% } %>
+
+<section class="panel" aria-labelledby="portal-reminders-title">
+  <h2 id="portal-reminders-title">资质到期提醒（30 天内或已过期）</h2>
+<% if (it.reminders.length === 0) { %>
+  <p class="empty">暂无即将到期或已过期的资质。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const r of it.reminders) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><%= r.certTypeLabel %></h3>
+        <span class="badge badge-<%= r.expiryTone %>"><%= r.expiryLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>证书编号</dt><dd><%= r.certNo %></dd>
+        <dt>到期日期</dt><dd><%= r.expiresAt %></dd>
+      </dl>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>

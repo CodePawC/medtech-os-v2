@@ -18,7 +18,7 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     expect(declared).toContain('GET /api/health');
     expect(declared).toContain('GET /');
     expect(declared).toContain('GET /api/v2/events');
-    expect(declared).toHaveLength(237);
+    expect(declared).toHaveLength(333);
   });
 
   it('每个路由源码声明的 permission 与矩阵一致', () => {
@@ -47,8 +47,8 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     }
   });
 
-  it('矩阵规模：237 条路由 × 5 主体（匿名 + 4 角色）；角色权限边界符合蓝图', () => {
-    expect(PERMISSION_MATRIX).toHaveLength(237);
+  it('矩阵规模：333 条路由 × 5 主体（匿名 + 4 角色）；角色权限边界符合蓝图', () => {
+    expect(PERMISSION_MATRIX).toHaveLength(333);
     const find = (method: string, path: string) => PERMISSION_MATRIX.find((e) => e.method === method && e.path === path)!;
     expect(find('GET', '/api/v2/users').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'deny', viewer: 'deny' });
     expect(find('PUT', '/api/v2/users/:id/roles').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
@@ -131,6 +131,26 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     expect(find('POST', '/inspection-risks/:id/verify').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
     expect(find('GET', '/inspections/tasks/:id').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
     expect(find('GET', '/inspections/tasks/new').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    // S5 P1 portal：公开门户 API/SSR 匿名可读；portal:read 四角色均可；portal:write 仅 admin；portal:supplier 仅 admin/engineer（供应商身份绑定）
+    expect(find('GET', '/api/v2/public/contents').expected).toMatchObject({ anonymous: 'allow', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/api/v2/public/announcements').expected).toMatchObject({ anonymous: 'allow', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/api/v2/public/contacts').expected).toMatchObject({ anonymous: 'allow', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/portal/public').expected).toMatchObject({ anonymous: 'allow', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/portal/public/announcements/:id').expected).toMatchObject({ anonymous: 'allow', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/api/v2/portal/contents').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/portal').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/api/v2/portal/suppliers/:id').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('POST', '/api/v2/portal/contents').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    expect(find('PUT', '/api/v2/portal/announcements/:id').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    expect(find('POST', '/api/v2/portal/suppliers').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    expect(find('POST', '/api/v2/portal/orders/:id/transition').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    expect(find('POST', '/portal/suppliers/:id/accounts').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    expect(find('GET', '/portal/contents/new').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    expect(find('GET', '/api/v2/portal/supplier/me').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('POST', '/api/v2/portal/supplier/orders/:id/transition').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('POST', '/api/v2/portal/supplier/invoices').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('GET', '/portal/supplier').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('POST', '/portal/supplier/qualifications').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
   });
 
   it('管理员拥有全部权限点；非管理员角色不能写入用户/角色/审计（只读边界）', () => {

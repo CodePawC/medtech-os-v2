@@ -1,0 +1,62 @@
+<section class="hero portal-hero" aria-labelledby="portal-sup-msg-detail-title">
+  <p><a href="/portal/supplier/messages">← 返回留言与反馈</a></p>
+  <h1 id="portal-sup-msg-detail-title"><%= it.root.subject %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.root.statusTone %>"><%= it.root.statusLabel %></span>
+    <span class="badge badge-muted"><%= it.root.categoryLabel %></span>
+    <span class="badge badge-info"><%= it.root.senderTypeLabel %></span>
+  </p>
+</section>
+<%~ include("partials/portal-supplier-nav") %>
+
+<section class="panel" aria-labelledby="portal-sup-msg-root-title">
+  <h2 id="portal-sup-msg-root-title">留言主题</h2>
+  <article class="card portal-card">
+    <div class="card-head">
+      <h3><%= it.root.subject %></h3>
+      <span class="badge badge-<%= it.root.statusTone %>"><%= it.root.statusLabel %></span>
+    </div>
+    <p class="portal-meta">
+      <span class="muted"><%= it.root.senderName %> · <%= it.root.createdAt %></span>
+    </p>
+    <p class="portal-message"><%= it.root.body %></p>
+  </article>
+</section>
+
+<section class="panel" aria-labelledby="portal-sup-msg-replies-title">
+  <h2 id="portal-sup-msg-replies-title">回复（<%= it.replies.length %>）</h2>
+<% if (it.replies.length === 0) { %>
+  <p class="empty">暂无回复。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const r of it.replies) { %>
+    <article class="portal-reply">
+      <div class="card-head">
+        <h3><%= r.subject ? r.subject : '回复' %></h3>
+        <span class="badge badge-info"><%= r.senderTypeLabel %></span>
+      </div>
+      <p class="portal-meta">
+        <span class="muted"><%= r.senderName %> · <%= r.createdAt %></span>
+      </p>
+      <p class="portal-message"><%= r.body %></p>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<% if (it.replyForm) { %>
+<section class="panel" aria-labelledby="portal-sup-msg-reply-form-title">
+  <h2 id="portal-sup-msg-reply-form-title"><%= it.replyForm.title %></h2>
+  <form method="post" action="<%= it.replyForm.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.replyForm.idempotencyKey %>">
+<%~ include("partials/portal-form-fields", { fields: it.replyForm.fields, idPrefix: 'srep' }) %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.replyForm.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.replyForm.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>
+<% } else { %>
+<p class="readonly-notice" role="note">该留言主题已关闭，不可继续回复。</p>
+<% } %>

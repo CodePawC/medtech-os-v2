@@ -26,14 +26,29 @@ export const NEG_CORE = [
   'negotiation_participants',
   'negotiation_recordings',
 ];
-export const ALL_TABLES = [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...S5B_CORE, ...NEG_CORE];
+export const PORTAL_CORE = [
+  'portal_public_contents',
+  'portal_announcements',
+  'portal_contact_channels',
+  'portal_supplier_profiles',
+  'portal_supplier_accounts',
+  'portal_supplier_qualifications',
+  'portal_orders',
+  'portal_contracts',
+  'portal_invoices',
+  'portal_messages',
+  'portal_feedback',
+];
+export const ALL_TABLES = [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...S5B_CORE, ...NEG_CORE, ...PORTAL_CORE];
 
 // 账本/版本期望（显式列表；新增迁移只在末尾追加）
 export const LEDGER_0008 = ['0001_init_core', '0002_auth_rbac', '0003_approvals_sample', '0004_masterdata_equipment', '0005_workorders', '0006_approvals_six_types', '0007_notices', '0008_attachments'];
 export const LEDGER_0009 = [...LEDGER_0008, '0009_inspections'];
 export const LEDGER_0011 = [...LEDGER_0009, '0011_projects'];
 export const LEDGER_0013 = [...LEDGER_0011, '0013_negotiation'];
+export const LEDGER_0014 = [...LEDGER_0013, '0014_portal'];
 export const VERSIONS_0008 = '0001,0002,0003,0004,0005,0006,0007,0008';
 export const VERSIONS_0009 = `${VERSIONS_0008},0009`;
 export const VERSIONS_0011 = `${VERSIONS_0009},0011`;
 export const VERSIONS_0013 = `${VERSIONS_0011},0013`;
+export const VERSIONS_0014 = `${VERSIONS_0013},0014`;

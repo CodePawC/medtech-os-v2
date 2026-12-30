@@ -1,0 +1,73 @@
+<section class="hero portal-hero" aria-labelledby="portal-sup-orders-title">
+  <h1 id="portal-sup-orders-title">订单协同</h1>
+  <p class="lead"><strong><%= it.binding.displayName %></strong> · 共 <strong><%= it.total %></strong> 条订单（仅本企业）</p>
+  <p class="muted">订单流转：待确认 → 已确认 → 已发货 → 已送达；待确认/已确认可取消。流转提交 expectedVersion 乐观锁，由院内管理员或供应商确认。</p>
+</section>
+<%~ include("partials/portal-supplier-nav") %>
+
+<section class="panel" aria-labelledby="portal-sup-orders-filter-title">
+  <h2 id="portal-sup-orders-filter-title">筛选</h2>
+  <form method="get" action="/portal/supplier/orders" class="filters">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="订单号 / 标题">
+    </div>
+    <div class="field">
+      <label for="filter-status">状态</label>
+      <select id="filter-status" name="status">
+<% for (const opt of it.statusOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+</section>
+
+<section aria-label="订单列表">
+<% if (it.orders.length === 0) { %>
+  <p class="empty">暂无订单。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const o of it.orders) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h2><%= o.orderNo %> · <%= o.title %></h2>
+        <span class="badge badge-<%= o.statusTone %>"><%= o.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>订单金额（元）</dt><dd><%= o.amount %></dd>
+        <dt>预计交付日期</dt><dd><%= o.expectedDeliveryLabel %></dd>
+        <dt>版本</dt><dd>v<%= o.version %></dd>
+        <dt>创建时间</dt><dd><%= o.createdAt %></dd>
+<% if (o.note) { %>
+        <dt>备注</dt><dd><%= o.note %></dd>
+<% } %>
+      </dl>
+<% if (o.transitionForm) { %>
+      <div class="portal-form-inline">
+        <form method="post" action="<%= o.transitionForm.action %>" class="form">
+          <input type="hidden" name="_idempotencyKey" value="<%= o.transitionForm.idempotencyKey %>">
+          <input type="hidden" name="expectedVersion" value="<%= o.transitionForm.expectedVersion %>">
+<%~ include("partials/portal-form-fields", { fields: o.transitionForm.fields, idPrefix: `ord-${o.id}` }) %>
+          <div class="form-actions">
+            <button type="submit" class="button"><%= o.transitionForm.submitLabel %></button>
+          </div>
+        </form>
+      </div>
+<% } %>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>

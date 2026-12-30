@@ -1,0 +1,8 @@
+<% if (it.supplierNav && it.supplierNav.length > 0) { %>
+<nav class="tabs portal-subnav" aria-label="供应商协同导航">
+<% for (const item of it.supplierNav) { %>
+  <a class="tab<%= item.active ? ' tab-active' : '' %>" href="<%= item.href %>"><%= item.label %></a>
+<% } %>
+  <a class="tab" href="/portal/public">公开门户</a>
+</nav>
+<% } %>

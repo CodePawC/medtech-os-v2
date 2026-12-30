@@ -1,0 +1,96 @@
+<section class="hero portal-hero" aria-labelledby="portal-public-title">
+  <p class="muted">公开门户 · 无需登录 · 只读信息</p>
+  <h1 id="portal-public-title">医院医学装备服务公开门户</h1>
+  <p class="lead">医院与设备科简介、服务指南、公开公告与联系渠道集中发布；本页不展示任何个人隐私信息。</p>
+  <div class="action-bar">
+    <a class="button" href="/portal/public/announcements">查看公开公告</a>
+    <a class="button button-secondary" href="/portal/public#portal-contacts">联系渠道</a>
+  </div>
+</section>
+
+<% for (const sec of it.sections) { %>
+<section class="panel" aria-labelledby="portal-sec-<%= sec.key %>">
+  <h2 id="portal-sec-<%= sec.key %>"><%= sec.label %></h2>
+<% if (sec.contents.length === 0) { %>
+  <p class="empty">该分区暂无已发布内容。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const c of sec.contents) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><a class="portal-title-link" href="<%= c.detailHref %>"><%= c.title %></a></h3>
+        <span class="badge badge-info"><%= c.sectionLabel %></span>
+      </div>
+<% if (c.summary) { %>
+      <p class="portal-summary"><%= c.summary %></p>
+<% } %>
+      <p class="muted">发布时间：<%= c.publishedAtLabel %></p>
+      <div class="action-bar">
+        <a class="button button-secondary" href="<%= c.detailHref %>">查看详情</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="portal-public-ann-title">
+  <div class="card-head">
+    <h2 id="portal-public-ann-title">公开公告</h2>
+    <a class="button button-secondary" href="<%= it.announcementsHref %>">全部公告</a>
+  </div>
+<% if (it.announcements.length === 0) { %>
+  <p class="empty">暂无公开公告。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const a of it.announcements) { %>
+    <article class="card portal-card<%= a.isPinned ? ' portal-pinned' : '' %>">
+      <div class="card-head">
+        <h3><a class="portal-title-link" href="<%= a.detailHref %>"><%= a.title %></a></h3>
+        <span class="badge badge-<%= a.statusTone %>"><%= a.statusLabel %></span>
+      </div>
+      <p class="portal-meta">
+        <span class="badge badge-muted"><%= a.categoryLabel %></span>
+<% if (a.isPinned) { %>
+        <span class="badge badge-ok">置顶</span>
+<% } %>
+        <span class="muted">发布时间：<%= a.publishAtLabel %></span>
+      </p>
+<% if (a.summary) { %>
+      <p class="portal-summary"><%= a.summary %></p>
+<% } %>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<section class="panel" id="portal-contacts" aria-labelledby="portal-contacts-title">
+  <h2 id="portal-contacts-title">联系渠道</h2>
+<% if (it.contacts.length === 0) { %>
+  <p class="empty">暂未发布联系渠道信息。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const c of it.contacts) { %>
+    <article class="card portal-card">
+      <h3><%= c.name %></h3>
+      <dl class="kv">
+<% if (c.department) { %>
+        <dt>所属科室</dt><dd><%= c.department %></dd>
+<% } %>
+<% if (c.phone) { %>
+        <dt>联系电话</dt><dd><%= c.phone %></dd>
+<% } %>
+<% if (c.email) { %>
+        <dt>电子邮箱</dt><dd><%= c.email %></dd>
+<% } %>
+<% if (c.serviceHours) { %>
+        <dt>服务时间</dt><dd><%= c.serviceHours %></dd>
+<% } %>
+      </dl>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>

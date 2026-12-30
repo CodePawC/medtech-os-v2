@@ -1,0 +1,127 @@
+<section class="hero portal-hero" aria-labelledby="portal-sup-dash-title">
+  <p class="muted">供应商协同门户 · 仅本企业数据（服务端按登录身份隔离）</p>
+  <h1 id="portal-sup-dash-title">供应商协同工作台</h1>
+  <p class="lead"><strong><%= it.binding.displayName %></strong> · 供应商编码 <strong><%= it.binding.supplierCode %></strong> · 当前用户：<strong><%= it.principalName %></strong></p>
+  <div class="action-bar">
+    <a class="button" href="/portal/supplier/orders">订单协同</a>
+    <a class="button button-secondary" href="/portal/supplier/contracts">合同与发票</a>
+    <a class="button button-secondary" href="/portal/supplier/messages">留言与反馈</a>
+    <a class="button button-secondary" href="/portal/public">公开门户</a>
+  </div>
+</section>
+<%~ include("partials/portal-supplier-nav") %>
+
+<section aria-label="协作概览" class="portal-stats">
+  <a class="portal-stat" href="/portal/supplier/orders"><span class="portal-stat-value"><%= it.counts.orders %></span><span class="portal-stat-label">订单</span></a>
+  <a class="portal-stat" href="/portal/supplier/contracts"><span class="portal-stat-value"><%= it.counts.contracts %></span><span class="portal-stat-label">合同</span></a>
+  <a class="portal-stat" href="/portal/supplier/contracts"><span class="portal-stat-value"><%= it.counts.invoices %></span><span class="portal-stat-label">发票</span></a>
+  <a class="portal-stat" href="/portal/supplier/messages"><span class="portal-stat-value"><%= it.counts.messages %></span><span class="portal-stat-label">留言</span></a>
+  <a class="portal-stat" href="/portal/supplier/messages"><span class="portal-stat-value"><%= it.counts.feedback %></span><span class="portal-stat-label">反馈</span></a>
+</section>
+
+<% if (it.reminders.length > 0) { %>
+<section class="panel" aria-labelledby="portal-sup-reminders-title">
+  <h2 id="portal-sup-reminders-title">资质到期提醒（30 天内或已过期）</h2>
+  <div class="cards">
+<% for (const r of it.reminders) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><%= r.certTypeLabel %></h3>
+        <span class="badge badge-<%= r.expiryTone %>"><%= r.expiryLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>证书编号</dt><dd><%= r.certNo %></dd>
+        <dt>到期日期</dt><dd><%= r.expiresAt %></dd>
+      </dl>
+    </article>
+<% } %>
+  </div>
+  <div class="action-bar">
+    <a class="button button-secondary" href="/portal/supplier/profile">前往登记资质</a>
+  </div>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="portal-sup-profile-title">
+  <div class="card-head">
+    <h2 id="portal-sup-profile-title">企业协同档案</h2>
+    <a class="button button-secondary" href="/portal/supplier/profile">查看完整档案</a>
+  </div>
+  <dl class="kv">
+    <dt>协同展示名称</dt><dd><%= it.profile.displayName %></dd>
+    <dt>主数据供应商</dt><dd><%= it.profile.supplierName %>（<%= it.profile.supplierCode %>）</dd>
+    <dt>协同状态</dt><dd><span class="badge badge-muted"><%= it.profile.statusLabel %></span></dd>
+<% if (it.profile.contactName) { %>
+    <dt>联系人</dt><dd><%= it.profile.contactName %></dd>
+<% } %>
+<% if (it.profile.contactPhone) { %>
+    <dt>联系电话</dt><dd><%= it.profile.contactPhone %></dd>
+<% } %>
+<% if (it.profile.contactEmail) { %>
+    <dt>联系邮箱</dt><dd><%= it.profile.contactEmail %></dd>
+<% } %>
+<% if (it.profile.serviceRegion) { %>
+    <dt>服务区域</dt><dd><%= it.profile.serviceRegion %></dd>
+<% } %>
+<% if (it.profile.businessScope) { %>
+    <dt>经营范围</dt><dd><%= it.profile.businessScope %></dd>
+<% } %>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="portal-sup-quals-title">
+  <div class="card-head">
+    <h2 id="portal-sup-quals-title">企业资质（<%= it.qualifications.length %>）</h2>
+    <a class="button button-secondary" href="/portal/supplier/profile">登记资质</a>
+  </div>
+<% if (it.qualifications.length === 0) { %>
+  <p class="empty">尚未登记企业资质，请在“企业档案与资质”页登记。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const q of it.qualifications) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><%= q.certTypeLabel %></h3>
+        <span class="badge badge-<%= q.expiryTone %>"><%= q.expiryLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>证书编号</dt><dd><%= q.certNo %></dd>
+        <dt>发证日期</dt><dd><%= q.issuedOn %></dd>
+        <dt>到期日期</dt><dd><%= q.expiresAt %></dd>
+        <dt>状态</dt><dd><span class="badge badge-<%= q.statusTone %>"><%= q.statusLabel %></span></dd>
+<% if (q.remark) { %>
+        <dt>备注</dt><dd><%= q.remark %></dd>
+<% } %>
+      </dl>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="portal-sup-ann-title">
+  <h2 id="portal-sup-ann-title">供应商公告</h2>
+<% if (it.announcements.length === 0) { %>
+  <p class="empty">暂无面向供应商的公告。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const a of it.announcements) { %>
+    <article class="card portal-card<%= a.isPinned ? ' portal-pinned' : '' %>">
+      <div class="card-head">
+        <h3><%= a.title %></h3>
+<% if (a.isPinned) { %>
+        <span class="badge badge-ok">置顶</span>
+<% } %>
+      </div>
+      <p class="portal-meta">
+        <span class="badge badge-muted"><%= a.categoryLabel %></span>
+        <span class="muted">发布时间：<%= a.publishAtLabel %></span>
+      </p>
+<% if (a.summary) { %>
+      <p class="portal-summary"><%= a.summary %></p>
+<% } %>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>

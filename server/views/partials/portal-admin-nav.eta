@@ -1,0 +1,9 @@
+<% if (it.adminNav && it.adminNav.length > 0) { %>
+<nav class="tabs portal-subnav" aria-label="门户管理导航">
+<% for (const item of it.adminNav) { %>
+  <a class="tab<%= item.active ? ' tab-active' : '' %>" href="<%= item.href %>"><%= item.label %></a>
+<% } %>
+  <a class="tab" href="/portal/contacts">联系渠道与到期提醒</a>
+  <a class="tab" href="/portal/public">公开门户预览</a>
+</nav>
+<% } %>

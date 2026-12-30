@@ -1,0 +1,65 @@
+<section class="hero portal-hero" aria-labelledby="portal-sup-profile-title">
+  <h1 id="portal-sup-profile-title">企业档案与资质</h1>
+  <p class="lead"><strong><%= it.profile.displayName %></strong> · 供应商编码 <strong><%= it.profile.supplierCode %></strong> · 当前用户：<strong><%= it.principalName %></strong></p>
+  <p class="muted">仅展示本企业协同档案与资质；供应商身份由服务端按登录账号解析，不接受客户端传入的供应商编号。</p>
+</section>
+<%~ include("partials/portal-supplier-nav") %>
+
+<% if (it.error) { %>
+  <p class="form-error" role="alert"><%= it.error %></p>
+<% } %>
+
+<section class="panel" aria-labelledby="portal-sup-info-title">
+  <h2 id="portal-sup-info-title">协同档案信息</h2>
+  <dl class="kv">
+    <dt>协同展示名称</dt><dd><%= it.profile.displayName %></dd>
+    <dt>主数据供应商</dt><dd><%= it.profile.supplierName %>（<%= it.profile.supplierCode %>）</dd>
+    <dt>协同状态</dt><dd><span class="badge badge-muted"><%= it.profile.statusLabel %></span></dd>
+    <dt>联系人</dt><dd><%= it.profile.contactName ? it.profile.contactName : '—' %></dd>
+    <dt>联系电话</dt><dd><%= it.profile.contactPhone ? it.profile.contactPhone : '—' %></dd>
+    <dt>联系邮箱</dt><dd><%= it.profile.contactEmail ? it.profile.contactEmail : '—' %></dd>
+    <dt>服务区域</dt><dd><%= it.profile.serviceRegion ? it.profile.serviceRegion : '—' %></dd>
+    <dt>经营范围</dt><dd><%= it.profile.businessScope ? it.profile.businessScope : '—' %></dd>
+    <dt>更新时间</dt><dd><%= it.profile.updatedAt %></dd>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="portal-sup-quals-title">
+  <h2 id="portal-sup-quals-title">已登记资质（<%= it.qualifications.length %>）</h2>
+<% if (it.qualifications.length === 0) { %>
+  <p class="empty">尚未登记企业资质。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const q of it.qualifications) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><%= q.certTypeLabel %></h3>
+        <span class="badge badge-<%= q.expiryTone %>"><%= q.expiryLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>证书编号</dt><dd><%= q.certNo %></dd>
+        <dt>发证日期</dt><dd><%= q.issuedOn %></dd>
+        <dt>到期日期</dt><dd><%= q.expiresAt %></dd>
+        <dt>状态</dt><dd><span class="badge badge-<%= q.statusTone %>"><%= q.statusLabel %></span></dd>
+<% if (q.remark) { %>
+        <dt>备注</dt><dd><%= q.remark %></dd>
+<% } %>
+      </dl>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="portal-sup-qual-form-title">
+  <h2 id="portal-sup-qual-form-title"><%= it.form.title %></h2>
+  <p class="hint">资质到期前 30 天进入工作台提醒；到期日不得早于发证日。</p>
+  <form method="post" action="<%= it.form.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.form.idempotencyKey %>">
+<%~ include("partials/portal-form-fields", { fields: it.form.fields, idPrefix: 'sq' }) %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.form.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.form.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>

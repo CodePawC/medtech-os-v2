@@ -1,0 +1,89 @@
+<section class="hero portal-hero" aria-labelledby="portal-sup-msg-title">
+  <h1 id="portal-sup-msg-title">留言与反馈</h1>
+  <p class="lead"><strong><%= it.binding.displayName %></strong> · 仅本企业留言与反馈</p>
+  <p class="muted">留言可查看院内回复并继续回复；反馈由院内处理（开始处理 → 标记已解决 → 关闭反馈）。</p>
+</section>
+<%~ include("partials/portal-supplier-nav") %>
+
+<% if (it.error) { %>
+  <p class="form-error" role="alert"><%= it.error %></p>
+<% } %>
+
+<section class="panel" aria-labelledby="portal-sup-msg-list-title">
+  <h2 id="portal-sup-msg-list-title">留言（<%= it.messages.length %>）</h2>
+<% if (it.messages.length === 0) { %>
+  <p class="empty">暂无留言。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const m of it.messages) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h2><a class="portal-title-link" href="<%= m.detailHref %>"><%= m.subject %></a></h2>
+        <span class="badge badge-<%= m.statusTone %>"><%= m.statusLabel %></span>
+      </div>
+      <p class="portal-meta">
+        <span class="badge badge-muted"><%= m.categoryLabel %></span>
+        <span class="badge badge-info"><%= m.senderTypeLabel %></span>
+        <span class="muted"><%= m.senderName %> · <%= m.createdAt %></span>
+      </p>
+      <p class="portal-message"><%= m.body %></p>
+      <div class="action-bar">
+        <a class="button button-secondary" href="<%= m.detailHref %>">查看详情与回复</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="portal-sup-feedback-title">
+  <h2 id="portal-sup-feedback-title">反馈（<%= it.feedback.length %>）</h2>
+<% if (it.feedback.length === 0) { %>
+  <p class="empty">暂无反馈。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const f of it.feedback) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><%= f.subject %></h3>
+        <span class="badge badge-<%= f.statusTone %>"><%= f.statusLabel %></span>
+      </div>
+      <p class="portal-meta">
+        <span class="badge badge-muted"><%= f.categoryLabel %></span>
+        <span class="muted">提交时间：<%= f.createdAt %></span>
+      </p>
+      <p class="portal-message"><%= f.content %></p>
+<% if (f.handlingNote) { %>
+      <dl class="kv">
+        <dt>院内处理说明</dt><dd><%= f.handlingNote %></dd>
+      </dl>
+<% } %>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="portal-sup-new-msg-title">
+  <h2 id="portal-sup-new-msg-title"><%= it.messageForm.title %></h2>
+  <form method="post" action="<%= it.messageForm.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.messageForm.idempotencyKey %>">
+<%~ include("partials/portal-form-fields", { fields: it.messageForm.fields, idPrefix: 'smsg' }) %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.messageForm.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.messageForm.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="portal-sup-new-fb-title">
+  <h2 id="portal-sup-new-fb-title"><%= it.feedbackForm.title %></h2>
+  <form method="post" action="<%= it.feedbackForm.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.feedbackForm.idempotencyKey %>">
+<%~ include("partials/portal-form-fields", { fields: it.feedbackForm.fields, idPrefix: 'sfb' }) %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.feedbackForm.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.feedbackForm.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>

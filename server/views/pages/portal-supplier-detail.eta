@@ -1,0 +1,356 @@
+<section class="hero portal-detail" aria-labelledby="portal-sup-detail-title">
+  <p><a href="/portal/suppliers">← 返回供应商协同档案</a></p>
+  <h1 id="portal-sup-detail-title"><%= it.profile.displayName %></h1>
+  <p class="lead">
+    <span class="badge badge-info"><%= it.profile.supplierCode %></span>
+    <span class="muted">主数据供应商：<%= it.profile.supplierName %>（<%= it.profile.supplierId %>）</span>
+    <span class="muted">内部编号：<%= it.profile.id %></span>
+  </p>
+  <p class="muted">当前用户：<strong><%= it.principalName %></strong> · 院内管理可查看本供应商全部协同数据；写操作需要 portal:write（管理员）。</p>
+  <div class="action-bar">
+    <a class="button button-secondary" href="/portal/suppliers">档案列表</a>
+    <a class="button button-secondary" href="/portal/public">公开门户预览</a>
+  </div>
+</section>
+<%~ include("partials/portal-admin-nav") %>
+
+<% if (!it.canWrite) { %>
+<p class="readonly-notice" role="note">当前角色仅可查看供应商协同档案；绑定账号、登记资质、创建单据与流转操作需要 portal:write 权限（管理员）。</p>
+<% } %>
+
+<section class="panel" aria-labelledby="portal-sup-detail-info-title">
+  <h2 id="portal-sup-detail-info-title">协同档案信息</h2>
+  <dl class="kv">
+    <dt>协同展示名称</dt><dd><%= it.profile.displayName %></dd>
+    <dt>主数据供应商</dt><dd><%= it.profile.supplierName %>（<%= it.profile.supplierCode %>）</dd>
+    <dt>协同状态</dt><dd><span class="badge badge-muted"><%= it.profile.statusLabel %></span></dd>
+    <dt>联系人</dt><dd><%= it.profile.contactName ? it.profile.contactName : '—' %></dd>
+    <dt>联系电话</dt><dd><%= it.profile.contactPhone ? it.profile.contactPhone : '—' %></dd>
+    <dt>联系邮箱</dt><dd><%= it.profile.contactEmail ? it.profile.contactEmail : '—' %></dd>
+    <dt>服务区域</dt><dd><%= it.profile.serviceRegion ? it.profile.serviceRegion : '—' %></dd>
+    <dt>经营范围</dt><dd><%= it.profile.businessScope ? it.profile.businessScope : '—' %></dd>
+    <dt>更新时间</dt><dd><%= it.profile.updatedAt %></dd>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="portal-sup-detail-accounts-title">
+  <h2 id="portal-sup-detail-accounts-title">已绑定协同账号（<%= it.accounts.length %>）</h2>
+<% if (it.accounts.length === 0) { %>
+  <p class="empty">尚未绑定供应商协同账号；绑定后该账号可登录 /portal/supplier 仅访问本企业数据。</p>
+<% } else { %>
+  <ul class="portal-account-list">
+<% for (const a of it.accounts) { %>
+    <li>
+      <strong><%= a.displayName %></strong>（<%= a.username %>）· <%= a.title ? a.title : '未填写职务' %>
+      <span class="badge badge-<%= a.isActive ? 'ok' : 'muted' %>"><%= a.isActive ? '已启用' : '已停用' %></span>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+</section>
+
+<% if (it.canWrite) { %>
+<section class="panel" aria-labelledby="portal-sup-bind-form-title">
+  <h2 id="portal-sup-bind-form-title"><%= it.bindForm.title %></h2>
+  <form method="post" action="<%= it.bindForm.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.bindForm.idempotencyKey %>">
+<%~ include("partials/portal-form-fields", { fields: it.bindForm.fields, idPrefix: 'bind' }) %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.bindForm.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.bindForm.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="portal-sup-detail-quals-title">
+  <h2 id="portal-sup-detail-quals-title">资质与到期提醒（<%= it.qualifications.length %>）</h2>
+<% if (it.qualifications.length === 0) { %>
+  <p class="empty">尚未登记资质。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const q of it.qualifications) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><%= q.certTypeLabel %></h3>
+        <span class="badge badge-<%= q.expiryTone %>"><%= q.expiryLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>证书编号</dt><dd><%= q.certNo %></dd>
+        <dt>发证日期</dt><dd><%= q.issuedOn %></dd>
+        <dt>到期日期</dt><dd><%= q.expiresAt %></dd>
+        <dt>状态</dt><dd><span class="badge badge-<%= q.statusTone %>"><%= q.statusLabel %></span></dd>
+<% if (q.remark) { %>
+        <dt>备注</dt><dd><%= q.remark %></dd>
+<% } %>
+      </dl>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<% if (it.canWrite) { %>
+<section class="panel" aria-labelledby="portal-sup-qual-form-title">
+  <h2 id="portal-sup-qual-form-title"><%= it.qualificationForm.title %></h2>
+  <form method="post" action="<%= it.qualificationForm.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.qualificationForm.idempotencyKey %>">
+<%~ include("partials/portal-form-fields", { fields: it.qualificationForm.fields, idPrefix: 'aqual' }) %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.qualificationForm.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.qualificationForm.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="portal-sup-detail-orders-title">
+  <h2 id="portal-sup-detail-orders-title">订单（<%= it.orders.length %>）</h2>
+<% if (it.orders.length === 0) { %>
+  <p class="empty">暂无订单。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const o of it.orders) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><%= o.orderNo %> · <%= o.title %></h3>
+        <span class="badge badge-<%= o.statusTone %>"><%= o.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>订单金额（元）</dt><dd><%= o.amount %></dd>
+        <dt>预计交付日期</dt><dd><%= o.expectedDeliveryLabel %></dd>
+        <dt>版本</dt><dd>v<%= o.version %></dd>
+<% if (o.note) { %>
+        <dt>备注</dt><dd><%= o.note %></dd>
+<% } %>
+      </dl>
+<% if (it.canWrite && o.actions.length > 0) { %>
+      <div class="portal-form-inline">
+        <form method="post" action="/portal/orders/<%= o.id %>/transition" class="form">
+          <input type="hidden" name="expectedVersion" value="<%= o.version %>">
+          <input type="hidden" name="_idempotencyKey" value="<%= o.actions[0].key %>">
+          <label for="ord-act-<%= o.id %>">流转动作</label>
+          <select id="ord-act-<%= o.id %>" name="action" required>
+<% for (const a of o.actions) { %>
+            <option value="<%= a.action %>"><%= a.label %></option>
+<% } %>
+          </select>
+          <div class="form-actions">
+            <button type="submit" class="button">确认流转</button>
+          </div>
+        </form>
+      </div>
+<% } %>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<% if (it.canWrite) { %>
+<section class="panel" aria-labelledby="portal-sup-order-form-title">
+  <h2 id="portal-sup-order-form-title"><%= it.orderForm.title %></h2>
+  <form method="post" action="<%= it.orderForm.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.orderForm.idempotencyKey %>">
+<%~ include("partials/portal-form-fields", { fields: it.orderForm.fields, idPrefix: 'aord' }) %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.orderForm.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.orderForm.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="portal-sup-detail-contracts-title">
+  <h2 id="portal-sup-detail-contracts-title">合同（<%= it.contracts.length %>）</h2>
+<% if (it.contracts.length === 0) { %>
+  <p class="empty">暂无合同。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const c of it.contracts) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><%= c.contractNo %> · <%= c.title %></h3>
+        <span class="badge badge-<%= c.statusTone %>"><%= c.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>合同金额（元）</dt><dd><%= c.amount %></dd>
+        <dt>开始日期</dt><dd><%= c.startsOn %></dd>
+        <dt>结束日期</dt><dd><%= c.endsOn %></dd>
+<% if (c.note) { %>
+        <dt>备注</dt><dd><%= c.note %></dd>
+<% } %>
+      </dl>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<% if (it.canWrite) { %>
+<section class="panel" aria-labelledby="portal-sup-contract-form-title">
+  <h2 id="portal-sup-contract-form-title"><%= it.contractForm.title %></h2>
+  <form method="post" action="<%= it.contractForm.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.contractForm.idempotencyKey %>">
+<%~ include("partials/portal-form-fields", { fields: it.contractForm.fields, idPrefix: 'acon' }) %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.contractForm.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.contractForm.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="portal-sup-detail-invoices-title">
+  <h2 id="portal-sup-detail-invoices-title">发票（<%= it.invoices.length %>）</h2>
+<% if (it.invoices.length === 0) { %>
+  <p class="empty">暂无发票。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const i of it.invoices) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><%= i.invoiceNo %></h3>
+        <span class="badge badge-<%= i.statusTone %>"><%= i.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>发票金额（元）</dt><dd><%= i.amount %></dd>
+        <dt>开票日期</dt><dd><%= i.issuedOn %></dd>
+        <dt>到期日期</dt><dd><%= i.dueOn %></dd>
+        <dt>版本</dt><dd>v<%= i.version %></dd>
+<% if (i.note) { %>
+        <dt>备注</dt><dd><%= i.note %></dd>
+<% } %>
+      </dl>
+<% if (it.canWrite && i.actions.length > 0) { %>
+      <div class="portal-form-inline">
+        <form method="post" action="/portal/invoices/<%= i.id %>/transition" class="form">
+          <input type="hidden" name="expectedVersion" value="<%= i.version %>">
+          <input type="hidden" name="_idempotencyKey" value="<%= i.actions[0].key %>">
+          <label for="inv-act-<%= i.id %>">流转动作</label>
+          <select id="inv-act-<%= i.id %>" name="action" required>
+<% for (const a of i.actions) { %>
+            <option value="<%= a.action %>"><%= a.label %></option>
+<% } %>
+          </select>
+          <div class="form-actions">
+            <button type="submit" class="button">确认流转</button>
+          </div>
+        </form>
+      </div>
+<% } %>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<% if (it.canWrite) { %>
+<section class="panel" aria-labelledby="portal-sup-invoice-form-title">
+  <h2 id="portal-sup-invoice-form-title"><%= it.invoiceForm.title %></h2>
+  <form method="post" action="<%= it.invoiceForm.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.invoiceForm.idempotencyKey %>">
+<%~ include("partials/portal-form-fields", { fields: it.invoiceForm.fields, idPrefix: 'ainv' }) %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.invoiceForm.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.invoiceForm.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="portal-sup-detail-messages-title">
+  <h2 id="portal-sup-detail-messages-title">留言（<%= it.messages.length %>）</h2>
+<% if (it.messages.length === 0) { %>
+  <p class="empty">暂无留言。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const m of it.messages) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><%= m.subject %></h3>
+        <span class="badge badge-<%= m.statusTone %>"><%= m.statusLabel %></span>
+      </div>
+      <p class="portal-meta">
+        <span class="badge badge-muted"><%= m.categoryLabel %></span>
+        <span class="badge badge-info"><%= m.senderTypeLabel %></span>
+        <span class="muted"><%= m.senderName %> · <%= m.createdAt %></span>
+      </p>
+      <p class="portal-message"><%= m.body %></p>
+<% if (m.replyForm) { %>
+      <div class="portal-form-inline">
+        <form method="post" action="<%= m.replyForm.action %>" class="form">
+          <input type="hidden" name="_idempotencyKey" value="<%= m.replyForm.idempotencyKey %>">
+<%~ include("partials/portal-form-fields", { fields: m.replyForm.fields, idPrefix: `mrep-${m.id}` }) %>
+          <div class="form-actions">
+            <button type="submit" class="button"><%= m.replyForm.submitLabel %></button>
+          </div>
+        </form>
+      </div>
+<% } %>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<% if (it.canWrite) { %>
+<section class="panel" aria-labelledby="portal-sup-message-form-title">
+  <h2 id="portal-sup-message-form-title"><%= it.messageForm.title %></h2>
+  <form method="post" action="<%= it.messageForm.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.messageForm.idempotencyKey %>">
+<%~ include("partials/portal-form-fields", { fields: it.messageForm.fields, idPrefix: 'amsg' }) %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.messageForm.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.messageForm.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="portal-sup-detail-feedback-title">
+  <h2 id="portal-sup-detail-feedback-title">反馈（<%= it.feedback.length %>）</h2>
+<% if (it.feedback.length === 0) { %>
+  <p class="empty">暂无反馈。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const f of it.feedback) { %>
+    <article class="card portal-card">
+      <div class="card-head">
+        <h3><%= f.subject %></h3>
+        <span class="badge badge-<%= f.statusTone %>"><%= f.statusLabel %></span>
+      </div>
+      <p class="portal-meta">
+        <span class="badge badge-muted"><%= f.categoryLabel %></span>
+        <span class="muted">提交时间：<%= f.createdAt %></span>
+      </p>
+      <p class="portal-message"><%= f.content %></p>
+<% if (f.handlingNote) { %>
+      <dl class="kv">
+        <dt>处理说明</dt><dd><%= f.handlingNote %></dd>
+      </dl>
+<% } %>
+<% if (it.canWrite && f.actions.length > 0) { %>
+      <div class="portal-form-inline">
+        <form method="post" action="<%= f.actionAction %>" class="form">
+          <input type="hidden" name="expectedVersion" value="<%= f.version %>">
+          <input type="hidden" name="_idempotencyKey" value="<%= f.formKey %>">
+          <label for="fb-act-<%= f.id %>">处理动作</label>
+          <select id="fb-act-<%= f.id %>" name="action" required>
+<% for (const a of f.actions) { %>
+            <option value="<%= a.action %>"><%= a.label %></option>
+<% } %>
+          </select>
+          <label for="fb-note-<%= f.id %>">处理说明</label>
+          <textarea id="fb-note-<%= f.id %>" name="handlingNote" rows="3" maxlength="2000"></textarea>
+          <div class="form-actions">
+            <button type="submit" class="button">提交处理</button>
+          </div>
+        </form>
+      </div>
+<% } %>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>

@@ -18,6 +18,7 @@ import { registerMasterDataModule } from './modules/master-data/index.js';
 import { registerEquipmentModule } from './modules/equipment/index.js';
 import { registerNoticesModule } from './modules/notices/index.js';
 import { registerAttachmentsModule } from './modules/attachments/index.js';
+import { registerPortalModule } from './modules/portal/index.js';
 import { registerWorkordersModule } from './modules/workorders/index.js';
 import { registerInspectionsModule } from './modules/inspections/index.js';
 import { registerProjectsModule } from './modules/projects/index.js';
@@ -109,6 +110,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   await registerProjectsModule(instance, { pool: opts.pool, eventBus });
   await registerAttachmentsModule(instance, { pool: opts.pool, eventBus, storage });
   await registerNegotiationModule(instance, { pool: opts.pool, eventBus });
+  await registerPortalModule(instance, { pool: opts.pool, eventBus });
   await registerHomeRoutes(instance, { approvalService, noticesService, workordersService });
   return instance;
 }
