@@ -1,0 +1,91 @@
+<section class="hero" aria-labelledby="risks-title">
+  <p><a href="/inspections">← 返回巡检工作台</a></p>
+  <h1 id="risks-title">风险待办</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条风险待办</p>
+<% if (it.canWrite) { %>
+  <p><a class="button" href="/inspection-risks/new">登记风险待办</a></p>
+<% } %>
+</section>
+
+<nav class="ins-subnav" aria-label="巡检分区">
+  <a href="/inspections/tasks">巡检任务</a>
+  <a href="/inspections/plans">巡检计划</a>
+  <a href="/inspection-risks">风险待办</a>
+  <a href="/inspection-risks?overdue=1">超期预警</a>
+</nav>
+
+<section class="panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">筛选</h2>
+  <form method="get" action="/inspection-risks" class="filters">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="风险编号 / 标题 / 描述 / 设备">
+    </div>
+    <div class="field">
+      <label for="filter-status">状态</label>
+      <select id="filter-status" name="status">
+<% for (const opt of it.selects.statusOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-severity">等级</label>
+      <select id="filter-severity" name="severity">
+<% for (const opt of it.selects.severityOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-overdue">超期预警</label>
+      <select id="filter-overdue" name="overdue">
+        <option value=""<%= it.filters.overdue ? '' : ' selected' %>>全部</option>
+        <option value="1"<%= it.filters.overdue ? ' selected' : '' %>>仅超期未闭环</option>
+      </select>
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+</section>
+
+<section aria-label="风险待办列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty">暂无符合条件的风险待办。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const row of it.rows) { %>
+    <article class="card ins-card">
+      <div class="card-head">
+        <h2><a class="ins-title-link" href="<%= row.detailHref %>"><%= row.title %></a></h2>
+        <span class="badge badge-<%= row.severityTone %>"><%= row.severityLabel %></span>
+      </div>
+      <div class="ins-meta">
+        <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
+        <span class="badge badge-muted"><%= row.id %></span>
+<% if (row.overdue) { %>
+        <span class="badge badge-danger"><%= row.overdueLabel %></span>
+<% } %>
+      </div>
+      <dl class="kv">
+        <dt>设备</dt><dd><%= row.equipmentName %>（<%= row.equipmentAssetCode %>）</dd>
+        <dt>处理人</dt><dd><%= row.assigneeName %></dd>
+        <dt>整改期限</dt><dd><%= row.dueAt %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button" href="<%= row.detailHref %>">查看详情</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>

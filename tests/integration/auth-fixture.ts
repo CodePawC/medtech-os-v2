@@ -58,6 +58,13 @@ export async function cleanupTestData(pool: pg.Pool): Promise<void> {
   // 工单（S3-b）：先清流转历史再清工单（workorders.equipment_id → equipment RESTRICT、reporter_id/assigned_to → users RESTRICT）
   await pool.query('DELETE FROM workorder_history');
   await pool.query('DELETE FROM workorders');
+  // 巡检/风险待办（S5-a）：先清流转日志/风险/任务项/任务/计划项/计划（equipment/users/departments 均为 RESTRICT）
+  await pool.query('DELETE FROM inspection_risk_logs');
+  await pool.query('DELETE FROM inspection_risks');
+  await pool.query('DELETE FROM inspection_task_items');
+  await pool.query('DELETE FROM inspection_tasks');
+  await pool.query('DELETE FROM inspection_plan_items');
+  await pool.query('DELETE FROM inspection_plans');
   // 设备台账/履历（S3-a）：先清履历再清设备（履历对设备 CASCADE，对 users RESTRICT）
   const equipmentIds = 'SELECT id FROM equipment';
   await pool.query(`DELETE FROM equipment_history WHERE equipment_id IN (${equipmentIds})`);
@@ -77,14 +84,14 @@ export async function cleanupTestData(pool: pg.Pool): Promise<void> {
   await pool.query('DELETE FROM notice_reads');
   await pool.query('DELETE FROM notices');
   await pool.query(
-    `DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR entity_id IN (${approvalIds}) OR entity = 'equipment' OR entity = 'workorder' OR entity = 'notice' OR entity = 'attachment' OR entity IN ('project','project_milestone','project_weekly_report','tender','tender_bidder') OR entity IN ('department','staff','supplier','dictionary','equipment_category')`,
+    `DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR entity_id IN (${approvalIds}) OR entity = 'equipment' OR entity = 'workorder' OR entity = 'notice' OR entity = 'attachment' OR entity IN ('inspection_plan','inspection_task','inspection_risk','project','project_milestone','project_weekly_report','tender','tender_bidder') OR entity IN ('department','staff','supplier','dictionary','equipment_category')`,
     [TEST_IDS],
   );
   await pool.query(
-    `DELETE FROM outbox_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR (entity = 'role' AND entity_id = ANY($2::text[])) OR entity_id IN (${approvalIds}) OR entity = 'equipment' OR entity = 'workorder' OR entity = 'notice' OR entity = 'attachment' OR entity IN ('project','project_milestone','project_weekly_report','tender','tender_bidder') OR entity IN ('department','staff','supplier','dictionary','equipment_category')`,
+    `DELETE FROM outbox_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR (entity = 'role' AND entity_id = ANY($2::text[])) OR entity_id IN (${approvalIds}) OR entity = 'equipment' OR entity = 'workorder' OR entity = 'notice' OR entity = 'attachment' OR entity IN ('inspection_plan','inspection_task','inspection_risk','project','project_milestone','project_weekly_report','tender','tender_bidder') OR entity IN ('department','staff','supplier','dictionary','equipment_category')`,
     [TEST_IDS, roleCodes],
   );
-  await pool.query(`DELETE FROM idempotency_keys WHERE command LIKE 'approvals.%' OR command LIKE 'master.%' OR command LIKE 'equipment.%' OR command LIKE 'workorders.%' OR command LIKE 'notices.%' OR command LIKE 'attachments.%' OR command LIKE 'projects.%' OR command LIKE 'tenders.%'`);
+  await pool.query(`DELETE FROM idempotency_keys WHERE command LIKE 'approvals.%' OR command LIKE 'master.%' OR command LIKE 'equipment.%' OR command LIKE 'workorders.%' OR command LIKE 'notices.%' OR command LIKE 'attachments.%' OR command LIKE 'inspections.%' OR command LIKE 'projects.%' OR command LIKE 'tenders.%'`);
   await pool.query(`DELETE FROM approval_audit_logs WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
   await pool.query(`DELETE FROM approval_attachments WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
   // S3-c 6 类：先清两张关系型子表，再清 5 张新增分型明细表与采购明细表

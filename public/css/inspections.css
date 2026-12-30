@@ -1,0 +1,291 @@
+/* 巡检与风险待办样式（S5-a）：工作台/计划/任务执行（手机卡片化）/风险待办/流转日志；触控热区 ≥44px；Chrome 109 兼容 */
+.ins-card .action-bar {
+  margin-top: var(--space-3);
+}
+
+.ins-card h2 {
+  overflow-wrap: anywhere;
+}
+
+.ins-title-link {
+  color: var(--color-primary-strong);
+}
+
+.ins-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+.ins-detail .kv dd {
+  overflow-wrap: anywhere;
+}
+
+.ins-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+
+.ins-actions .inline-form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.ins-action-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.ins-action-form label {
+  font-weight: 600;
+}
+
+.ins-action-form textarea,
+.ins-action-form select,
+.ins-action-form input[type="text"],
+.ins-action-form input[type="datetime-local"] {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.ins-description {
+  margin: var(--space-3) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 工作台统计卡片 */
+.ins-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.ins-stat {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.ins-stat-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-primary-strong);
+}
+
+.ins-stat-label {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+/* 巡检项列表（手机卡片化，无横向溢出） */
+.ins-items {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ins-item {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.ins-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.ins-item-seq {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 var(--space-1);
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.ins-item-label {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ins-item-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.ins-item-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ins-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ins-radio input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.ins-item-note {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.ins-item-summary {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* 扫码/编号输入 */
+.ins-scan-input {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+/* 风险待办流转日志 */
+.ins-logs {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+
+.ins-log-item {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ins-log-item:last-child {
+  border-bottom: 0;
+}
+
+.ins-log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ins-log-comment {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.ins-overdue {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.ins-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+}
+
+.ins-subnav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.ins-subnav a:hover {
+  border-color: var(--color-primary);
+}
+
+@media (max-width: 768px) {
+  .ins-meta {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .ins-actions .button {
+    flex: 1 1 auto;
+  }
+
+  .ins-action-form .button {
+    width: 100%;
+  }
+
+  .ins-item-results {
+    flex-direction: column;
+  }
+
+  .ins-radio {
+    width: 100%;
+  }
+
+  .ins-subnav a {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

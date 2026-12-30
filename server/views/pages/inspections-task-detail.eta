@@ -1,0 +1,139 @@
+<section class="hero ins-detail" aria-labelledby="task-title">
+  <p><a href="<%= it.backHref %>">← 返回巡检任务</a></p>
+  <h1 id="task-title"><%= it.task.title %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.statusTone %>"><%= it.task.statusLabel %></span>
+    <span class="muted">任务编号 <%= it.task.id %> · 版本 v<%= it.task.version %></span>
+  </p>
+<% if (it.readOnlyNotice) { %>
+  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  <div class="ins-actions">
+<% if (it.canStart) { %>
+    <form method="post" action="/inspections/tasks/<%= it.task.id %>/start" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.task.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.startKey %>">
+      <button type="submit" class="button">开始巡检</button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="task-info-title">
+  <h2 id="task-info-title">任务信息</h2>
+  <dl class="kv">
+    <dt>任务编号</dt><dd><%= it.task.id %></dd>
+    <dt>设备</dt><dd><%= it.task.equipmentName %>（<%= it.task.equipmentAssetCode %>）</dd>
+    <dt>巡检计划</dt><dd><%= it.task.planName ? it.task.planName : '临时任务' %></dd>
+    <dt>所属科室</dt><dd><%= it.task.departmentName ? it.task.departmentName : '—' %></dd>
+    <dt>巡检人</dt><dd><%= it.task.assigneeName %></dd>
+    <dt>截止时间</dt><dd><%= it.task.dueAt %></dd>
+    <dt>状态</dt><dd><%= it.task.statusLabel %></dd>
+    <dt>开始时间</dt><dd><%= it.task.startedAt ? it.task.startedAt : '—' %></dd>
+    <dt>完成时间</dt><dd><%= it.task.completedAt ? it.task.completedAt : '—' %></dd>
+<% if (it.task.cancelledAt) { %>
+    <dt>取消时间</dt><dd><%= it.task.cancelledAt %></dd>
+    <dt>取消原因</dt><dd><%= it.task.cancelReason %></dd>
+<% } %>
+    <dt>创建时间</dt><dd><%= it.task.createdAt %></dd>
+    <dt>更新时间</dt><dd><%= it.task.updatedAt %></dd>
+  </dl>
+</section>
+
+<% if (it.canComplete) { %>
+<section class="panel" aria-labelledby="execute-title">
+  <h2 id="execute-title">执行巡检（<%= it.items.length %> 项）</h2>
+  <p class="hint">逐项选择检查结果并填写备注；必检项不可标记为不适用；全部巡检项填写完成后提交。</p>
+  <form method="post" action="/inspections/tasks/<%= it.task.id %>/complete" class="ins-action-form">
+    <input type="hidden" name="expectedVersion" value="<%= it.task.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.completeKey %>">
+    <label for="task-scan-code">扫码/设备编号（PDA 扫码输入）</label>
+    <input id="task-scan-code" name="scanCode" type="text" class="ins-scan-input" inputmode="numeric" autofocus autocomplete="off" placeholder="扫描设备条码或输入设备编号" value="<%= it.task.equipmentAssetCode %>">
+    <ol class="ins-items">
+<% for (const item of it.items) { %>
+      <li class="ins-item">
+        <div class="ins-item-head">
+          <span class="ins-item-seq"><%= item.seq %></span>
+          <span class="ins-item-label"><%= item.label %></span>
+<% if (item.requiredItem) { %>
+          <span class="badge badge-warn">必检</span>
+<% } else { %>
+          <span class="badge badge-muted">选检</span>
+<% } %>
+        </div>
+        <div class="ins-item-form">
+          <div class="ins-item-results" role="radiogroup" aria-label="巡检项 <%= item.seq %> 结果">
+            <label class="ins-radio"><input type="radio" name="result_<%= item.seq %>" value="ok" required> 正常</label>
+            <label class="ins-radio"><input type="radio" name="result_<%= item.seq %>" value="abnormal"> 异常</label>
+            <label class="ins-radio"><input type="radio" name="result_<%= item.seq %>" value="na"> 不适用</label>
+          </div>
+          <input class="ins-item-note" type="text" name="note_<%= item.seq %>" maxlength="1000" placeholder="备注（异常时必填，选填）" aria-label="巡检项 <%= item.seq %> 备注">
+        </div>
+      </li>
+<% } %>
+    </ol>
+    <label for="task-summary">巡检总结</label>
+    <textarea id="task-summary" name="summary" rows="3" maxlength="2000" placeholder="巡检总体情况 / 异常说明"></textarea>
+    <div class="form-actions">
+      <button type="submit" class="button">提交完成巡检</button>
+    </div>
+  </form>
+</section>
+<% } else { %>
+<section class="panel" aria-labelledby="items-title">
+  <h2 id="items-title">巡检项结果（<%= it.items.length %> 项）</h2>
+<% if (it.items.length === 0) { %>
+  <p class="empty">暂无巡检项。</p>
+<% } else { %>
+  <ol class="ins-items">
+<% for (const item of it.items) { %>
+    <li class="ins-item">
+      <div class="ins-item-head">
+        <span class="ins-item-seq"><%= item.seq %></span>
+        <span class="ins-item-label"><%= item.label %></span>
+<% if (item.requiredItem) { %>
+        <span class="badge badge-warn">必检</span>
+<% } %>
+        <span class="badge badge-muted"><%= item.resultLabel %></span>
+      </div>
+<% if (item.note) { %>
+      <p class="ins-item-summary"><%= item.note %></p>
+<% } %>
+    </li>
+<% } %>
+  </ol>
+<% } %>
+</section>
+<% } %>
+
+<% if (it.task.summary) { %>
+<section class="panel" aria-labelledby="summary-title">
+  <h2 id="summary-title">巡检总结</h2>
+  <p class="ins-description"><%= it.task.summary %></p>
+</section>
+<% } %>
+
+<% if (it.canWrite) { %>
+<section class="panel" aria-labelledby="risk-title">
+  <h2 id="risk-title">发现异常？</h2>
+  <p class="muted">巡检发现异常时登记风险待办，进入隐患整改闭环。</p>
+  <div class="action-bar">
+    <a class="button button-secondary" href="/inspection-risks/new?taskId=<%= it.task.id %>&amp;equipmentId=<%= it.task.equipmentId %>&amp;title=<%= it.task.title %>">登记风险待办</a>
+  </div>
+</section>
+<% } %>
+
+<% if (it.canCancel) { %>
+<section class="panel" aria-labelledby="cancel-title">
+  <h2 id="cancel-title">取消任务</h2>
+  <form method="post" action="/inspections/tasks/<%= it.task.id %>/cancel" class="ins-action-form">
+    <input type="hidden" name="expectedVersion" value="<%= it.task.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.cancelKey %>">
+    <label for="task-cancel-reason">取消原因</label>
+    <input id="task-cancel-reason" name="cancelReason" type="text" maxlength="500" required placeholder="如 计划调整 / 设备停用">
+    <div class="form-actions">
+      <button type="submit" class="button button-secondary">取消任务</button>
+    </div>
+  </form>
+</section>
+<% } %>

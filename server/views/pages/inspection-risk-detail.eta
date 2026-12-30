@@ -1,0 +1,126 @@
+<section class="hero ins-detail" aria-labelledby="risk-title">
+  <p><a href="<%= it.backHref %>">← 返回风险待办</a></p>
+  <h1 id="risk-title"><%= it.risk.title %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.severityTone %>"><%= it.risk.severityLabel %></span>
+    <span class="badge badge-<%= it.statusTone %>"><%= it.risk.statusLabel %></span>
+<% if (it.risk.overdue) { %>
+    <span class="badge badge-danger">已超期</span>
+<% } %>
+    <span class="muted">风险编号 <%= it.risk.id %> · 版本 v<%= it.risk.version %></span>
+  </p>
+<% if (it.readOnlyNotice) { %>
+  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  <div class="ins-actions">
+<% if (it.canStart) { %>
+    <form method="post" action="/inspection-risks/<%= it.risk.id %>/start" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.risk.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.startKey %>">
+      <button type="submit" class="button">开始处理</button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<% if (it.canRectify) { %>
+<section class="panel" aria-labelledby="rectify-title">
+  <h2 id="rectify-title">登记整改</h2>
+  <form method="post" action="/inspection-risks/<%= it.risk.id %>/rectify" class="ins-action-form">
+    <input type="hidden" name="expectedVersion" value="<%= it.risk.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.rectifyKey %>">
+    <label for="risk-rectify-note">整改说明</label>
+    <textarea id="risk-rectify-note" name="rectificationNote" rows="3" maxlength="2000" required placeholder="整改措施 / 更换部件 / 结果"></textarea>
+    <div class="form-actions">
+      <button type="submit" class="button">确认已整改</button>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<% if (it.canVerifyAction) { %>
+<section class="panel" aria-labelledby="verify-title">
+  <h2 id="verify-title">验证（仅 admin / inspection:verify）</h2>
+  <form method="post" action="/inspection-risks/<%= it.risk.id %>/verify" class="ins-action-form">
+    <input type="hidden" name="expectedVersion" value="<%= it.risk.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.verifyKey %>">
+    <label for="risk-verify-note">验证意见</label>
+    <textarea id="risk-verify-note" name="note" rows="3" maxlength="2000" placeholder="验证情况 / 结论"></textarea>
+    <div class="form-actions">
+      <button type="submit" class="button">验证通过</button>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<% if (it.canClose) { %>
+<section class="panel" aria-labelledby="close-title">
+  <h2 id="close-title">关闭风险待办（仅 admin / inspection:verify）</h2>
+  <form method="post" action="/inspection-risks/<%= it.risk.id %>/close" class="ins-action-form">
+    <input type="hidden" name="expectedVersion" value="<%= it.risk.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.closeKey %>">
+    <label for="risk-close-note">关闭说明</label>
+    <textarea id="risk-close-note" name="note" rows="2" maxlength="2000" placeholder="关闭说明（选填）"></textarea>
+    <div class="form-actions">
+      <button type="submit" class="button">关闭风险待办</button>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="risk-info-title">
+  <h2 id="risk-info-title">风险信息</h2>
+  <dl class="kv">
+    <dt>风险编号</dt><dd><%= it.risk.id %></dd>
+    <dt>设备</dt><dd><%= it.risk.equipmentName %>（<%= it.risk.equipmentAssetCode %>）</dd>
+    <dt>所属科室</dt><dd><%= it.risk.departmentName ? it.risk.departmentName : '—' %></dd>
+    <dt>关联巡检任务</dt><dd><%= it.risk.taskId ? it.risk.taskId : '—' %></dd>
+    <dt>风险等级</dt><dd><%= it.risk.severityLabel %></dd>
+    <dt>状态</dt><dd><%= it.risk.statusLabel %></dd>
+    <dt>处理人</dt><dd><%= it.risk.assigneeName %></dd>
+    <dt>整改期限</dt><dd><%= it.risk.dueAt ? it.risk.dueAt : '未设置' %></dd>
+<% if (it.risk.overdue) { %>
+    <dt>超期预警</dt><dd class="ins-overdue">已超期</dd>
+<% } %>
+    <dt>开始处理时间</dt><dd><%= it.risk.processingAt ? it.risk.processingAt : '—' %></dd>
+    <dt>处理说明</dt><dd><%= it.risk.processingNote ? it.risk.processingNote : '—' %></dd>
+    <dt>整改时间</dt><dd><%= it.risk.rectifiedAt ? it.risk.rectifiedAt : '—' %></dd>
+    <dt>整改说明</dt><dd><%= it.risk.rectificationNote ? it.risk.rectificationNote : '—' %></dd>
+    <dt>整改人</dt><dd><%= it.risk.rectifiedByName ? it.risk.rectifiedByName : '—' %></dd>
+    <dt>验证时间</dt><dd><%= it.risk.verifiedAt ? it.risk.verifiedAt : '—' %></dd>
+    <dt>验证意见</dt><dd><%= it.risk.verifyNote ? it.risk.verifyNote : '—' %></dd>
+    <dt>验证人</dt><dd><%= it.risk.verifiedByName ? it.risk.verifiedByName : '—' %></dd>
+    <dt>关闭时间</dt><dd><%= it.risk.closedAt ? it.risk.closedAt : '—' %></dd>
+    <dt>创建时间</dt><dd><%= it.risk.createdAt %></dd>
+    <dt>更新时间</dt><dd><%= it.risk.updatedAt %></dd>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="risk-desc-title">
+  <h2 id="risk-desc-title">风险描述</h2>
+  <p class="ins-description"><%= it.risk.description ? it.risk.description : '（未填写）' %></p>
+</section>
+
+<section class="panel" aria-labelledby="logs-title">
+  <h2 id="logs-title">流转日志（<%= it.logs.length %>）</h2>
+<% if (it.logs.length === 0) { %>
+  <p class="empty">暂无流转记录。</p>
+<% } else { %>
+  <ol class="ins-logs">
+<% for (const log of it.logs) { %>
+    <li class="ins-log-item">
+      <div class="ins-log-head">
+        <span class="badge badge-muted"><%= log.actionLabel %></span>
+        <span class="muted">v<%= log.riskVersion %></span>
+        <span class="muted"><%= log.fromStatusLabel %> → <%= log.toStatusLabel %></span>
+        <span class="muted"><%= log.operatorName %></span>
+        <span class="muted"><%= log.decidedAt %></span>
+      </div>
+<% if (log.comment) { %>
+      <p class="ins-log-comment"><%= log.comment %></p>
+<% } %>
+    </li>
+<% } %>
+  </ol>
+<% } %>
+</section>

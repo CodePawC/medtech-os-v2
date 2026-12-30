@@ -1,0 +1,94 @@
+<section class="hero" aria-labelledby="ins-home-title">
+  <h1 id="ins-home-title">巡检工作台</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong></p>
+</section>
+
+<div class="ins-stats" aria-label="巡检概览">
+  <div class="ins-stat"><span class="ins-stat-value"><%= it.myTaskTotal %></span><span class="ins-stat-label">我的待执行任务</span></div>
+  <div class="ins-stat"><span class="ins-stat-value"><%= it.riskTotal %></span><span class="ins-stat-label">待处理风险</span></div>
+  <div class="ins-stat"><span class="ins-stat-value"><%= it.overdueTotal %></span><span class="ins-stat-label">超期未闭环风险</span></div>
+  <div class="ins-stat"><span class="ins-stat-value"><%= it.activePlanTotal %></span><span class="ins-stat-label">启用巡检计划</span></div>
+</div>
+
+<nav class="ins-subnav" aria-label="巡检分区">
+  <a href="/inspections/tasks">巡检任务</a>
+  <a href="/inspections/tasks?mine=1">我的任务</a>
+  <a href="/inspections/plans">巡检计划</a>
+  <a href="/inspection-risks">风险待办</a>
+  <a href="/inspection-risks?overdue=1">超期预警</a>
+</nav>
+
+<section class="panel" aria-labelledby="my-tasks-title">
+  <div class="card-head">
+    <h2 id="my-tasks-title">我的待执行任务（<%= it.myTaskTotal %>）</h2>
+    <a href="/inspections/tasks?mine=1">查看全部</a>
+  </div>
+<% if (it.myTaskRows.length === 0) { %>
+  <p class="empty">暂无待执行的巡检任务。</p>
+<% } else { %>
+  <ul class="ins-items">
+<% for (const row of it.myTaskRows) { %>
+    <li class="ins-item">
+      <div class="ins-item-head">
+        <a class="ins-title-link" href="<%= row.detailHref %>"><%= row.title %></a>
+        <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>设备</dt><dd><%= row.equipmentName %>（<%= row.equipmentAssetCode %>）</dd>
+        <dt>巡检人</dt><dd><%= row.assigneeName %></dd>
+        <dt>截止时间</dt><dd><%= row.dueAt %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button" href="<%= row.detailHref %>">去执行</a>
+      </div>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="pending-risks-title">
+  <div class="card-head">
+    <h2 id="pending-risks-title">待处理风险待办（<%= it.riskTotal %>）</h2>
+    <a href="/inspection-risks">查看全部</a>
+  </div>
+<% if (it.riskRows.length === 0) { %>
+  <p class="empty">暂无待处理的风险待办。</p>
+<% } else { %>
+  <ul class="ins-items">
+<% for (const row of it.riskRows) { %>
+    <li class="ins-item">
+      <div class="ins-item-head">
+        <a class="ins-title-link" href="<%= row.detailHref %>"><%= row.title %></a>
+        <span class="badge badge-<%= row.severityTone %>"><%= row.severityLabel %></span>
+        <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
+<% if (row.overdue) { %>
+        <span class="badge badge-danger"><%= row.overdueLabel %></span>
+<% } %>
+      </div>
+      <dl class="kv">
+        <dt>设备</dt><dd><%= row.equipmentName %>（<%= row.equipmentAssetCode %>）</dd>
+        <dt>处理人</dt><dd><%= row.assigneeName %></dd>
+        <dt>整改期限</dt><dd><%= row.dueAt %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button" href="<%= row.detailHref %>">查看详情</a>
+      </div>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="quick-title">
+  <h2 id="quick-title">快捷入口</h2>
+  <div class="action-bar">
+    <a class="button button-secondary" href="/inspections/tasks">巡检任务</a>
+    <a class="button button-secondary" href="/inspections/plans">巡检计划</a>
+    <a class="button button-secondary" href="/inspection-risks">风险待办</a>
+<% if (it.canWrite) { %>
+    <a class="button" href="/inspections/tasks/new">新建巡检任务</a>
+    <a class="button" href="/inspection-risks/new">登记风险待办</a>
+<% } %>
+  </div>
+</section>

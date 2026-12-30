@@ -1,0 +1,53 @@
+<section class="hero" aria-labelledby="risk-form-title">
+  <p><a href="<%= it.form.cancelHref %>">← 返回</a></p>
+  <h1 id="risk-form-title"><%= it.form.title %></h1>
+  <p class="muted">风险登记后进入待处理（open）；经处理中 → 已整改 → 已验证（admin 验证）→ 已关闭（admin 关闭）形成隐患整改闭环；超过整改期限未验证/关闭将标记超期预警。</p>
+</section>
+
+<% if (it.error) { %>
+  <p class="form-error" role="alert"><%= it.error %></p>
+<% } %>
+
+<% if (it.form.emptyEquipment) { %>
+  <p class="readonly-notice" role="note">暂无可选设备台账记录，请先联系管理员维护设备台账后再登记风险。</p>
+<% } %>
+<% if (it.form.emptyAssignee) { %>
+  <p class="readonly-notice" role="note">暂无可指派处理人（需 admin/engineer 角色），请先配置人员角色。</p>
+<% } %>
+
+<section class="panel" aria-labelledby="risk-form-panel-title">
+  <h2 id="risk-form-panel-title">风险信息</h2>
+  <form method="post" action="<%= it.form.action %>" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.form.idempotencyKey %>">
+<% for (const hf of it.form.hiddenFields) { %>
+    <input type="hidden" name="<%= hf.name %>" value="<%= hf.value %>">
+<% } %>
+<% for (const field of it.form.fields) { %>
+  <% if (field.type === 'textarea') { %>
+    <label for="n-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+    <textarea id="n-<%= field.name %>" name="<%= field.name %>" rows="5" maxlength="<%= field.maxLength %>" placeholder="<%= field.placeholder %>"<%= field.required ? ' required' : '' %>><%= field.value %></textarea>
+    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+  <% } else if (field.type === 'select') { %>
+    <label for="n-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+    <select id="n-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+    <% for (const opt of field.options) { %>
+      <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+    <% } %>
+    </select>
+    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+  <% } else if (field.type === 'datetime') { %>
+    <label for="n-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+    <input id="n-<%= field.name %>" name="<%= field.name %>" type="datetime-local" value="<%= field.value %>"<%= field.placeholder ? ` placeholder="${field.placeholder}"` : '' %><%= field.required ? ' required' : '' %>>
+    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+  <% } else { %>
+    <label for="n-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+    <input id="n-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<%= field.maxLength ? ` maxlength="${field.maxLength}"` : '' %><%= field.placeholder ? ` placeholder="${field.placeholder}"` : '' %><%= field.required ? ' required' : '' %>>
+    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+  <% } %>
+<% } %>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.form.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.form.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>
