@@ -201,9 +201,11 @@ export const updateScrapBodySchema = z.object({ ...scrapFields, expectedVersion:
 export type UpdateScrapBody = z.infer<typeof updateScrapBodySchema>;
 
 export const scrapSubmitBodySchema = z.object({ expectedVersion: expectedVersionSchema, approvalId: approvalIdSchema.optional(), _idempotencyKey: idemSchema }).strict();
+export type ScrapSubmitBody = z.infer<typeof scrapSubmitBodySchema>;
 export const scrapDecisionBodySchema = z
   .object({ expectedVersion: expectedVersionSchema, note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema })
   .strict();
+export type ScrapDecisionBody = z.infer<typeof scrapDecisionBodySchema>;
 export const scrapDisposeBodySchema = z
   .object({
     expectedVersion: expectedVersionSchema,
@@ -239,9 +241,15 @@ export const createLoanBodySchema = z
 export type CreateLoanBody = z.infer<typeof createLoanBodySchema>;
 
 export const loanLoanBodySchema = z.object({ expectedVersion: expectedVersionSchema, loanedOn: dateSchema, note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema }).strict();
+export type LoanLoanBody = z.infer<typeof loanLoanBodySchema>;
 export const loanReturnBodySchema = z.object({ expectedVersion: expectedVersionSchema, returnedOn: dateSchema, note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema }).strict();
+export type LoanReturnBody = z.infer<typeof loanReturnBodySchema>;
 export const loanExtendBodySchema = z
   .object({ expectedVersion: expectedVersionSchema, dueOn: dateSchema, approvalId: approvalIdSchema.optional(), note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema })
+  .strict();
+export type LoanExtendBody = z.infer<typeof loanExtendBodySchema>;
+export const loanCancelBodySchema = z
+  .object({ expectedVersion: expectedVersionSchema, note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema })
   .strict();
 
 // ---- 备件 ----

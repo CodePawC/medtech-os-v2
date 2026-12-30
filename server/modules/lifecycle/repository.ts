@@ -92,7 +92,7 @@ export class Where {
   }
 }
 
-export async function paged<T>(db: Db, countFrom: string, selectSql: string, w: Where, orderBy: string, limit: number, offset: number): Promise<ListResult<T>> {
+export async function paged<T extends pg.QueryResultRow>(db: Db, countFrom: string, selectSql: string, w: Where, orderBy: string, limit: number, offset: number): Promise<ListResult<T>> {
   const clause = w.sql();
   const total = await db.query<{ c: string }>(`SELECT count(*)::text AS c ${countFrom} ${clause}`, w.params);
   const res = await db.query<T>(`${selectSql} ${clause} ORDER BY ${orderBy} LIMIT $${w.params.length + 1} OFFSET $${w.params.length + 2}`, [
