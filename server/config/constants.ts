@@ -115,7 +115,18 @@ export const PORTAL_TABLES = [
 ] as const;
 export type PortalTable = (typeof PORTAL_TABLES)[number];
 
-/** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 基础表 + S2 认证/RBAC 表 + S3 审批样板表 + S4 基础档案/设备 + S5 通知公告 + S6 附件 + S5-a 巡检/风险待办 + S5-b 项目/招标 + S5-c 阳光议价 + S5 P1 门户/供应商协同）。 */
+/** S5-b 财务模块表清单（0012_finance：合同/变更/发票/预算/固定资产/折旧；与 registry.ts TABLES 同步维护）。 */
+export const FINANCE_TABLES = [
+  'finance_contracts',
+  'finance_contract_changes',
+  'finance_invoices',
+  'finance_budgets',
+  'finance_fixed_assets',
+  'finance_depreciation_entries',
+] as const;
+export type FinanceTable = (typeof FINANCE_TABLES)[number];
+
+/** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 基础表 + S2 认证/RBAC 表 + S3 审批样板表 + S4 基础档案/设备 + S5 通知公告 + S6 附件 + S5-a 巡检/风险待办 + S5-b 项目/招标 + S5-b 财务 + S5-c 阳光议价 + S5 P1 门户/供应商协同）。 */
 export const S1_TABLES = [
   'idempotency_keys',
   'outbox_events',
@@ -128,6 +139,7 @@ export const S1_TABLES = [
   ...S6_TABLES,
   ...INSPECTIONS_TABLES,
   ...PROJECT_TABLES,
+  ...FINANCE_TABLES,
   ...S7_TABLES,
   ...PORTAL_TABLES,
 ] as const;

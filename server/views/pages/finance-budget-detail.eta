@@ -1,0 +1,77 @@
+<section class="hero finance-detail" aria-labelledby="detail-title">
+  <p><a href="<%= it.backHref %>">← 返回预算管理</a></p>
+  <h1 id="detail-title"><%= it.budget.name %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.statusTone %>"><%= it.budget.statusLabel %></span>
+    <span class="badge badge-muted"><%= it.budget.year %> 年度</span>
+    <span class="badge badge-muted"><%= it.budget.categoryLabel %></span>
+<% if (it.budget.overspend) { %>
+    <span class="badge badge-danger"><%= it.budget.overspendLabel %></span>
+<% } %>
+    <span class="muted">预算编号 <%= it.budget.code %> · 版本 v<%= it.budget.version %></span>
+  </p>
+<% if (it.readOnlyNotice) { %>
+  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  <div class="finance-actions">
+<% if (it.canEdit) { %>
+    <a class="button button-secondary" href="<%= it.editHref %>">编辑预算</a>
+<% } %>
+<% for (const act of it.statusActions) { %>
+    <form method="post" action="/finance/budgets/<%= it.budget.id %>/status" class="inline-form">
+      <input type="hidden" name="action" value="<%= act.action %>">
+      <input type="hidden" name="expectedVersion" value="<%= it.budget.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= act.key %>">
+      <button type="submit" class="button<%= act.primary ? '' : ' button-secondary' %>"><%= act.label %></button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="财务模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">预算信息</h2>
+  <dl class="kv">
+    <dt>预算编号</dt><dd><%= it.budget.code %></dd>
+    <dt>预算年度</dt><dd><%= it.budget.year %> 年</dd>
+    <dt>归口科室</dt><dd><%= it.budget.department ? it.budget.department : '—' %></dd>
+    <dt>关联项目</dt><dd><%= it.projectLabel %></dd>
+    <dt>预算科目</dt><dd><%= it.budget.categoryLabel %></dd>
+    <dt>预算金额</dt><dd><%= it.amountLabel %></dd>
+    <dt>已执行金额</dt><dd><%= it.executedLabel %></dd>
+    <dt>余额</dt><dd><%= it.remainingLabel %></dd>
+    <dt>执行率</dt><dd><%= it.percentLabel %></dd>
+    <dt>超支预警</dt><dd><% if (it.budget.overspend) { %><%= it.budget.overspendLabel %><% } else { %>正常<% } %></dd>
+    <dt>创建人</dt><dd><%= it.budget.createdByName %></dd>
+    <dt>更新时间</dt><dd><%= it.budget.updatedAt %></dd>
+  </dl>
+<% if (it.budget.remark) { %>
+  <p class="finance-text"><%= it.budget.remark %></p>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="execution-title">
+  <h2 id="execution-title">登记预算执行</h2>
+<% if (!it.canExecute) { %>
+  <p class="empty">当前状态不可登记执行（仅已批准/执行中预算可登记）。</p>
+<% } else { %>
+  <details class="edit-details" open>
+    <summary>登记执行金额</summary>
+    <form method="post" action="<%= it.executionForm.action %>" class="inline-edit-form">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.executionForm.idempotencyKey %>">
+      <input type="hidden" name="expectedVersion" value="<%= it.budget.version %>">
+<% for (const field of it.executionForm.fields) { %>
+      <label for="be-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <input id="be-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><%= field.required ? ' required' : '' %>>
+  <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+<% } %>
+      <button type="submit" class="button">登记执行</button>
+    </form>
+  </details>
+<% } %>
+</section>

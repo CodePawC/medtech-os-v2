@@ -1,0 +1,96 @@
+<section class="hero" aria-labelledby="dep-title">
+  <h1 id="dep-title">折旧计提明细</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条计提记录</p>
+</section>
+
+<nav class="tabs" aria-label="财务模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">筛选</h2>
+  <form method="get" action="/finance/depreciation" class="filters">
+    <div class="field">
+      <label for="filter-asset">固定资产</label>
+      <select id="filter-asset" name="assetId">
+<% for (const opt of it.selects.assetOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-period">计提期间</label>
+      <input id="filter-period" name="period" type="text" value="<%= it.filters.period %>" maxlength="7" placeholder="YYYY-MM">
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+</section>
+
+<% if (it.canWrite) { %>
+<section class="panel" aria-labelledby="accrue-title">
+  <h2 id="accrue-title">月度折旧计提</h2>
+  <details class="edit-details" open>
+    <summary>计提折旧</summary>
+    <form method="post" action="/finance/depreciation" class="inline-edit-form">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.form.idempotencyKey %>">
+<% for (const field of it.form.fields) { %>
+  <% if (field.type === 'select') { %>
+      <label for="dp-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <select id="dp-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+    <% for (const opt of field.options) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+    <% } %>
+      </select>
+  <% } else { %>
+      <label for="dp-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <input id="dp-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><%= field.required ? ' required' : '' %>>
+  <% } %>
+  <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+<% } %>
+      <button type="submit" class="button">计提折旧</button>
+    </form>
+  </details>
+</section>
+<% } %>
+
+<section aria-label="折旧计提明细列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty">暂无符合条件的折旧计提记录。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const row of it.rows) { %>
+    <article class="card finance-card">
+      <div class="card-head">
+        <h2><%= row.period %></h2>
+        <span class="badge badge-muted"><%= row.methodLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>固定资产</dt><dd><a href="<%= row.assetHref %>"><%= row.assetLabel %></a></dd>
+        <dt>本期计提</dt><dd><%= row.amountLabel %></dd>
+        <dt>累计折旧</dt><dd><%= row.accumulatedLabel %></dd>
+        <dt>账面净值</dt><dd><%= row.netLabel %></dd>
+        <dt>计提人</dt><dd><%= row.createdByName %> · <%= row.createdAt %></dd>
+      </dl>
+<% if (row.note) { %>
+      <p class="finance-text"><%= row.note %></p>
+<% } %>
+      <div class="action-bar">
+        <a class="button button-secondary" href="<%= row.assetHref %>">查看资产卡片</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>

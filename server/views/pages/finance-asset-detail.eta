@@ -1,0 +1,98 @@
+<section class="hero finance-detail" aria-labelledby="detail-title">
+  <p><a href="<%= it.backHref %>">← 返回固定资产</a></p>
+  <h1 id="detail-title"><%= it.asset.name %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.statusTone %>"><%= it.asset.statusLabel %></span>
+    <span class="badge badge-muted"><%= it.asset.cardNo %></span>
+    <span class="badge badge-muted"><%= it.asset.categoryLabel %></span>
+    <span class="muted">资产编号 <%= it.asset.id %> · 版本 v<%= it.asset.version %></span>
+  </p>
+<% if (it.readOnlyNotice) { %>
+  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  <div class="finance-actions">
+<% if (it.canEdit) { %>
+    <a class="button button-secondary" href="<%= it.editHref %>">编辑卡片</a>
+<% } %>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="财务模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">资产卡片</h2>
+  <dl class="kv">
+    <dt>卡片编号</dt><dd><%= it.asset.cardNo %></dd>
+    <dt>资产分类</dt><dd><%= it.asset.categoryLabel %></dd>
+    <dt>原值</dt><dd><%= it.originalLabel %></dd>
+    <dt>残值率</dt><dd><%= it.asset.residualRate %>%</dd>
+    <dt>使用年限</dt><dd><%= it.asset.usefulLifeYears %> 年</dd>
+    <dt>折旧方法</dt><dd><%= it.asset.depreciationMethodLabel %></dd>
+    <dt>累计折旧</dt><dd><%= it.accumulatedLabel %></dd>
+    <dt>账面净值</dt><dd><%= it.netLabel %></dd>
+    <dt>启用日期</dt><dd><%= it.asset.startDate %></dd>
+    <dt>使用科室</dt><dd><%= it.asset.usingDepartment ? it.asset.usingDepartment : '—' %></dd>
+    <dt>责任人</dt><dd><%= it.asset.responsiblePerson ? it.asset.responsiblePerson : '—' %></dd>
+    <dt>关联设备</dt><dd><%= it.equipmentLabel %></dd>
+    <dt>创建人</dt><dd><%= it.asset.createdByName %></dd>
+    <dt>更新时间</dt><dd><%= it.asset.updatedAt %></dd>
+  </dl>
+<% if (it.asset.remark) { %>
+  <p class="finance-text"><%= it.asset.remark %></p>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="accrue-title">
+  <h2 id="accrue-title">月度折旧计提</h2>
+<% if (!it.canAccrue) { %>
+  <p class="empty">当前状态不可计提折旧（已处置资产只读）。</p>
+<% } else { %>
+  <details class="edit-details" open>
+    <summary>计提当月折旧</summary>
+    <form method="post" action="<%= it.depreciationForm.action %>" class="inline-edit-form">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.depreciationForm.idempotencyKey %>">
+<% for (const field of it.depreciationForm.fields) { %>
+  <% if (field.type === 'select') { %>
+      <label for="dp-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <select id="dp-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+    <% for (const opt of field.options) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+    <% } %>
+      </select>
+  <% } else { %>
+      <label for="dp-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <input id="dp-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><%= field.required ? ' required' : '' %>>
+  <% } %>
+  <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+<% } %>
+      <button type="submit" class="button">计提折旧</button>
+    </form>
+  </details>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="entries-title">
+  <h2 id="entries-title">折旧计提明细（<%= it.entries.length %>）</h2>
+<% if (it.entries.length === 0) { %>
+  <p class="empty">尚未计提折旧。</p>
+<% } else { %>
+  <ul class="finance-list">
+<% for (const e of it.entries) { %>
+    <li class="finance-list-item">
+      <strong><%= e.period %></strong>
+      <span class="badge badge-muted"><%= e.methodLabel %></span>
+      <span>计提 <%= e.amountLabel %></span>
+      <span class="muted">累计 <%= e.accumulatedLabel %> · 净值 <%= e.netLabel %></span>
+      <span class="muted"><%= e.createdByName %> · <%= e.createdAt %></span>
+<% if (e.note) { %>
+      <p class="finance-text"><%= e.note %></p>
+<% } %>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+</section>

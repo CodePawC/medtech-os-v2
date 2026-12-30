@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.10.0"
+    "version": "0.11.0"
   },
   "paths": {
     "/": {
@@ -507,6 +507,420 @@
         "summary": "SSE 事件流（会话 + events:read 权限，心跳 15s）",
         "responses": [
           "200"
+        ]
+      }
+    },
+    "/api/v2/finance/budgets": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "预算列表（q 搜索 + 年度/科目/状态筛选 + 服务端分页；含执行率/余额/超支预警）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "新建预算（年度/科室/关联项目/科目/金额；version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/budgets/{id}": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "预算详情（含执行率/余额/超支预警）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "编辑预算（expectedVersion 乐观锁；已关闭 422 只读）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/budgets/{id}/executions": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "登记预算执行（仅 approved/executing 可登记；累加已执行金额，超过预算触发超支预警）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/budgets/{id}/status": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "预算状态动作（approve/start_execution/close；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/contracts": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "合同台账列表（q 搜索 + 类型/状态筛选 + 服务端分页；含到期预警）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "新建合同（version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/contracts/{id}": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "合同详情（含变更记录列表与关联发票列表）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "编辑合同（expectedVersion 乐观锁；已归档 422 只读）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/contracts/{id}/changes": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "新增合同变更记录（金额变更且金额增减≠0 时同步调整合同金额；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/contracts/{id}/status": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "合同状态动作（mark_partially_invoiced/mark_fully_invoiced/mark_expiring/archive/reopen；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/depreciation": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "折旧计提明细列表（资产/期间筛选 + 服务端分页；含累计折旧/净值）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "月度折旧计提（同资产同期间唯一；年限平均法/双倍余额递减法；同步更新资产累计折旧/净值；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/depreciation/{id}": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "折旧计提明细详情",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/fixed-assets": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "固定资产卡片列表（q 搜索 + 分类/状态筛选 + 服务端分页；含累计折旧/净值）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "新建固定资产卡片（card_no 唯一；净值=原值；version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/fixed-assets/{id}": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "固定资产详情（含折旧计提明细列表）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "编辑固定资产卡片（净值=原值-累计折旧且不得为负；已处置 422 只读；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/invoices": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "发票列表（q 搜索 + 方向/状态/合同筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "登记发票（销项/进项；未填税额/价税合计自动计算，均已填则校验一致；同方向发票号唯一）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/invoices/{id}": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "发票详情",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "编辑发票（仅待核验状态可编辑；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/finance/invoices/{id}/status": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "summary": "发票状态动作（verify/reject/write_off/pay/reopen；expectedVersion 乐观锁；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
         ]
       }
     },
@@ -3316,6 +3730,340 @@
           "pages"
         ],
         "summary": "SSR 新增医疗设备表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 财务概览（合同/发票/预算/固定资产统计 + 到期预警/待处理发票/超支预算）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/budgets": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 预算列表（年度/科目/状态筛选 + 分页 + 执行率/超支预警）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建预算表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/budgets/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 预算详情（执行率/余额/超支预警/状态动作/执行登记）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存预算修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/budgets/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑预算表单（已关闭 422 只读）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/budgets/{id}/executions": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登记预算执行（金额大于 0；超过预算触发超支预警）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/budgets/{id}/status": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 预算状态动作（approve/start_execution/close）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/budgets/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建预算表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/contracts": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 合同台账列表（类型/状态筛选 + 分页 + 到期预警）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建合同表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/contracts/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 合同详情（状态动作/变更记录/关联发票）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存合同修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/contracts/{id}/changes": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新增合同变更记录（金额变更同步调整合同金额）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/contracts/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑合同表单（已归档 422 只读）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/contracts/{id}/status": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 合同状态动作（mark_partially_invoiced/mark_fully_invoiced/mark_expiring/archive/reopen）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/contracts/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建合同表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/depreciation": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 折旧计提明细列表（资产/期间筛选 + 分页 + 计提表单）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 月度折旧计提（同资产同期间唯一；同步更新资产累计折旧/净值）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/fixed-assets": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 固定资产列表（分类/状态筛选 + 分页 + 累计折旧/净值）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建固定资产卡片表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/fixed-assets/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 固定资产详情（卡片信息 + 折旧计提明细 + 计提表单）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存固定资产修改（净值=原值-累计折旧且不得为负；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/fixed-assets/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑固定资产卡片（已处置 422 只读）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/fixed-assets/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建固定资产卡片表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/invoices": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 发票列表（方向/状态/合同筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登记发票表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/invoices/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 发票详情（状态动作按权限与状态预计算）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存发票修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/invoices/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑发票表单（仅待核验可编辑）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/invoices/{id}/status": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 发票状态动作（verify/reject/write_off/pay/reopen）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/finance/invoices/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登记发票表单",
         "responses": [
           "200"
         ]
