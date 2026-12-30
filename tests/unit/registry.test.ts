@@ -39,6 +39,18 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
         'inspection_task_items',
         'inspection_risks',
         'inspection_risk_logs',
+        'lifecycle_maintenance_plans',
+        'lifecycle_maintenance_records',
+        'lifecycle_mandatory_inspections',
+        'lifecycle_measuring_instruments',
+        'lifecycle_calibration_records',
+        'lifecycle_scrap_requests',
+        'lifecycle_scrap_disposals',
+        'lifecycle_loans',
+        'lifecycle_loan_events',
+        'lifecycle_spare_parts',
+        'lifecycle_spare_part_stock',
+        'lifecycle_spare_part_movements',
         'projects',
         'project_milestones',
         'project_weekly_reports',
@@ -77,7 +89,7 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
       ]),
     );
     for (const t of TABLES) expect(t.backup).toBe(BACKUP_STRATEGY);
-    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0011', '0012', '0013', '0014', '0015']);
+    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015']);
     expect(MIGRATIONS[1]?.tables).toEqual(
       expect.arrayContaining(['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings']),
     );
@@ -101,11 +113,27 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
     expect(MIGRATIONS[7]?.file).toBe('0008_attachments.ts');
     expect(MIGRATIONS[8]?.file).toBe('0009_inspections.ts');
     expect(MIGRATIONS[8]?.tables).toEqual(['inspection_plans', 'inspection_plan_items', 'inspection_tasks', 'inspection_task_items', 'inspection_risks', 'inspection_risk_logs']);
-    expect(MIGRATIONS[9]?.file).toBe('0011_projects.ts');
-    expect(MIGRATIONS[9]?.tables).toEqual(['projects', 'project_milestones', 'project_weekly_reports', 'tenders', 'tender_bidders']);
-    expect(MIGRATIONS[10]?.version).toBe('0012');
-    expect(MIGRATIONS[10]?.file).toBe('0012_finance.ts');
-    expect(MIGRATIONS[10]?.tables).toEqual([
+    expect(MIGRATIONS[9]?.version).toBe('0010');
+    expect(MIGRATIONS[9]?.file).toBe('0010_lifecycle.ts');
+    expect(MIGRATIONS[9]?.tables).toEqual([
+      'lifecycle_maintenance_plans',
+      'lifecycle_maintenance_records',
+      'lifecycle_mandatory_inspections',
+      'lifecycle_measuring_instruments',
+      'lifecycle_calibration_records',
+      'lifecycle_scrap_requests',
+      'lifecycle_scrap_disposals',
+      'lifecycle_loans',
+      'lifecycle_loan_events',
+      'lifecycle_spare_parts',
+      'lifecycle_spare_part_stock',
+      'lifecycle_spare_part_movements',
+    ]);
+    expect(MIGRATIONS[10]?.file).toBe('0011_projects.ts');
+    expect(MIGRATIONS[10]?.tables).toEqual(['projects', 'project_milestones', 'project_weekly_reports', 'tenders', 'tender_bidders']);
+    expect(MIGRATIONS[11]?.version).toBe('0012');
+    expect(MIGRATIONS[11]?.file).toBe('0012_finance.ts');
+    expect(MIGRATIONS[11]?.tables).toEqual([
       'finance_contracts',
       'finance_contract_changes',
       'finance_invoices',
@@ -113,9 +141,9 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
       'finance_fixed_assets',
       'finance_depreciation_entries',
     ]);
-    expect(MIGRATIONS[11]?.version).toBe('0013');
-    expect(MIGRATIONS[11]?.file).toBe('0013_negotiation.ts');
-    expect(MIGRATIONS[11]?.tables).toEqual([
+    expect(MIGRATIONS[12]?.version).toBe('0013');
+    expect(MIGRATIONS[12]?.file).toBe('0013_negotiation.ts');
+    expect(MIGRATIONS[12]?.tables).toEqual([
       'negotiations',
       'negotiation_rounds',
       'negotiation_quotes',
@@ -124,9 +152,9 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
       'negotiation_participants',
       'negotiation_recordings',
     ]);
-    expect(MIGRATIONS[12]?.version).toBe('0014');
-    expect(MIGRATIONS[12]?.file).toBe('0014_portal.ts');
-    expect(MIGRATIONS[12]?.tables).toEqual([
+    expect(MIGRATIONS[13]?.version).toBe('0014');
+    expect(MIGRATIONS[13]?.file).toBe('0014_portal.ts');
+    expect(MIGRATIONS[13]?.tables).toEqual([
       'portal_public_contents',
       'portal_announcements',
       'portal_contact_channels',
