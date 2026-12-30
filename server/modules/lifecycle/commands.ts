@@ -1,4 +1,4 @@
-/** lifecycle 写命令统一出口（按域拆分：commands-maintenance.ts 维保/强检/计量；commands-scrap.ts 报废；commands-loans-parts.ts 调配/备件）。 */
+/** lifecycle 写命令统一出口（按域拆分：commands-maintenance.ts 维保/计量；commands-mandatory.ts 强检；commands-scrap.ts 报废；commands-loans-parts.ts 调配/备件）。 */
 import type { CommandDeps, CommandResultRef, RequestCtx } from './types.js';
 import type { RequestPrincipal } from '../../shared/request-auth.js';
 import type {
@@ -28,6 +28,7 @@ import type {
   UpdateSparePartBody,
 } from './schema.js';
 import * as m from './commands-maintenance.js';
+import * as md from './commands-mandatory.js';
 import * as s from './commands-scrap.js';
 import * as lp from './commands-loans-parts.js';
 
@@ -51,10 +52,10 @@ export class LifecycleCommands {
   // 强检
   createMandatory(p: P, b: CreateMandatoryBody, c: Ctx): Out { return m.createMandatory(this.deps, p, b, c); }
   updateMandatory(p: P, id: string, b: UpdateMandatoryBody, c: Ctx): Out { return m.updateMandatory(this.deps, p, id, b, c); }
-  recordMandatory(p: P, id: string, b: MandatoryRecordBody, c: Ctx): Out { return m.recordMandatory(this.deps, p, id, b, c); }
-  overdueMandatory(p: P, id: string, b: LifecycleActionBody, c: Ctx): Out { return m.overdueMandatory(this.deps, p, id, b, c); }
-  suspendMandatory(p: P, id: string, b: LifecycleActionBody, c: Ctx): Out { return m.suspendMandatory(this.deps, p, id, b, c); }
-  resumeMandatory(p: P, id: string, b: LifecycleActionBody, c: Ctx): Out { return m.resumeMandatory(this.deps, p, id, b, c); }
+  recordMandatory(p: P, id: string, b: MandatoryRecordBody, c: Ctx): Out { return md.recordMandatory(this.deps, p, id, b, c); }
+  overdueMandatory(p: P, id: string, b: LifecycleActionBody, c: Ctx): Out { return md.overdueMandatory(this.deps, p, id, b, c); }
+  suspendMandatory(p: P, id: string, b: LifecycleActionBody, c: Ctx): Out { return md.suspendMandatory(this.deps, p, id, b, c); }
+  resumeMandatory(p: P, id: string, b: LifecycleActionBody, c: Ctx): Out { return md.resumeMandatory(this.deps, p, id, b, c); }
   // 计量
   createInstrument(p: P, b: CreateInstrumentBody, c: Ctx): Out { return m.createInstrument(this.deps, p, b, c); }
   updateInstrument(p: P, id: string, b: UpdateInstrumentBody, c: Ctx): Out { return m.updateInstrument(this.deps, p, id, b, c); }

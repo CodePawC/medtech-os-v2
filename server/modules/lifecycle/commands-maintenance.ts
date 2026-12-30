@@ -8,8 +8,8 @@ import {
   LIFECYCLE_COMMANDS,
   LIFECYCLE_ENTITIES,
   LIFECYCLE_ID_PREFIX,
+  LIFECYCLE_MAINT_FREQUENCY_MONTHS,
   LIFECYCLE_MANDATORY_TRANSITIONS,
-  type LifecycleMandatoryAction,
   type LifecycleMandatoryStatus,
 } from './constants.js';
 import * as repo from './repository.js';
@@ -21,7 +21,6 @@ import {
   invalidTransition,
   newId,
   recordNotFound,
-  todayStr,
   versionConflict,
   withPgErrors,
 } from './command-kit.js';
@@ -35,7 +34,6 @@ import type {
   InstrumentStatusBody,
   LifecycleActionBody,
   MaintenancePlanBody,
-  MandatoryRecordBody,
   UpdateInstrumentBody,
   UpdateMaintenancePlanBody,
   UpdateMandatoryBody,
@@ -123,6 +121,15 @@ export async function createMaintenanceRecord(deps: () => CommandDeps, p: Reques
             performedByName: cmd.performedByName, cost: cmd.cost, summary: cmd.summary, createdBy: p.userId,
           }),
         );
+        if (cmd.planId) {
+          const plan = await tx.lockById<repo.MaintenancePlanRow>('lifecycle_maintenance_plans', cmd.planId);
+          if (plan && plan.status === 'active') {
+            const months = LIFECYCLE_MAINT_FREQUENCY_MONTHS[plan.frequency as keyof typeof LIFECYCLE_MAINT_FREQUENCY_MONTHS] ?? 0;
+            const nextDue = addMonths(cmd.performedOn, months);
+            const pf = repo.planNextDueFieldsSet(nextDue);
+            await tx.updateWithVersion('lifecycle_maintenance_plans', plan.id, plan.version, pf.setSql, pf.params);
+          }
+        }
         await tx.audit({ action: LIFECYCLE_COMMANDS.MAINT_RECORD_CREATE, entity: LIFECYCLE_ENTITIES.MAINT_RECORD, entityId: id, entityVersion: 1, summary: '登记维保记录' });
         await tx.outbox({ eventType: 'lifecycle.maintenance_record.created', entity: LIFECYCLE_ENTITIES.MAINT_RECORD, entityId: id, entityVersion: 1, payload: { equipmentId: cmd.equipmentId } });
         return { id, version: 1 };
@@ -214,74 +221,6 @@ export async function updateMandatory(deps: () => CommandDeps, p: RequestPrincip
   );
   return { id: res.result.id, replayed: res.replayed };
 }
-
-async function mandatoryTransition(
-  deps: () => CommandDeps,
-  p: RequestPrincipal,
-  id: string,
-  expectedVersion: number,
-  action: LifecycleMandatoryAction,
-  note: string,
-  c: RequestCtx,
-  record?: MandatoryRecordBody,
-): Promise<CommandResultRef> {
-  const command = {
-    record: LIFECYCLE_COMMANDS.MANDATORY_RECORD,
-    overdue: LIFECYCLE_COMMANDS.MANDATORY_OVERDUE,
-    suspend: LIFECYCLE_COMMANDS.MANDATORY_SUSPEND,
-    resume: LIFECYCLE_COMMANDS.MANDATORY_RESUME,
-  }[action];
-  const to = ({ record: 'certified', overdue: 'overdue', suspend: 'suspended', resume: 'planned' } as const)[action] as LifecycleMandatoryStatus;
-  const res = await runCommand(
-    deps(),
-    {
-      ...baseCtx(p, c), mandatoryId: id, expectedVersion, action, note,
-      inspectedOn: record?.inspectedOn ?? null, result: record?.result ?? null,
-      certificateNo: record?.certificateNo ?? '', agencyName: record?.agencyName ?? '',
-    },
-    {
-      name: command,
-      async execute(tx, cmd) {
-        const locked = await tx.lockById<repo.MandatoryRow>('lifecycle_mandatory_inspections', cmd.mandatoryId);
-        if (!locked) throw recordNotFound('强检记录不存在');
-        if (locked.version !== cmd.expectedVersion) throw versionConflict(cmd.expectedVersion);
-        if (!LIFECYCLE_MANDATORY_TRANSITIONS[locked.status as LifecycleMandatoryStatus]?.includes(to)) {
-          throw invalidTransition('当前状态不可执行该强检操作');
-        }
-        const fields: { setSql: string; params: unknown[] } =
-          action === 'record'
-            ? repo.mandatoryRecordFieldsSet({
-                result: record?.result ?? 'passed',
-                lastInspectedOn: record?.inspectedOn ?? todayStr(),
-                nextDueOn: addMonths(record?.inspectedOn ?? todayStr(), locked.cycle_months),
-                certificateNo: record?.certificateNo ?? '',
-                agencyName: record?.agencyName ?? '',
-                note,
-              })
-            : repo.statusFieldsSet(String(to));
-        const v = await withPgErrors(() => tx.updateWithVersion('lifecycle_mandatory_inspections', cmd.mandatoryId, locked.version, fields.setSql, fields.params));
-        await tx.audit({ action: command, entity: LIFECYCLE_ENTITIES.MANDATORY, entityId: cmd.mandatoryId, entityVersion: v, summary: '强检状态流转', detail: { fromStatus: locked.status, toStatus: to, action } });
-        await tx.outbox({ eventType: `lifecycle.mandatory_inspection.${to}`, entity: LIFECYCLE_ENTITIES.MANDATORY, entityId: cmd.mandatoryId, entityVersion: v, payload: { fromStatus: locked.status, toStatus: to } });
-        return { id: cmd.mandatoryId, version: v };
-      },
-    },
-  );
-  return { id: res.result.id, replayed: res.replayed };
-}
-
-export function recordMandatory(deps: () => CommandDeps, p: RequestPrincipal, id: string, b: MandatoryRecordBody, c: RequestCtx): Promise<CommandResultRef> {
-  return mandatoryTransition(deps, p, id, b.expectedVersion, 'record', b.note, c, b);
-}
-export function overdueMandatory(deps: () => CommandDeps, p: RequestPrincipal, id: string, b: LifecycleActionBody, c: RequestCtx): Promise<CommandResultRef> {
-  return mandatoryTransition(deps, p, id, b.expectedVersion, 'overdue', b.note, c);
-}
-export function suspendMandatory(deps: () => CommandDeps, p: RequestPrincipal, id: string, b: LifecycleActionBody, c: RequestCtx): Promise<CommandResultRef> {
-  return mandatoryTransition(deps, p, id, b.expectedVersion, 'suspend', b.note, c);
-}
-export function resumeMandatory(deps: () => CommandDeps, p: RequestPrincipal, id: string, b: LifecycleActionBody, c: RequestCtx): Promise<CommandResultRef> {
-  return mandatoryTransition(deps, p, id, b.expectedVersion, 'resume', b.note, c);
-}
-
 // ---------------- 计量器具 ----------------
 
 export async function createInstrument(deps: () => CommandDeps, p: RequestPrincipal, b: CreateInstrumentBody, c: RequestCtx): Promise<CommandResultRef> {

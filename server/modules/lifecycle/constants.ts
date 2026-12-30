@@ -12,6 +12,13 @@ export const LIFECYCLE_ERROR_CODES = {
 
 export const LIFECYCLE_MAINT_FREQUENCIES = ['monthly', 'quarterly', 'semi_annual', 'annual'] as const;
 export type LifecycleMaintenanceFrequency = (typeof LIFECYCLE_MAINT_FREQUENCIES)[number];
+/** 维保频次 → 月数（登记维保记录后按 performedOn + 月数推进计划 next_due_date）。 */
+export const LIFECYCLE_MAINT_FREQUENCY_MONTHS: Record<LifecycleMaintenanceFrequency, number> = {
+  monthly: 1,
+  quarterly: 3,
+  semi_annual: 6,
+  annual: 12,
+};
 export const LIFECYCLE_MAINT_FREQUENCY_LABELS: Record<LifecycleMaintenanceFrequency, string> = {
   monthly: '每月',
   quarterly: '每季度',

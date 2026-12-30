@@ -293,7 +293,7 @@ export function loanReturnFieldsSet(returnedOn: string, startIndex = 3): { setSq
 
 export function loanExtendFieldsSet(dueOn: string, approvalId: string | null, startIndex = 3): { setSql: string; params: unknown[] } {
   return {
-    setSql: `due_on = $${startIndex}::date, approval_id = COALESCE($${startIndex + 1}, approval_id), extension_count = extension_count + 1`,
+    setSql: `status = 'overdue', due_on = $${startIndex}::date, approval_id = COALESCE($${startIndex + 1}, approval_id), extension_count = extension_count + 1`,
     params: [dueOn, approvalId],
   };
 }

@@ -8,13 +8,12 @@ import {
   LIFECYCLE_COMMANDS,
   LIFECYCLE_ENTITIES,
   LIFECYCLE_ID_PREFIX,
-  LIFECYCLE_LOAN_TRANSITIONS,
   type LifecycleLoanAction,
   type LifecycleLoanStatus,
 } from './constants.js';
 import * as ops from './repository-ops.js';
 import * as parts from './repository-parts.js';
-import { baseCtx, duplicateCode, invalidTransition, newId, recordNotFound, stockInsufficient, validationError, versionConflict, withPgErrors } from './command-kit.js';
+import { baseCtx, dateOnly, duplicateCode, invalidTransition, newId, recordNotFound, stockInsufficient, validationError, versionConflict, withPgErrors } from './command-kit.js';
 import type { CommandDeps, CommandResultRef, RequestCtx } from './types.js';
 import type { CreateLoanBody, CreateMovementBody, CreateSparePartBody, LifecycleActionBody, LoanExtendBody, LoanLoanBody, LoanReturnBody, UpdateSparePartBody } from './schema.js';
 
@@ -86,7 +85,8 @@ async function loanTransition(
         const locked = await tx.lockById<ops.LoanRow>('lifecycle_loans', cmd.loanId);
         if (!locked) throw recordNotFound('借用/调配单不存在');
         if (locked.version !== cmd.expectedVersion) throw versionConflict(cmd.expectedVersion);
-        if (!LIFECYCLE_LOAN_TRANSITIONS[locked.status as LifecycleLoanStatus]?.includes(t.to) || !t.from.includes(locked.status as LifecycleLoanStatus)) {
+        // 各动作的来源状态白名单即完整流转约束（extend 允许 approved/loaned/overdue → overdue，含 overdue 续期特例）
+        if (!t.from.includes(locked.status as LifecycleLoanStatus)) {
           throw invalidTransition(t.invalidMessage);
         }
         const fields = t.fields(locked, cmd);
@@ -129,7 +129,8 @@ export function extendLoan(deps: () => CommandDeps, p: RequestPrincipal, id: str
     action: 'extend', command: LIFECYCLE_COMMANDS.LOAN_EXTEND, from: ['approved', 'loaned', 'overdue'], to: 'overdue',
     summary: '借用延期', invalidMessage: '仅已批准/借用中/已逾期借用单可延期',
     fields: (locked, cmd) => {
-      if (cmd.dueOn !== null && cmd.dueOn < (typeof locked.due_on === 'string' ? locked.due_on.slice(0, 10) : String(locked.due_on).slice(0, 10))) {
+      const currentDue = dateOnly(locked.due_on) ?? '';
+      if (cmd.dueOn !== null && cmd.dueOn < currentDue) {
         throw validationError('延期后的到期日不得早于当前到期日', 'dueOn');
       }
       return ops.loanExtendFieldsSet(cmd.dueOn ?? '', cmd.approvalId);

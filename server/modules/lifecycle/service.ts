@@ -325,7 +325,7 @@ export class LifecycleService implements LifecycleSsrHost {
 
   async listSpareParts(query: ListSparePartsQuery): Promise<ListResult<SparePartView>> {
     const { rows, total } = await parts.listSpareParts(this.db_(), {
-      q: query.q, status: query.status, lowStock: query.lowStock === 'true' ? true : undefined,
+      q: query.q, status: query.status, lowStock: query.lowStock === 'true' ? true : query.lowStock === 'false' ? false : undefined,
       limit: query.pageSize, offset: (query.page - 1) * query.pageSize,
     });
     return { items: rows.map(toSparePartView), total };

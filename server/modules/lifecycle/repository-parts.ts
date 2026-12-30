@@ -70,6 +70,7 @@ export async function listSpareParts(db: Db, f: SparePartFilter): Promise<ListRe
     .eq('sp.status', f.status)
     .like(['sp.id', 'sp.code', 'sp.name', 'sp.specification', 'sp.category', 'st.location'], f.q);
   if (f.lowStock === true) w.parts.push('COALESCE(st.quantity, 0) <= sp.safety_stock');
+  else if (f.lowStock === false) w.parts.push('COALESCE(st.quantity, 0) > sp.safety_stock');
   return paged<SparePartRow>(db, PART_FROM, PART_SELECT, w, 'sp.updated_at DESC, sp.id DESC', f.limit, f.offset);
 }
 

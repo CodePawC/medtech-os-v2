@@ -185,7 +185,10 @@ export const scrapFormSchema = z.preprocess(
 );
 export type ScrapForm = z.infer<typeof scrapFormSchema>;
 
-export const scrapSubmitFormSchema = z.object({ expectedVersion: expectedVersionSchema, approvalId: approvalIdSchema.optional(), _idempotencyKey: idemSchema }).strict();
+export const scrapSubmitFormSchema = z.preprocess(
+  dropEmptyStrings,
+  z.object({ expectedVersion: expectedVersionSchema, approvalId: approvalIdSchema.optional(), _idempotencyKey: idemSchema }).strict(),
+);
 export type ScrapSubmitForm = z.infer<typeof scrapSubmitFormSchema>;
 export const scrapDecisionFormSchema = z
   .object({ expectedVersion: expectedVersionSchema, note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema })
@@ -227,9 +230,12 @@ export const loanLoanFormSchema = z.object({ expectedVersion: expectedVersionSch
 export type LoanLoanForm = z.infer<typeof loanLoanFormSchema>;
 export const loanReturnFormSchema = z.object({ expectedVersion: expectedVersionSchema, returnedOn: dateSchema, note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema }).strict();
 export type LoanReturnForm = z.infer<typeof loanReturnFormSchema>;
-export const loanExtendFormSchema = z
-  .object({ expectedVersion: expectedVersionSchema, dueOn: dateSchema, approvalId: approvalIdSchema.optional(), note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema })
-  .strict();
+export const loanExtendFormSchema = z.preprocess(
+  dropEmptyStrings,
+  z
+    .object({ expectedVersion: expectedVersionSchema, dueOn: dateSchema, approvalId: approvalIdSchema.optional(), note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema })
+    .strict(),
+);
 export type LoanExtendForm = z.infer<typeof loanExtendFormSchema>;
 export const loanCancelFormSchema = z
   .object({ expectedVersion: expectedVersionSchema, note: z.string().trim().max(2000).default(''), _idempotencyKey: idemSchema })

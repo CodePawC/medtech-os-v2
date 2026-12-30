@@ -172,6 +172,11 @@ export function statusFieldsSet(status: string, startIndex = 3): { setSql: strin
   return { setSql: `status = $${startIndex}`, params: [status] };
 }
 
+/** 登记维保记录后推进启用中计划的 next_due_date（startIndex 与 updateWithVersion 的 version 参数占位对齐）。 */
+export function planNextDueFieldsSet(nextDueDate: string, startIndex = 3): { setSql: string; params: unknown[] } {
+  return { setSql: `next_due_date = $${startIndex}::date`, params: [nextDueDate] };
+}
+
 // ---- 维保记录 ----
 
 export interface MaintenanceRecordFilter {
