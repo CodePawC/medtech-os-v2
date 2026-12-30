@@ -138,6 +138,11 @@ export const PERMISSION_MATRIX: readonly MatrixEndpoint[] = [
   { method: 'POST', path: '/notices/:id/publish', permission: PERMISSIONS.NOTICE_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_WRITE) },
   { method: 'POST', path: '/notices/:id/archive', permission: PERMISSIONS.NOTICE_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_WRITE) },
   { method: 'POST', path: '/notices/:id/read', permission: PERMISSIONS.NOTICE_READ, requiresSession: true, expected: byPermission(PERMISSIONS.NOTICE_READ) },
+  // ---- 通用附件（S3-e）：API ----
+  { method: 'POST', path: '/api/v2/attachments', permission: PERMISSIONS.ATTACHMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.ATTACHMENT_WRITE) },
+  { method: 'GET', path: '/api/v2/attachments/:id', permission: PERMISSIONS.ATTACHMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.ATTACHMENT_READ) },
+  { method: 'GET', path: '/api/v2/attachments/:id/download', permission: PERMISSIONS.ATTACHMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.ATTACHMENT_READ) },
+  { method: 'DELETE', path: '/api/v2/attachments/:id', permission: PERMISSIONS.ATTACHMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.ATTACHMENT_WRITE) },
 ];
 
 /** 从路由源码提取 `app.<method>('<path>', { config: { permission: <expr> ...` 声明。 */

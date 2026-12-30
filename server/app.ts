@@ -22,6 +22,9 @@ import { registerApprovalModule } from './modules/approvals/index.js';
 import { registerMasterDataModule } from './modules/master-data/index.js';
 import { registerEquipmentModule } from './modules/equipment/index.js';
 import { registerNoticesModule } from './modules/notices/index.js';
+import { registerAttachmentsModule } from './modules/attachments/index.js';
+import { registerMultipart } from './modules/attachments/plugin.js';
+import { configureStorageFromEnv, type ObjectStorageAdapter } from './adapters/minio/index.js';
 import { AuthService } from './modules/auth/service.js';
 import { RbacService } from './modules/auth/rbac.service.js';
 import { assertDatabase } from './modules/health/service.js';
@@ -49,6 +52,8 @@ export interface BuildAppOptions {
   readonly pool?: import('pg').Pool;
   /** 测试可注入 Redis 适配器；默认按 env.REDIS_URL 创建（未配置则 null，全部走进程内降级）。 */
   readonly redis?: RedisAdapter | null;
+  /** 测试/装配可注入附件存储适配器；默认按 env.MINIO_* 装配（未配置时附件接口 503 STORAGE_UNAVAILABLE）。 */
+  readonly storage?: ObjectStorageAdapter;
 }
 
 /** OpenAPI 3.1（内网可访问；S2：auth/RBAC/audit 契约 + 权限矩阵基线）。 */
@@ -56,7 +61,7 @@ async function registerDocs(app: AppInstance): Promise<void> {
   await app.register(fastifySwagger, {
     openapi: {
       openapi: '3.1.0',
-      info: { title: 'MEDTECH OS v2 API', version: '0.4.0', description: 'S2 auth/RBAC/audit + S2-b approvals + S3-a master-data/equipment + S3-d notices 契约（内网文档）' },
+      info: { title: 'MEDTECH OS v2 API', version: '0.5.0', description: 'S2 auth/RBAC/audit + S2-b approvals + S3-a master-data/equipment + S3-d notices + S3-e attachments 契约（内网文档）' },
     },
   });
   await app.register(fastifySwaggerUi, { routePrefix: DOCS_PATH.replace(/^\//, '') });
@@ -80,6 +85,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   await registerSecurity(app as unknown as AppInstance, env);
 
   await app.register(fastifyCookie, { secret: env.APP_SESSION_SECRET });
+  const storage = opts.storage ?? configureStorageFromEnv(env);
+  await registerMultipart(app as unknown as AppInstance);
   // SSR 表单（application/x-www-form-urlencoded）：解析为扁平键值对象，未知字段由 zod .strict() 拒绝。
   app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_req, body, done) => {
     try {
@@ -135,9 +142,9 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   await registerMasterDataModule(instance, { pool: opts.pool, eventBus });
   await registerEquipmentModule(instance, { pool: opts.pool, eventBus });
   const noticesService = await registerNoticesModule(instance, { pool: opts.pool, eventBus });
+  await registerAttachmentsModule(instance, { pool: opts.pool, eventBus, storage });
   await registerHomeRoutes(instance, { approvalService, noticesService });
   return instance;
 }
 
-export type { Envelope };
-export { HEALTH_PATH, SSE_PATH };
+export { HEALTH_PATH, SSE_PATH, type Envelope };

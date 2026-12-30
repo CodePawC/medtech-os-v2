@@ -46,12 +46,13 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     steps.push('roles: owner/app created, app NOSUPERUSER NOCREATEDB NOCREATEROLE, timeouts set');
   }
 
-  // 1) owner up → down → up（S1 + S2 + S3 + S4 + S5 五条迁移）
+  // 1) owner up → down → up（S1 + S2 + S3 + S4 + S5 + S6 六条迁移）
   const S1_CORE = ['schema_versions', 'idempotency_keys', 'outbox_events', 'audit_logs'];
   const S2_CORE = ['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings'];
   const S3_CORE = ['approval_applications', 'approval_procurement_increase_details', 'approval_attachments', 'approval_audit_logs'];
   const S4_CORE = ['equipment_categories', 'departments', 'staff', 'suppliers', 'equipment', 'equipment_history'];
   const S5_CORE = ['notices', 'notice_reads'];
+  const S6_CORE = ['attachments'];
   runMigrate('up', ownerUrl);
   steps.push('owner up: OK');
   const owner = new Client({ connectionString: ownerUrl });
@@ -61,23 +62,24 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
       `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`,
     );
     const names = tablesAfterUp.rows.map((r) => r.table_name);
-    for (const t of ['pgmigrations', ...S1_CORE, ...S2_CORE, ...S3_CORE, ...S4_CORE, ...S5_CORE]) {
+    for (const t of ['pgmigrations', ...S1_CORE, ...S2_CORE, ...S3_CORE, ...S4_CORE, ...S5_CORE, ...S6_CORE]) {
       assert(names.includes(t), `up 后缺少表 ${t}（实际：${names.join(',')}）`);
     }
     const ledger1 = await owner.query<{ name: string }>(`SELECT name FROM "${MIGRATIONS_TABLE}" ORDER BY id`);
     assert(
-      ledger1.rowCount === 5 &&
+      ledger1.rowCount === 6 &&
         ledger1.rows[0]?.name === '0001_init_core' &&
         ledger1.rows[1]?.name === '0002_auth_rbac' &&
         ledger1.rows[2]?.name === '0003_approvals_sample' &&
         ledger1.rows[3]?.name === '0004_masterdata_equipment' &&
-        ledger1.rows[4]?.name === '0007_notices',
-      `pgmigrations 应有 5 条（0001_init_core, 0002_auth_rbac, 0003_approvals_sample, 0004_masterdata_equipment, 0007_notices），实际 ${JSON.stringify(ledger1.rows)}`,
+        ledger1.rows[4]?.name === '0007_notices' &&
+        ledger1.rows[5]?.name === '0008_attachments',
+      `pgmigrations 应有 6 条（0001_init_core, 0002_auth_rbac, 0003_approvals_sample, 0004_masterdata_equipment, 0007_notices, 0008_attachments），实际 ${JSON.stringify(ledger1.rows)}`,
     );
     const versions = await owner.query<{ version: string }>(`SELECT version FROM schema_versions ORDER BY version`);
     assert(
-      versions.rows.map((r) => r.version).join(',') === '0001,0002,0003,0004,0007',
-      `schema_versions 应为 0001,0002,0003,0004,0007，实际 ${JSON.stringify(versions.rows)}`,
+      versions.rows.map((r) => r.version).join(',') === '0001,0002,0003,0004,0007,0008',
+      `schema_versions 应为 0001,0002,0003,0004,0007,0008，实际 ${JSON.stringify(versions.rows)}`,
     );
     const seedCounts = await owner.query<{ roles: number; perms: number; role_perms: number; admins: number; dicts: number; settings: number; cats: number }>(
       `SELECT (SELECT count(*)::int FROM roles) AS roles, (SELECT count(*)::int FROM permissions) AS perms,
@@ -88,12 +90,45 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     );
     const sc = seedCounts.rows[0];
     assert(
-      sc && sc.roles >= 4 && sc.perms >= 26 && sc.role_perms >= 70 && sc.admins === 1 && sc.dicts >= 1 && sc.settings >= 1 && sc.cats >= 5,
-      `S2/S3/S4/S5 种子计数异常：${JSON.stringify(sc)}`,
+      sc && sc.roles >= 4 && sc.perms >= 28 && sc.role_perms >= 76 && sc.admins === 1 && sc.dicts >= 1 && sc.settings >= 1 && sc.cats >= 5,
+      `S2/S3/S4/S5/S6 种子计数异常：${JSON.stringify(sc)}`,
     );
-    steps.push('owner up: S1+S2+S3+S4+S5 tables + pgmigrations ledger (5) + schema_versions (0001,0002,0003,0004,0007) + seed counts OK');
+    steps.push('owner up: S1+S2+S3+S4+S5+S6 tables + pgmigrations ledger (6) + schema_versions (0001,0002,0003,0004,0007,0008) + seed counts OK');
   } finally {
     await owner.end();
+  }
+
+  // down 一条：仅回滚 0008（验证 0008.down 可逆：附件表删除 + attachment 权限点移除；S1+S2+S3+S4+S5 表保留）
+  runMigrate('down', ownerUrl, 1);
+  const ownerS6 = new Client({ connectionString: ownerUrl });
+  await ownerS6.connect();
+  try {
+    const tablesAfterS6Down = await ownerS6.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`,
+    );
+    const s6Names = tablesAfterS6Down.rows.map((r) => r.table_name);
+    for (const t of S6_CORE) assert(!s6Names.includes(t), `0008 down 后表 ${t} 应已删除`);
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S4_CORE, ...S5_CORE]) assert(s6Names.includes(t), `0008 down 后表 ${t} 应保留`);
+    const ledgerS6 = await ownerS6.query<{ name: string }>(`SELECT name FROM "${MIGRATIONS_TABLE}" ORDER BY id`);
+    assert(
+      ledgerS6.rowCount === 5 &&
+        ledgerS6.rows[0]?.name === '0001_init_core' &&
+        ledgerS6.rows[1]?.name === '0002_auth_rbac' &&
+        ledgerS6.rows[2]?.name === '0003_approvals_sample' &&
+        ledgerS6.rows[3]?.name === '0004_masterdata_equipment' &&
+        ledgerS6.rows[4]?.name === '0007_notices',
+      `0008 down 后 pgmigrations 应剩 0001,0002,0003,0004,0007 五条，实际 ${JSON.stringify(ledgerS6.rows)}`,
+    );
+    const attachmentPerms = await ownerS6.query<{ c: number }>(`SELECT count(*)::int AS c FROM permissions WHERE key LIKE 'attachment:%'`);
+    assert(attachmentPerms.rows[0]?.c === 0, `0008 down 后 attachment:* 权限点应已删除，实际 ${attachmentPerms.rows[0]?.c}`);
+    const s6Versions = await ownerS6.query<{ version: string }>(`SELECT version FROM schema_versions ORDER BY version`);
+    assert(
+      s6Versions.rows.map((r) => r.version).join(',') === '0001,0002,0003,0004,0007',
+      `0008 down 后 schema_versions 应为 0001,0002,0003,0004,0007，实际 ${JSON.stringify(s6Versions.rows)}`,
+    );
+    steps.push('owner down 1 (0008_attachments): S6 attachments table + attachment permissions dropped + schema_versions 0008 removed + S1/S2/S3/S4/S5 tables kept + ledger has 0001,0002,0003,0004,0007 OK');
+  } finally {
+    await ownerS6.end();
   }
 
   // down 一条：仅回滚 0007（验证 0007.down 可逆：公告表删除 + notice 权限点移除；S1+S2+S3+S4 表保留）
@@ -208,12 +243,12 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
       `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name`,
     );
     const names = tablesAfterDown.rows.map((r) => r.table_name);
-    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S4_CORE, ...S5_CORE]) {
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S4_CORE, ...S5_CORE, ...S6_CORE]) {
       assert(!names.includes(t), `down 后表 ${t} 应已删除`);
     }
     const ledger2 = await owner2.query(`SELECT count(*)::int AS c FROM "${MIGRATIONS_TABLE}"`);
     assert(ledger2.rows[0]?.c === 0, 'down 后 pgmigrations 应为空');
-    steps.push('owner down: all S1+S2+S3+S4+S5 tables dropped + ledger empty OK');
+    steps.push('owner down: all S1+S2+S3+S4+S5+S6 tables dropped + ledger empty OK');
   } finally {
     await owner2.end();
   }
@@ -224,13 +259,14 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   try {
     const ledger3 = await owner3.query<{ name: string }>(`SELECT name FROM "${MIGRATIONS_TABLE}" ORDER BY id`);
     assert(
-      ledger3.rowCount === 5 &&
+      ledger3.rowCount === 6 &&
         ledger3.rows[0]?.name === '0001_init_core' &&
         ledger3.rows[1]?.name === '0002_auth_rbac' &&
         ledger3.rows[2]?.name === '0003_approvals_sample' &&
         ledger3.rows[3]?.name === '0004_masterdata_equipment' &&
-        ledger3.rows[4]?.name === '0007_notices',
-      '再次 up 后 pgmigrations 应重新记录 0001_init_core + 0002_auth_rbac + 0003_approvals_sample + 0004_masterdata_equipment + 0007_notices',
+        ledger3.rows[4]?.name === '0007_notices' &&
+        ledger3.rows[5]?.name === '0008_attachments',
+      '再次 up 后 pgmigrations 应重新记录 0001_init_core + 0002_auth_rbac + 0003_approvals_sample + 0004_masterdata_equipment + 0007_notices + 0008_attachments',
     );
     steps.push('owner up (again): OK');
   } finally {

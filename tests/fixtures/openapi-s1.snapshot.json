@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "paths": {
     "/": {
@@ -183,6 +183,89 @@
           "409",
           "422",
           "429"
+        ]
+      }
+    },
+    "/api/v2/attachments": {
+      "post": {
+        "tags": [
+          "attachments"
+        ],
+        "summary": "上传附件（multipart 直传或 JSON 预签名申请；MIME 白名单/10MB 上限/文件名净化；存储未配置 503 STORAGE_UNAVAILABLE）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "413",
+          "415",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/attachments/{id}": {
+      "delete": {
+        "tags": [
+          "attachments"
+        ],
+        "summary": "删除附件（软删 status=deleted；仅上传者或 admin；写操作走命令处理器 + 幂等 + 审计/outbox 同事务）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "413",
+          "415",
+          "422",
+          "429",
+          "503"
+        ]
+      },
+      "get": {
+        "tags": [
+          "attachments"
+        ],
+        "summary": "附件元数据（按权限与归属校验；软删后 404 ATTACHMENT_NOT_FOUND）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "413",
+          "415",
+          "422",
+          "429",
+          "503"
+        ]
+      }
+    },
+    "/api/v2/attachments/{id}/download": {
+      "get": {
+        "tags": [
+          "attachments"
+        ],
+        "summary": "附件下载（默认流式 attachment + nosniff；?redirect=true 返回 302 预签名 URL；存储未配置 503 STORAGE_UNAVAILABLE）",
+        "responses": [
+          "200",
+          "302",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "413",
+          "415",
+          "422",
+          "429",
+          "503"
         ]
       }
     },
