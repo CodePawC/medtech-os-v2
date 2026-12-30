@@ -74,7 +74,7 @@ const CONTRACT_SELECT = `
          to_char(c.start_date, 'YYYY-MM-DD') AS start_date, to_char(c.end_date, 'YYYY-MM-DD') AS end_date,
          c.project_id, p.name AS project_name, c.status, c.description, c.created_by, u.display_name AS created_by_name,
          c.version, COALESCE(ch.cnt, 0)::int AS change_count, COALESCE(inv.cnt, 0)::int AS invoice_count,
-         COALESCE(inv.total, 0)::text AS invoiced_total, c.created_at, c.updated_at
+         COALESCE(inv.total, 0)::numeric(14,2)::text AS invoiced_total, c.created_at, c.updated_at
     FROM finance_contracts c
     JOIN users u ON u.id = c.created_by
     LEFT JOIN projects p ON p.id = c.project_id

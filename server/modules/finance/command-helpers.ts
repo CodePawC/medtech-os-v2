@@ -4,6 +4,7 @@ import { AppError, ERROR_CODES, conflict, unprocessable } from '../../shared/err
 import { HTTP_STATUS } from '../../config/constants.js';
 import type { RequestPrincipal } from '../../shared/request-auth.js';
 import { FINANCE_ERROR_CODES } from './constants.js';
+import { formatDateTime } from './calc.js';
 import type { RequestCtx } from './types.js';
 
 export interface BaseCtx {
@@ -44,6 +45,14 @@ export function budgetNotFound(): AppError {
 
 export function assetNotFound(): AppError {
   return new AppError(FINANCE_ERROR_CODES.ASSET_NOT_FOUND, HTTP_STATUS.notFound, '固定资产不存在');
+}
+
+/** PG date 列在 node-pg 中反序列化为 Date；统一转为 YYYY-MM-DD 字符串（Asia/Shanghai 日期不变）。 */
+export function pgDateString(value: string | Date | null | undefined): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value.slice(0, 10);
+  if (Number.isNaN(value.getTime())) return '';
+  return formatDateTime(value).slice(0, 10);
 }
 
 export function depreciationNotFound(): AppError {

@@ -35,7 +35,7 @@ export interface AssetRow {
   depreciation_method: string;
   accumulated_depreciation: string;
   net_book_value: string;
-  start_date: string;
+  start_date: string | Date;
   using_department: string;
   responsible_person: string;
   equipment_id: string | null;

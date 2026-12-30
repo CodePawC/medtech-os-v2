@@ -19,6 +19,7 @@ import {
   isCheckViolation,
   isUniqueViolation,
   newId,
+  pgDateString,
 } from './command-helpers.js';
 import { computeMonthlyDepreciation } from './view-model.js';
 
@@ -43,7 +44,7 @@ export class DepreciationCommands {
           const locked = await tx.lockById<repo.AssetRow>('finance_fixed_assets', cmd.assetId);
           if (!locked) throw assetNotFound();
           if (locked.status === 'disposed') throw invalidTransition('已处置固定资产不可计提折旧');
-          const startMonth = locked.start_date.slice(0, 7);
+          const startMonth = pgDateString(locked.start_date).slice(0, 7);
           if (cmd.period < startMonth) {
             throw unprocessable(ERROR_CODES.VALIDATION_ERROR, `计提期间不得早于资产启用月份（${startMonth}）`, { field: 'period' });
           }

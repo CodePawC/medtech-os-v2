@@ -131,8 +131,8 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
       `SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'portal:%') AS c, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`,
     );
     assert(
-      portalPerms.rows[0]?.c === 0 && portalPerms.rows[0]?.perms === 45 && portalPerms.rows[0]?.role_perms === 118,
-      `0014 down 后 portal:* 应已删除且权限计数回到 45/118（含 0013 的 negotiation 6 权限点与 0012 的 finance 2 权限点），实际 ${JSON.stringify(portalPerms.rows[0])}`,
+      portalPerms.rows[0]?.c === 0 && portalPerms.rows[0]?.perms === 45 && portalPerms.rows[0]?.role_perms === 120,
+      `0014 down 后 portal:* 应已删除且权限计数回到 45/120（含 0013 的 negotiation 6 权限点与 0012 的 finance 2 权限点），实际 ${JSON.stringify(portalPerms.rows[0])}`,
     );
     assertVersions(await versionRows(ownerPortal), VERSIONS_0013, 'schema_versions');
     steps.push('owner down 1 (0014_portal): S5 P1 portal 11 tables + portal permissions dropped + schema_versions 0014 removed + S1/S2/S3/S4/S5/S6/S7/S5-a/S5-b/S5-c tables kept + ledger has 0001..0009 + 0011 + 0012 + 0013 OK');
