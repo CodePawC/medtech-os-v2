@@ -1,10 +1,13 @@
 /**
- * 采购增配（procurement_increase）声明式表单定义（S2-b 样板类型；本文件豁免行数门禁）：
+ * 采购增配（procurement_increase）声明式定义（S2-b 样板 + S3-c 6 类铺开；本目录豁免行数门禁）：
+ * - 保留 v2 既有扁平字段与全部导出名（旧单测/集成/e2e 断言依赖），同时补充 v1 语义的论证扩展字段（借调历史/风险分析/AI 报告/预算池/同类存量/效益测算/场地/资质/关联单据/现场照片）；
  * - zod schema（API 嵌套 body 与 SSR 扁平表单共用同一组字段规则）+ 归一化函数（金额按“分”计算 total_amount）；
- * - 字段元数据（标签/类型/必填/选项/移动端 inputmode），供通用 renderer 渲染表单与详情展示。
+ * - 字段元数据（标签/类型/必填/选项/移动端 inputmode/分组/分步/脱敏/打印/拍照），供通用 renderer 渲染表单/详情/打印/移动卡片。
  * 全部字段落关系表：approval_applications + approval_procurement_increase_details，不回到 payload JSONB。
  */
 import { z } from 'zod';
+import type { ApprovalTypeDefinition, FieldMeta, ApprovalGuardData, FormFieldDef } from './shared.js';
+import { COMMON_FIELDS, buildFieldGroups, buildFieldLabels, detailFieldsFromRow, toCentsSafe, formatMoneyNumber, parseMoneyToCents, formatCents, MAX_MONEY_CENTS } from './shared.js';
 
 export const URGENCY_VALUES = ['normal', 'urgent', 'critical'] as const;
 export type Urgency = (typeof URGENCY_VALUES)[number];
@@ -31,31 +34,17 @@ export const ATTACHMENT_CATEGORY_LABELS: Record<AttachmentCategory, string> = {
   other: '其他附件',
 };
 
-export const MAX_MONEY_CENTS = 99_999_999_999_999; // NUMERIC(14,2) 上限 999999999999.99
-
-/** 金额字符串/数字 → 分（拒绝超过 2 位小数与超范围值；整数运算避免浮点误差）。 */
-export function parseMoneyToCents(raw: string | number, label = '金额'): number {
-  const s = typeof raw === 'number' ? String(raw) : raw.trim();
-  if (!/^\d{1,12}(\.\d{1,2})?$/.test(s)) {
-    throw new Error(`${label}格式不正确（最多 12 位整数、2 位小数）`);
-  }
-  const [intPart = '0', fracPart = ''] = s.split('.');
-  const cents = Number(intPart) * 100 + Number(`${fracPart}00`.slice(0, 2));
-  if (!Number.isSafeInteger(cents) || cents > MAX_MONEY_CENTS) throw new Error(`${label}超出允许范围`);
-  return cents;
-}
-
-/** 分 → 两位小数字符串（NUMERIC(14,2) 入参）。 */
-export function formatCents(cents: number): string {
-  const whole = Math.floor(cents / 100);
-  const frac = cents % 100;
-  return `${whole}.${String(frac).padStart(2, '0')}`;
-}
+export { parseMoneyToCents, formatCents, MAX_MONEY_CENTS };
 
 const moneyStringSchema = z
   .union([z.string(), z.number()])
   .transform((v) => String(v).trim())
   .refine((s) => /^\d{1,12}(\.\d{1,2})?$/.test(s), '金额格式不正确（最多 12 位整数、2 位小数）');
+
+const optionalMoneyStringSchema = z
+  .union([z.string(), z.number(), z.null()])
+  .transform((v) => (v === null ? '' : String(v).trim()))
+  .refine((s) => s === '' || /^\d{1,12}(\.\d{1,2})?$/.test(s), '金额格式不正确（最多 12 位整数、2 位小数）');
 
 const dateStringSchema = z
   .string()
@@ -72,6 +61,7 @@ const applicationShape = {
   summary: z.string().trim().max(4000).default(''),
 };
 
+/** 采购明细（v2 既有 17 字段 + S3-c v1 论证扩展字段；扩展字段全部可选带默认，兼容旧载荷）。 */
 const detailsShape = {
   deviceName: z.string().trim().min(1).max(120),
   deviceCategory: z.string().trim().min(1).max(64),
@@ -90,6 +80,29 @@ const detailsShape = {
   expectedDeliveryAt: dateStringSchema.default(''),
   contactName: z.string().trim().max(100).default(''),
   contactPhone: z.string().trim().max(40).default(''),
+  // ---- S3-c v1 论证扩展字段（可选；对应 0006 采购表扩展列） ----
+  targetEquipmentName: z.string().trim().max(120).default(''),
+  targetModel: z.string().trim().max(120).default(''),
+  targetCount: z.coerce.number().int().min(1).max(10000).default(1),
+  estimatedBudget: optionalMoneyStringSchema.default(''),
+  clinicalNecessityReason: z.string().trim().max(4000).default(''),
+  borrowingHistorySummary: z.string().trim().max(4000).default(''),
+  clinicalRiskAnalysis: z.string().trim().max(4000).default(''),
+  aiRecommendationReport: z.string().trim().max(8000).default(''),
+  budgetPoolId: z.string().trim().max(64).default(''),
+  budgetPoolName: z.string().trim().max(200).default(''),
+  budgetAvailableSnapshot: optionalMoneyStringSchema.default(''),
+  sameCategoryStockCount: z.union([z.coerce.number().int().min(0).max(100000), z.literal('')]).optional(),
+  sameCategoryAvgUtilization: z.union([z.coerce.number().min(0).max(100), z.literal('')]).optional(),
+  expectedMonthlyExams: z.coerce.number().int().min(0).max(10000000).default(180),
+  expectedUnitFee: optionalMoneyStringSchema.default('180.00'),
+  estimatedPaybackMonths: z.union([z.coerce.number().min(0).max(99999), z.literal('')]).optional(),
+  sitePreparationStatus: z.string().trim().max(2000).default(''),
+  staffQualificationStatus: z.string().trim().max(2000).default(''),
+  sourceReplacementDemandId: z.string().trim().max(64).default(''),
+  sourceScrapOrderId: z.string().trim().max(64).default(''),
+  linkedScrapOrderId: z.string().trim().max(64).default(''),
+  scenePhoto: z.string().trim().max(255).default(''),
 };
 
 /** API 明细（嵌套 details 对象）。 */
@@ -146,6 +159,29 @@ export interface ProcurementIncreaseDetailsInput {
   readonly expectedDeliveryAt: string | null;
   readonly contactName: string;
   readonly contactPhone: string;
+  // ---- S3-c 扩展字段 ----
+  readonly targetEquipmentName: string;
+  readonly targetModel: string;
+  readonly targetCount: number;
+  readonly estimatedBudget: string;
+  readonly clinicalNecessityReason: string;
+  readonly borrowingHistorySummary: string;
+  readonly clinicalRiskAnalysis: string;
+  readonly aiRecommendationReport: string;
+  readonly budgetPoolId: string;
+  readonly budgetPoolName: string;
+  readonly budgetAvailableSnapshot: string | null;
+  readonly sameCategoryStockCount: number | null;
+  readonly sameCategoryAvgUtilization: string | null;
+  readonly expectedMonthlyExams: number;
+  readonly expectedUnitFee: string;
+  readonly estimatedPaybackMonths: string | null;
+  readonly sitePreparationStatus: string;
+  readonly staffQualificationStatus: string;
+  readonly sourceReplacementDemandId: string;
+  readonly sourceScrapOrderId: string;
+  readonly linkedScrapOrderId: string;
+  readonly scenePhoto: string;
 }
 
 export interface ProcurementIncreaseInput {
@@ -163,17 +199,40 @@ export interface NormalizedApplication {
   readonly budgetAmountCents: number;
 }
 
-type RawFields = {
+export type RawFields = {
   title: string;
   department: string;
   urgency: Urgency;
   summary: string;
-  details: ProcurementIncreaseDetailsValues;
+  details: ProcurementIncreaseDetailsValues | RawProcurementDetails;
 };
+
+/** 旧调用方/单测只传 17 个既有字段时的兼容类型（扩展字段均有默认，由 zod 补齐）。 */
+type RawProcurementDetails = Pick<
+  ProcurementIncreaseDetailsValues,
+  | 'deviceName'
+  | 'deviceCategory'
+  | 'deviceModel'
+  | 'quantity'
+  | 'unitPrice'
+  | 'budgetAmount'
+  | 'budgetSource'
+  | 'supplierName'
+  | 'supplierPhone'
+  | 'procurementMethod'
+  | 'comparisonCount'
+  | 'comparisonSummary'
+  | 'justification'
+  | 'expectedBenefit'
+  | 'expectedDeliveryAt'
+  | 'contactName'
+  | 'contactPhone'
+> & { readonly [key: string]: unknown };
 
 /** 归一化：校验金额范围、计算 total_amount = unit_price × quantity（分整数运算），输出 NUMERIC 字符串。 */
 export function normalizeProcurementIncrease(raw: RawFields): NormalizedApplication {
-  const d = raw.details;
+  const parsed = procurementIncreaseDetailsSchema.parse(raw.details);
+  const d = parsed;
   const unitPriceCents = parseMoneyToCents(d.unitPrice, '单价');
   const budgetAmountCents = parseMoneyToCents(d.budgetAmount, '预算金额');
   const totalAmountCents = unitPriceCents * d.quantity;
@@ -199,6 +258,28 @@ export function normalizeProcurementIncrease(raw: RawFields): NormalizedApplicat
     expectedDeliveryAt: d.expectedDeliveryAt === '' ? null : d.expectedDeliveryAt,
     contactName: d.contactName,
     contactPhone: d.contactPhone,
+    targetEquipmentName: d.targetEquipmentName,
+    targetModel: d.targetModel,
+    targetCount: d.targetCount,
+    estimatedBudget: d.estimatedBudget === '' ? '' : formatCents(parseMoneyToCents(d.estimatedBudget, '预估资金预算')),
+    clinicalNecessityReason: d.clinicalNecessityReason,
+    borrowingHistorySummary: d.borrowingHistorySummary,
+    clinicalRiskAnalysis: d.clinicalRiskAnalysis,
+    aiRecommendationReport: d.aiRecommendationReport,
+    budgetPoolId: d.budgetPoolId,
+    budgetPoolName: d.budgetPoolName,
+    budgetAvailableSnapshot: d.budgetAvailableSnapshot === '' ? null : formatCents(parseMoneyToCents(d.budgetAvailableSnapshot, '预算池可用额度')),
+    sameCategoryStockCount: typeof d.sameCategoryStockCount === 'number' ? d.sameCategoryStockCount : null,
+    sameCategoryAvgUtilization: typeof d.sameCategoryAvgUtilization === 'number' ? d.sameCategoryAvgUtilization.toFixed(2) : null,
+    expectedMonthlyExams: d.expectedMonthlyExams,
+    expectedUnitFee: d.expectedUnitFee === '' ? '0.00' : formatCents(parseMoneyToCents(d.expectedUnitFee, '预计单次收费')),
+    estimatedPaybackMonths: typeof d.estimatedPaybackMonths === 'number' ? d.estimatedPaybackMonths.toFixed(1) : null,
+    sitePreparationStatus: d.sitePreparationStatus,
+    staffQualificationStatus: d.staffQualificationStatus,
+    sourceReplacementDemandId: d.sourceReplacementDemandId,
+    sourceScrapOrderId: d.sourceScrapOrderId,
+    linkedScrapOrderId: d.linkedScrapOrderId,
+    scenePhoto: d.scenePhoto,
   };
   return {
     input: { title: raw.title, department: raw.department, urgency: raw.urgency, summary: raw.summary, details },
@@ -206,21 +287,6 @@ export function normalizeProcurementIncrease(raw: RawFields): NormalizedApplicat
     unitPriceCents,
     budgetAmountCents,
   };
-}
-
-export interface FormFieldDef {
-  readonly name: string;
-  readonly label: string;
-  readonly type: 'text' | 'textarea' | 'number' | 'money' | 'select' | 'date' | 'tel';
-  readonly required: boolean;
-  readonly options?: readonly { readonly value: string; readonly label: string }[];
-  readonly placeholder?: string;
-  readonly hint?: string;
-  readonly inputMode?: 'text' | 'decimal' | 'numeric' | 'tel';
-  readonly maxLength?: number;
-  readonly min?: number;
-  readonly max?: number;
-  readonly step?: string;
 }
 
 const optionList = <T extends string>(values: readonly T[], labels: Record<T, string>) =>
@@ -283,4 +349,114 @@ export const PROCUREMENT_INCREASE_DEFAULTS: Record<string, string> = {
   expectedDeliveryAt: '',
   contactName: '',
   contactPhone: '',
+  // S3-c v1 扩展字段默认值
+  targetEquipmentName: '',
+  targetModel: '',
+  targetCount: '1',
+  estimatedBudget: '98000.00',
+  clinicalNecessityReason: '',
+  borrowingHistorySummary: '',
+  clinicalRiskAnalysis: '',
+  aiRecommendationReport: '',
+  budgetPoolId: '',
+  budgetPoolName: '',
+  budgetAvailableSnapshot: '',
+  sameCategoryStockCount: '',
+  sameCategoryAvgUtilization: '',
+  expectedMonthlyExams: '180',
+  expectedUnitFee: '180.00',
+  estimatedPaybackMonths: '',
+  sitePreparationStatus: '现有诊室/机房空间、电源及接地条件满足安装要求',
+  staffQualificationStatus: '科室已有持证/熟练操作医护骨干 3 名以上',
+  sourceReplacementDemandId: '',
+  sourceScrapOrderId: '',
+  linkedScrapOrderId: '',
+  scenePhoto: '',
+};
+
+/** 采购增配扩展字段元数据（S3-c：v1 论证扩展；供详情/打印/表单分组使用）。 */
+const PROCUREMENT_EXTRA_FIELDS: readonly FieldMeta[] = [
+  { name: 'targetEquipmentName', label: '拟购设备品类', type: 'text', required: false, maxLength: 120, placeholder: '如：危重症转运呼吸机', group: '拟申购装备规格与资金预算', stepNo: 2 },
+  { name: 'targetModel', label: '推荐规格型号', type: 'text', required: false, maxLength: 120, placeholder: '如：迈瑞 SV300 Pro', group: '拟申购装备规格与资金预算', stepNo: 2 },
+  { name: 'targetCount', label: '拟购数量', type: 'number', required: false, min: 1, max: 10000, inputMode: 'numeric', group: '拟申购装备规格与资金预算', stepNo: 2 },
+  { name: 'estimatedBudget', label: '预估资金预算（元）', type: 'money', required: false, inputMode: 'decimal', sensitive: true, group: '拟申购装备规格与资金预算', stepNo: 2 },
+  { name: 'budgetPoolId', label: '预算池编号', type: 'text', required: false, maxLength: 64, group: '拟申购装备规格与资金预算', stepNo: 2 },
+  { name: 'budgetPoolName', label: '预算池名称', type: 'text', required: false, maxLength: 200, group: '拟申购装备规格与资金预算', stepNo: 2 },
+  { name: 'budgetAvailableSnapshot', label: '预算池可用额度（元）', type: 'money', required: false, inputMode: 'decimal', sensitive: true, group: '拟申购装备规格与资金预算', stepNo: 2 },
+  { name: 'sameCategoryStockCount', label: '同类设备存量（台）', type: 'number', required: false, min: 0, max: 100000, inputMode: 'numeric', group: '拟申购装备规格与资金预算', stepNo: 2 },
+  { name: 'sameCategoryAvgUtilization', label: '同类设备平均使用率（%）', type: 'number', required: false, min: 0, max: 100, inputMode: 'decimal', group: '拟申购装备规格与资金预算', stepNo: 2 },
+  { name: 'expectedMonthlyExams', label: '预计月检查/治疗人次', type: 'number', required: false, min: 0, max: 10000000, inputMode: 'numeric', group: '拟申购装备规格与资金预算', stepNo: 2 },
+  { name: 'expectedUnitFee', label: '预计单次收费（元）', type: 'money', required: false, inputMode: 'decimal', sensitive: true, group: '拟申购装备规格与资金预算', stepNo: 2 },
+  { name: 'estimatedPaybackMonths', label: '预计回收期（月）', type: 'number', required: false, min: 0, max: 99999, inputMode: 'decimal', group: '拟申购装备规格与资金预算', stepNo: 2 },
+  { name: 'clinicalNecessityReason', label: '临床需求与借调超期依据', type: 'textarea', required: false, maxLength: 4000, placeholder: '详细说明科室患者量、病床周转率以及近月从应急库借调的频次与天数...', group: '临床论证与风险评估', stepNo: 2 },
+  { name: 'borrowingHistorySummary', label: '应急借调历史摘要', type: 'textarea', required: false, maxLength: 4000, group: '临床论证与风险评估', stepNo: 2 },
+  { name: 'clinicalRiskAnalysis', label: '临床风险分析', type: 'textarea', required: false, maxLength: 4000, group: '临床论证与风险评估', stepNo: 2 },
+  { name: 'aiRecommendationReport', label: 'AI 推荐论证报告', type: 'textarea', required: false, maxLength: 8000, group: '临床论证与风险评估', stepNo: 2 },
+  { name: 'sitePreparationStatus', label: '场地与安装条件', type: 'textarea', required: false, maxLength: 2000, group: '实施保障与关联单据', stepNo: 3 },
+  { name: 'staffQualificationStatus', label: '人员资质准备', type: 'textarea', required: false, maxLength: 2000, group: '实施保障与关联单据', stepNo: 3 },
+  { name: 'sourceReplacementDemandId', label: '来源配件更换需求单号', type: 'text', required: false, maxLength: 64, group: '实施保障与关联单据', stepNo: 3 },
+  { name: 'sourceScrapOrderId', label: '来源报废单号', type: 'text', required: false, maxLength: 64, group: '实施保障与关联单据', stepNo: 3 },
+  { name: 'linkedScrapOrderId', label: '关联报废单号', type: 'text', required: false, maxLength: 64, group: '实施保障与关联单据', stepNo: 3 },
+  { name: 'scenePhoto', label: '现场照片（拍照上传）', type: 'image', required: false, maxLength: 255, capture: true, group: '实施保障与关联单据', stepNo: 3, hint: '手机端可直接拍照；当前为占位字段（附件对象存储由通用 attachments 模块承接，不在本模块范围）' },
+];
+
+/** 通用 renderer 字段元数据（公共 4 + 既有 17 + S3-c 扩展；采购保持 21 项旧顺序在前，新字段追加在后）。 */
+export const PROCUREMENT_INCREASE_FIELD_META: readonly FieldMeta[] = [
+  ...COMMON_FIELDS,
+  ...PROCUREMENT_INCREASE_FIELDS.slice(4).map((f, i): FieldMeta => ({
+    ...f,
+    group: i < 4 ? '设备与预算' : i < 10 ? '供应商与比价' : '论证与实施',
+    stepNo: i < 4 ? 2 : 3,
+    sensitive: f.type === 'money' || f.name === 'supplierPhone' || f.name === 'contactPhone',
+    printable: true,
+  })),
+  ...PROCUREMENT_EXTRA_FIELDS,
+];
+
+const FIELD_LABELS = buildFieldLabels(PROCUREMENT_INCREASE_FIELD_META);
+const FIELD_GROUPS = buildFieldGroups(PROCUREMENT_INCREASE_FIELD_META);
+
+export const procurementIncreaseDefinition: ApprovalTypeDefinition = {
+  type: 'procurement_increase',
+  label: '采购增配',
+  description: '临床设备增配/采购论证：预算、比价、临床需求与效益测算',
+  createTitle: '发起采购增配申请',
+  panelTitle: '采购增配申请信息',
+  fields: PROCUREMENT_INCREASE_FIELD_META,
+  defaults: PROCUREMENT_INCREASE_DEFAULTS,
+  submitHint: '提交前需单价大于 0 且论证说明不少于 10 字',
+  print: {
+    title: '医疗设备新增配置可行性论证呈报审批表',
+    subtitle: '学科建设与设备增配论证',
+    redHeader: 'MEDTECH OS · 医学装备管理委员会呈批件',
+    footerNote: '本表由 MEDTECH OS v2 生成，审批凭证以系统流转时间线与签批记录为准。',
+  },
+  fieldLabels: FIELD_LABELS,
+  fieldGroups: FIELD_GROUPS,
+  toDetailFields(row) {
+    return detailFieldsFromRow(PROCUREMENT_INCREASE_FIELD_META.filter((f) => f.name !== 'title' && f.name !== 'department' && f.name !== 'urgency' && f.name !== 'summary'), row, ['scenePhoto']);
+  },
+  computedDetailFields(row) {
+    const raw = row.totalAmount;
+    const value = raw === null || raw === undefined ? '' : String(raw);
+    return [{ label: '总金额（元）', value: value === '' ? '—' : value, group: '设备与预算', sensitive: true, empty: value === '', format: 'money' as const }];
+  },
+  toListSummary(row, sensitive) {
+    const amount = formatMoneyNumber(row.estimatedBudget) || formatMoneyNumber(row.budgetAmount) || formatMoneyNumber(row.totalAmount);
+    return {
+      primary: String(row.targetEquipmentName || row.deviceName || ''),
+      secondary: String(row.supplierName || ''),
+      amount: sensitive ? amount : amount ? '¥ ****' : '',
+      date: String(row.expectedDeliveryAt ?? ''),
+    };
+  },
+  buildGuardData(row): ApprovalGuardData {
+    return {
+      applicantId: String(row.applicantId ?? ''),
+      amountCents: toCentsSafe(row.unitPrice),
+      justification: String(row.justification ?? ''),
+      extraOk: true,
+      comment: String(row.comment ?? ''),
+    };
+  },
 };

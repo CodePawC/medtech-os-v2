@@ -1,11 +1,11 @@
 /**
  * approvals SSR 页面（薄入口：视图模型在 service 预计算，模板只展示）：
- * - GET  /approvals                        列表（状态标签 pending_me/my_submitted/in_progress/approved/rejected/all + 搜索/类型/紧急度 + 服务端分页）
- * - GET  /approvals/new                    发起采购增配申请（声明式字段元数据驱动渲染）
- * - POST /approvals                        创建（草稿 / 提交）
- * - GET  /approvals/:id                    详情（时间线 <ol>、附件、金额/手机号按权限脱敏、可执行动作按钮）
- * - GET  /approvals/:id/edit               编辑草稿
- * - POST /approvals/:id                    保存草稿 / 保存并提交
+ * - GET  /approvals                        列表（状态标签 + 搜索/6 类类型/紧急度 + 服务端分页）
+ * - GET  /approvals/new?type=...           发起申请（缺省 procurement_increase；声明式字段元数据驱动通用 renderer）
+ * - POST /approvals                        创建（按 type 解析表单；草稿 / 提交）
+ * - GET  /approvals/:id                    详情（时间线、附件、金额/手机号按权限脱敏、可执行动作、子表、打印入口）
+ * - GET  /approvals/:id/edit               编辑草稿（按申请 type 渲染）
+ * - POST /approvals/:id                    保存草稿 / 保存并提交（按申请 type 解析表单）
  * - GET  /approvals/:id/decide?action=...  同意/驳回表单页（快捷意见模板）
  * - POST /approvals/:id/decisions          决策提交（同 API 命令：行锁 + 状态机 + 版本 + 审计/outbox）
  * - POST /approvals/:id/submit             提交草稿
@@ -16,7 +16,7 @@ import type { AppInstance } from '../../shared/types.js';
 import { PERMISSIONS } from '../../shared/rbac.js';
 import { getPrincipal } from '../../shared/request-auth.js';
 import type { AppEnv } from '../../config/env.js';
-import { emptyQuerySchema } from './schema.js';
+import { emptyQuerySchema, newPageQuerySchema } from './schema.js';
 import type { ApprovalService, RequestCtx } from './service.js';
 import {
   decidePageQuerySchema,
@@ -25,7 +25,7 @@ import {
   listPageQuerySchema,
   submitFormSchema,
 } from './schema.js';
-import { procurementIncreaseFormSchema } from './definitions/procurement-increase.js';
+import { formSchemaFor, getApprovalDefinition, type ApprovalType } from './definitions/index.js';
 import { APPROVAL_ERROR_CODES } from './constants.js';
 
 export interface ApprovalPagesDeps {
@@ -72,6 +72,7 @@ function baseVm(env: Pick<AppEnv, 'APP_ENV'> | undefined, title: string): Record
     assets: {
       css: '/public/css/tokens.css',
       approvalsCss: '/public/css/approvals.css',
+      approvalFormsCss: '/public/css/approval-forms.css',
       htmx: '/public/htmx/htmx.min.js',
       htmxInit: '/public/js/htmx-init.js',
       appJs: '/public/js/app.js',
@@ -81,16 +82,45 @@ function baseVm(env: Pick<AppEnv, 'APP_ENV'> | undefined, title: string): Record
 
 const FORM_QUERY = { querystring: emptyQuerySchema } as const;
 const NO_STORE = 'no-store';
+const FORM_ERROR_TEXT = '请检查必填项与格式（金额最多两位小数，数量/比价家数为正整数）';
 
 /** 表单回显：把已提交的扁平字段安全转成字符串（仅用于错误回显，不信任为业务值）。 */
 function flattenForm(body: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   if (body && typeof body === 'object') {
     for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
-      if (typeof v === 'string' && k !== '_idempotencyKey' && k !== 'expectedVersion') out[k] = v;
+      if (typeof v === 'string' && k !== '_idempotencyKey' && k !== 'expectedVersion' && k !== 'type') out[k] = v;
     }
   }
   return out;
+}
+
+/** 解析表单的审批类型：优先显式 type 字段，其次当前上下文类型；非法值回退采购增配（由 schema 兜底校验）。 */
+function typeOfForm(body: unknown, fallback: ApprovalType): ApprovalType {
+  if (body && typeof body === 'object') {
+    const t = (body as Record<string, unknown>).type;
+    if (typeof t === 'string' && getApprovalDefinition(t)) return t as ApprovalType;
+  }
+  return fallback;
+}
+
+/** 表单模板附带隐藏域 type（渲染时已知类型，校验 schema 不含该字段）；重试时仅剔除 type，保留 intent/expectedVersion/_idempotencyKey。 */
+function stripFormMeta(body: unknown): unknown {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return body ?? {};
+  const out: Record<string, unknown> = { ...(body as Record<string, unknown>) };
+  delete out.type;
+  return out;
+}
+
+function parseForm(type: ApprovalType, body: unknown): { success: true; data: Record<string, unknown> } | { success: false } {
+  const schema = formSchemaFor(type);
+  const parsed = schema.safeParse(body ?? {});
+  if (!parsed.success) {
+    const retry = schema.safeParse(stripFormMeta(body));
+    if (!retry.success) return { success: false };
+    return { success: true, data: retry.data as Record<string, unknown> };
+  }
+  return { success: true, data: parsed.data as Record<string, unknown> };
 }
 
 export async function registerApprovalPages(app: AppInstance, deps: ApprovalPagesDeps): Promise<void> {
@@ -116,7 +146,7 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
     '/approvals',
     {
       config: { permission: PERMISSIONS.APPROVAL_READ },
-      schema: { tags: ['pages'], summary: 'SSR 审批列表（状态标签 + 搜索/类型/紧急度 + 分页）', querystring: listPageQuerySchema },
+      schema: { tags: ['pages'], summary: 'SSR 审批列表（状态标签 + 搜索/6 类类型/紧急度 + 分页）', querystring: listPageQuerySchema },
     } as never,
     async (req, reply) => {
       const principal = getPrincipal(req);
@@ -132,12 +162,14 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
     '/approvals/new',
     {
       config: { permission: PERMISSIONS.APPROVAL_CREATE },
-      schema: { tags: ['pages'], summary: 'SSR 发起采购增配申请', querystring: FORM_QUERY.querystring },
+      schema: { tags: ['pages'], summary: 'SSR 发起审批申请（6 类声明式表单；?type= 切换，缺省采购增配）', querystring: newPageQuerySchema },
     } as never,
     async (req, reply) => {
       const principal = getPrincipal(req);
       if (!principal) return reply.redirect('/login');
-      const vm = svc.newPage();
+      const parsed = newPageQuerySchema.safeParse(req.query ?? {});
+      const type = parsed.success ? parsed.data.type : undefined;
+      const vm = svc.newPage(type);
       return render(reply, 'pages/approval-form', { ...baseVm(env, '发起申请 · MEDTECH OS v2'), ...vm });
     },
   );
@@ -146,23 +178,24 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
     '/approvals',
     {
       config: { permission: PERMISSIONS.APPROVAL_CREATE },
-      schema: { tags: ['pages'], summary: 'SSR 创建审批表单提交（草稿 / 提交）', querystring: FORM_QUERY.querystring },
+      schema: { tags: ['pages'], summary: 'SSR 创建审批表单提交（6 类；草稿 / 提交）', querystring: FORM_QUERY.querystring },
     } as never,
     async (req, reply) => {
       const principal = getPrincipal(req);
       if (!principal) return reply.redirect('/login');
       const r = req as unknown as FormRequest;
       if (!isFormPost(r)) return reply.status(415).header('Cache-Control', NO_STORE).type('text/plain; charset=utf-8').send('仅支持表单提交');
-      const parsed = procurementIncreaseFormSchema.safeParse(r.body ?? {});
+      const type = typeOfForm(r.body, 'procurement_increase');
+      const parsed = parseForm(type, r.body);
       if (!parsed.success) {
-        const vm = svc.newPage();
-        return renderError(reply, 400, 'pages/approval-form', { ...baseVm(env, '发起申请 · MEDTECH OS v2'), ...vm, values: { ...(vm.values as Record<string, string>), ...flattenForm(r.body) }, error: '请检查必填项与格式（金额最多两位小数，数量/比价家数为正整数）' });
+        const vm = svc.newPage(type);
+        return renderError(reply, 400, 'pages/approval-form', { ...baseVm(env, '发起申请 · MEDTECH OS v2'), ...vm, values: { ...(vm.values as Record<string, string>), ...flattenForm(r.body) }, error: FORM_ERROR_TEXT });
       }
       try {
-        const out = await svc.saveForm(principal, parsed.data, {}, reqCtx(r));
+        const out = await svc.saveForm(principal, type, parsed.data, {}, reqCtx(r));
         return reply.redirect(`/approvals/${out.approval.id}`);
       } catch (err) {
-        const vm = svc.newPage();
+        const vm = svc.newPage(type);
         return renderError(reply, statusOf(err, 400), 'pages/approval-form', { ...baseVm(env, '发起申请 · MEDTECH OS v2'), ...vm, values: { ...(vm.values as Record<string, string>), ...flattenForm(r.body) }, error: messageOf(err, '保存失败') });
       }
     },
@@ -172,7 +205,7 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
     '/approvals/:id',
     {
       config: { permission: PERMISSIONS.APPROVAL_READ },
-      schema: { tags: ['pages'], summary: 'SSR 审批详情（时间线/附件/脱敏/可执行动作）', querystring: FORM_QUERY.querystring },
+      schema: { tags: ['pages'], summary: 'SSR 审批详情（时间线/附件/脱敏/可执行动作/通用分组与子表）', querystring: FORM_QUERY.querystring },
     } as never,
     async (req, reply) => {
       const principal = getPrincipal(req);
@@ -192,7 +225,7 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
     '/approvals/:id/edit',
     {
       config: { permission: PERMISSIONS.APPROVAL_CREATE },
-      schema: { tags: ['pages'], summary: 'SSR 编辑审批草稿', querystring: FORM_QUERY.querystring },
+      schema: { tags: ['pages'], summary: 'SSR 编辑审批草稿（按申请类型渲染声明式字段）', querystring: FORM_QUERY.querystring },
     } as never,
     async (req, reply) => {
       const principal = getPrincipal(req);
@@ -211,7 +244,7 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
     '/approvals/:id',
     {
       config: { permission: PERMISSIONS.APPROVAL_CREATE },
-      schema: { tags: ['pages'], summary: 'SSR 保存草稿 / 保存并提交', querystring: FORM_QUERY.querystring },
+      schema: { tags: ['pages'], summary: 'SSR 保存草稿 / 保存并提交（按申请类型解析表单）', querystring: FORM_QUERY.querystring },
     } as never,
     async (req, reply) => {
       const principal = getPrincipal(req);
@@ -219,20 +252,48 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
       const r = req as unknown as FormRequest;
       const { id } = req.params as { id: string };
       if (!isFormPost(r)) return reply.status(415).header('Cache-Control', NO_STORE).type('text/plain; charset=utf-8').send('仅支持表单提交');
-      const parsed = procurementIncreaseFormSchema.safeParse(r.body ?? {});
-      const formVm = async (): Promise<Record<string, unknown>> => ({ ...(await svc.editPage(principal, id).catch(() => svc.newPage())) });
+      // 先取当前申请类型（决定用哪套扁平表单 schema 校验）；失败回退采购增配。
+      let type: ApprovalType = 'procurement_increase';
+      try {
+        const loaded = await svc.load(id);
+        type = getApprovalDefinition(loaded.app.type) ? (loaded.app.type as ApprovalType) : 'procurement_increase';
+      } catch {
+        type = typeOfForm(r.body, 'procurement_increase');
+      }
+      const parsed = parseForm(type, r.body);
+      const formVm = async (): Promise<Record<string, unknown>> => ({ ...(await svc.editPage(principal, id).catch(() => svc.newPage(type))) });
       if (!parsed.success) {
         const vm = await formVm();
-        return renderError(reply, 400, 'pages/approval-form', { ...baseVm(env, '编辑草稿 · MEDTECH OS v2'), ...vm, values: { ...((vm.values as Record<string, string>) ?? {}), ...flattenForm(r.body) }, error: '请检查必填项与格式（金额最多两位小数，数量/比价家数为正整数）' });
+        return renderError(reply, 400, 'pages/approval-form', { ...baseVm(env, '编辑草稿 · MEDTECH OS v2'), ...vm, values: { ...((vm.values as Record<string, string>) ?? {}), ...flattenForm(r.body) }, error: FORM_ERROR_TEXT });
       }
-      const expectedVersion = parsed.data.expectedVersion;
+      const expectedVersion = parsed.data.expectedVersion as number | undefined;
       try {
         if (expectedVersion === undefined) throw new Error('缺少 expectedVersion');
-        const out = await svc.saveForm(principal, parsed.data, { id, expectedVersion }, reqCtx(r));
+        const out = await svc.saveForm(principal, type, parsed.data, { id, expectedVersion }, reqCtx(r));
         return reply.redirect(`/approvals/${out.approval.id}`);
       } catch (err) {
         const vm = await formVm();
         return renderError(reply, statusOf(err, 400), 'pages/approval-form', { ...baseVm(env, '编辑草稿 · MEDTECH OS v2'), ...vm, values: { ...((vm.values as Record<string, string>) ?? {}), ...flattenForm(r.body) }, error: messageOf(err, '保存失败') });
+      }
+    },
+  );
+
+  app.get(
+    '/approvals/:id/print',
+    {
+      config: { permission: PERMISSIONS.APPROVAL_READ },
+      schema: { tags: ['pages'], summary: 'SSR 审批打印页（红头呈批表 + 通用分组/子表，按权限脱敏）', querystring: FORM_QUERY.querystring },
+    } as never,
+    async (req, reply) => {
+      const principal = getPrincipal(req);
+      if (!principal) return reply.redirect('/login');
+      const { id } = req.params as { id: string };
+      try {
+        const vm = await svc.printPage(principal, id);
+        return render(reply, 'pages/approval-print', { ...baseVm(env, '打印呈批表 · MEDTECH OS v2'), ...vm });
+      } catch (err) {
+        if (statusOf(err, 404) === 404) return notFoundView(reply, 404, '审批不存在 · MEDTECH OS v2', messageOf(err, '审批申请不存在'), '/approvals');
+        throw err;
       }
     },
   );

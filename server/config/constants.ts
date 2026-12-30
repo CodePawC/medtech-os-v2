@@ -38,6 +38,13 @@ export const S3_TABLES = [
   'approval_procurement_increase_details',
   'approval_attachments',
   'approval_audit_logs',
+  'approval_part_replacement_details',
+  'approval_part_replacement_quotations',
+  'approval_scrap_disposal_details',
+  'approval_loan_extension_details',
+  'approval_overdue_filing_details',
+  'approval_overdue_filing_parts',
+  'approval_return_factory_repair_details',
 ] as const;
 export type S3Table = (typeof S3_TABLES)[number];
 

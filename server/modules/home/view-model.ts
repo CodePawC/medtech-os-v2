@@ -91,7 +91,14 @@ export interface HomeWorkbenchInput {
 }
 
 const HOME_LIST_LIMIT = 5;
-const APPROVAL_TYPE_LABELS: Readonly<Record<string, string>> = { procurement_increase: '采购增配' };
+const APPROVAL_TYPE_LABELS: Readonly<Record<string, string>> = {
+  procurement_increase: '采购增配',
+  part_replacement: '高额配件更换',
+  scrap_disposal: '设备报废鉴定',
+  loan_extension: '借用延期',
+  overdue_filing: '超期整修备案',
+  return_factory_repair: '返厂大修',
+};
 const WORKBENCH_UNAVAILABLE = '审批数据暂时不可用，请稍后刷新重试。';
 const EMPTY_PRINCIPAL: Pick<RequestPrincipal, 'userId' | 'role' | 'permissions'> = { userId: '', role: 'anonymous', permissions: [] };
 

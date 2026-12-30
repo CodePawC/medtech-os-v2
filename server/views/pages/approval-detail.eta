@@ -5,7 +5,6 @@
     <span class="badge badge-<%= it.approval.status %>"><%= it.approval.statusLabel %></span>
     <span class="muted">单号 <%= it.approval.id %> · 版本 v<%= it.approval.version %></span>
   </p>
-<% if (it.approval.actions.length > 0 || it.editHref) { %>
   <div class="action-bar">
   <% for (const act of it.approval.actions) { %>
     <% if (act.kind === 'link') { %>
@@ -19,99 +18,92 @@
     <% } %>
   <% } %>
   <% if (it.editHref) { %>
-    <a class="button button-secondary" href="<%= it.editHref %>">编辑草稿</a>
+    <a class="button button-neutral" href="<%= it.editHref %>">编辑草稿</a>
   <% } %>
+    <a class="button button-neutral" href="/approvals/<%= it.approval.id %>/print">打印</a>
   </div>
-<% } %>
 </section>
 
 <section class="panel" aria-labelledby="info-title">
   <h2 id="info-title">申请信息</h2>
-  <dl class="kv">
-    <dt>类型</dt><dd>采购增配</dd>
-    <dt>申请人</dt><dd><%= it.approval.applicantName %>（<%= it.approval.department %>）</dd>
-    <dt>紧急程度</dt><dd><%= it.approval.urgencyLabel %></dd>
+  <dl class="detail-grid">
+    <dt>类型</dt><dd><%= it.approval.typeLabel %></dd>
+    <dt>科室</dt><dd><%= it.approval.department %></dd>
+    <dt>紧急度</dt><dd><%= it.approval.urgencyLabel %></dd>
+    <dt>申请人</dt><dd><%= it.approval.applicantName %></dd>
     <dt>当前节点</dt><dd><%= it.approval.nodeLabel ? it.approval.nodeLabel : '—' %></dd>
+    <dt>摘要</dt><dd class="summary"><%= it.approval.summary %></dd>
+    <dt>发起时间</dt><dd><%= it.approval.createdAt %></dd>
     <dt>提交时间</dt><dd><%= it.approval.submittedAt ? it.approval.submittedAt : '—' %></dd>
     <dt>决策时间</dt><dd><%= it.approval.decidedAt ? it.approval.decidedAt : '—' %></dd>
     <dt>归档时间</dt><dd><%= it.approval.archivedAt ? it.approval.archivedAt : '—' %></dd>
-    <dt>更新时间</dt><dd><%= it.approval.updatedAt %></dd>
-  </dl>
-<% if (it.approval.summary) { %>
-  <p class="summary"><%= it.approval.summary %></p>
-<% } %>
-</section>
-
-<section class="panel" aria-labelledby="details-title">
-  <h2 id="details-title">设备与预算</h2>
-<% if (it.approval.details.redacted) { %>
-  <p class="muted">金额与联系电话已按权限脱敏（具备审批决策权限的用户可见明文）。</p>
-<% } %>
-  <dl class="kv">
-    <dt>设备名称</dt><dd><%= it.approval.details.deviceName %></dd>
-    <dt>设备分类</dt><dd><%= it.approval.details.deviceCategoryLabel %></dd>
-    <dt>规格型号</dt><dd><%= it.approval.details.deviceModel ? it.approval.details.deviceModel : '—' %></dd>
-    <dt>数量</dt><dd><%= it.approval.details.quantity %></dd>
-    <dt>单价</dt><dd><%= it.approval.details.unitPrice %></dd>
-    <dt>总金额</dt><dd><strong><%= it.approval.details.totalAmount %></strong></dd>
-    <dt>预算金额</dt><dd><%= it.approval.details.budgetAmount %></dd>
-    <dt>预算来源</dt><dd><%= it.approval.details.budgetSource %></dd>
   </dl>
 </section>
 
-<section class="panel" aria-labelledby="supplier-title">
-  <h2 id="supplier-title">供应商与比价</h2>
-  <dl class="kv">
-    <dt>供应商</dt><dd><%= it.approval.details.supplierName %></dd>
-    <dt>供应商电话</dt><dd><%= it.approval.details.supplierPhone ? it.approval.details.supplierPhone : '—' %></dd>
-    <dt>采购方式</dt><dd><%= it.approval.details.procurementMethodLabel %></dd>
-    <dt>比价家数</dt><dd><%= it.approval.details.comparisonCount %></dd>
-    <dt>比价说明</dt><dd><%= it.approval.details.comparisonSummary ? it.approval.details.comparisonSummary : '—' %></dd>
-    <dt>论证说明</dt><dd><%= it.approval.details.justification ? it.approval.details.justification : '—' %></dd>
-    <dt>预期效益</dt><dd><%= it.approval.details.expectedBenefit ? it.approval.details.expectedBenefit : '—' %></dd>
-    <dt>期望到货</dt><dd><%= it.approval.details.expectedDeliveryAt ? it.approval.details.expectedDeliveryAt : '—' %></dd>
-    <dt>联系人</dt><dd><%= it.approval.details.contactName ? it.approval.details.contactName : '—' %> <%= it.approval.details.contactPhone %></dd>
+<% for (const group of it.approval.groups) { %>
+<section class="panel" aria-labelledby="group-<%= group.title %>">
+  <h2 id="group-<%= group.title %>"><%= group.title %></h2>
+  <dl class="detail-grid">
+  <% for (const f of group.fields) { %>
+    <dt><%= f.label %></dt><dd><%= f.value %></dd>
+  <% } %>
   </dl>
 </section>
+<% } %>
+
+<% for (const table of it.approval.childTables) { %>
+  <% if (table.rows.length > 0) { %>
+<section class="panel" aria-labelledby="child-<%= table.key %>">
+  <h2 id="child-<%= table.key %>"><%= table.title %></h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+        <% for (const col of table.columns) { %><th><%= col.label %></th><% } %>
+        </tr>
+      </thead>
+      <tbody>
+      <% for (const row of table.rows) { %>
+        <tr><% for (const col of table.columns) { %><td><%= row[col.key] %></td><% } %></tr>
+      <% } %>
+      </tbody>
+    </table>
+  </div>
+</section>
+  <% } %>
+<% } %>
 
 <section class="panel" aria-labelledby="attachments-title">
-  <h2 id="attachments-title">附件（<%= it.approval.attachments.length %>）</h2>
-<% if (it.approval.attachments.length === 0) { %>
-  <p class="muted">暂无附件。</p>
-<% } else { %>
+  <h2 id="attachments-title">附件</h2>
+  <% if (it.approval.attachments.length === 0) { %>
+    <p class="muted">暂无附件</p>
+  <% } else { %>
   <ul class="attachments">
   <% for (const att of it.approval.attachments) { %>
-    <li class="attachment">
-      <span class="attachment-name"><%= att.fileName %></span>
-      <span class="muted"><%= att.categoryLabel %> · <%= att.sizeLabel %> · <%= att.uploadedByName %> · <%= att.createdAt %></span>
-      <% if (att.downloadUrl) { %>
-        <a class="button button-secondary" href="<%= att.downloadUrl %>">下载</a>
-      <% } else { %>
-        <span class="muted">存储未配置，暂不可下载</span>
-      <% } %>
+    <li>
+      <span class="badge"><%= att.categoryLabel %></span>
+      <span><%= att.fileName %></span>
+      <span class="muted"><%= att.sizeLabel %> · <%= att.uploadedByName %> · <%= att.createdAt %></span>
+      <% if (att.downloadUrl) { %><a href="<%= att.downloadUrl %>">下载</a><% } %>
     </li>
   <% } %>
   </ul>
-<% } %>
+  <% } %>
 </section>
 
 <section class="panel" aria-labelledby="timeline-title">
-  <h2 id="timeline-title">流转时间线</h2>
+  <h2 id="timeline-title">审批时间线</h2>
+  <% if (it.approval.timeline.length === 0) { %>
+    <p class="muted">暂无审批记录</p>
+  <% } else { %>
   <ol class="timeline">
-<% for (const ev of it.approval.timeline) { %>
+  <% for (const ev of it.approval.timeline) { %>
     <li class="timeline-item">
-      <div class="timeline-head">
-        <strong><%= ev.actionLabel %></strong>
-        <% if (ev.nodeLabel) { %><span class="muted">（<%= ev.nodeLabel %>）</span><% } %>
-        <span class="muted"><%= ev.decidedAt %></span>
-      </div>
-      <div class="timeline-meta">
-        <%= ev.fromStatusLabel ? `${ev.fromStatusLabel} → ` : '' %><%= ev.toStatusLabel %> · 操作人：<%= ev.operatorName %>（<%= ev.operatorRole %>）
-      </div>
-      <% if (ev.comment) { %>
-        <p class="timeline-comment">意见：<%= ev.comment %></p>
-      <% } %>
+      <p><strong><%= ev.actionLabel %></strong> · <%= ev.operatorName %>（<%= ev.operatorRole %>） · <%= ev.decidedAt %></p>
+      <p class="muted"><%= ev.fromStatusLabel %> → <%= ev.toStatusLabel %><% if (ev.nodeLabel) { %> · <%= ev.nodeLabel %><% } %></p>
+      <% if (ev.comment) { %><p><%= ev.comment %></p><% } %>
     </li>
-<% } %>
+  <% } %>
   </ol>
+  <% } %>
 </section>

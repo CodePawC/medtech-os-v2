@@ -69,11 +69,16 @@ export const APPROVAL_ACTION_LABELS: Record<ApprovalAuditAction, string> = {
   archive: '归档',
 };
 
-/** 状态机数据（从 approval_applications + 分类型明细表映射）。 */
+/** 状态机数据（从 approval_applications + 分类型明细表映射；6 类共用，字段按类型由 definitions 填充）。 */
 export interface ApprovalWorkflowData {
   readonly applicantId: string;
-  readonly unitPriceCents: number;
+  /** 采购增配旧字段（兼容既有单测与调用方）；6 类通用字段见 amountCents。 */
+  readonly unitPriceCents?: number;
+  /** 6 类通用守卫金额（分）：采购=单价、配件=预估配件单价、报废/借用=1、超期=改造支出、返厂=预估大修预算。 */
+  readonly amountCents?: number;
   readonly justification: string;
+  /** 附加布尔守卫（缺省视为 true；如配件故障现象≥5 字、借用延期日期顺序、超期检验三要素、返厂风险分析≥5 字）。 */
+  readonly extraOk?: boolean;
   readonly comment: string;
 }
 
@@ -88,9 +93,11 @@ const isApplicant = ({ actor, data }: { actor: { id: string }; data: ApprovalWor
 const notApplicant = ({ actor, data }: { actor: { id: string }; data: ApprovalWorkflowData }): boolean =>
   actor.id !== data.applicantId;
 
-/** 提交守卫：单价必须大于 0 且论证说明不少于 10 字（草稿阶段可暂不满足）。 */
+/** 提交守卫：金额大于 0、论证/鉴定/原因不少于 10 字且类型附加守卫通过（草稿阶段可暂不满足）。 */
 const hasSubmittableDetails = ({ data }: { data: ApprovalWorkflowData }): boolean =>
-  data.unitPriceCents > 0 && data.justification.trim().length >= 10;
+  (data.amountCents ?? data.unitPriceCents ?? 0) > 0 &&
+  data.justification.trim().length >= 10 &&
+  data.extraOk !== false;
 
 /** 驳回守卫：必须填写审批意见（approval_audit_logs_reject_requires_comment 同规则）。 */
 const rejectCommentRequired = ({ ctx }: { ctx: ApprovalWorkflowCtx }): boolean =>
