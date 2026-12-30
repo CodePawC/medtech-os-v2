@@ -155,7 +155,6 @@ export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbench
     ...(canReadNotices ? [{ label: unread !== null && unread > 0 ? `通知公告（未读 ${unread}）` : '通知公告', href: '/notices' }] : []),
     ...(canReadWorkorders ? [{ label: workorderTotal !== null && workorderTotal > 0 ? `工单池（${workorderTotal}）` : '工单池', href: '/workorders' }] : []),
     ...(canWriteWorkorders ? [{ label: '报修', href: '/workorders/new' }] : []),
-    ...(hasPermission(principal, PERMISSIONS.INSPECTION_READ) ? [{ label: '巡检工作台', href: '/inspections' }] : []),
     { label: '健康检查', href: '/api/health' },
     { label: 'API 文档', href: '/api/v2/docs' },
     ...(canChangePassword ? [{ label: '修改密码', href: '/change-password' }] : []),
