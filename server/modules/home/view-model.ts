@@ -23,6 +23,8 @@ export interface HomeViewModel {
   readonly showNoticesNav: boolean;
   readonly user: { readonly displayName: string; readonly mustChangePassword: boolean } | null;
   readonly workbench: HomeWorkbenchView | null;
+  /** 顶部导航是否显示「工单」入口（仅工作台模式且用户有 workorder:read 权限时显示）。 */
+  readonly showWorkordersNav: boolean;
 }
 
 /** 审批列表项的最小结构（与 ApprovalService.list 返回项结构兼容；避免跨模块导入内部 schema）。 */
@@ -74,6 +76,7 @@ export interface HomeWorkbenchView {
   readonly canCreate: boolean;
   readonly warning: string | null;
   readonly notices: { readonly canRead: boolean; readonly unreadCount: number | null; readonly href: string; readonly summary: string };
+  readonly workorders: { readonly canRead: boolean; readonly total: number | null; readonly href: string; readonly summary: string };
 }
 
 export interface HomeWorkbenchInput {
@@ -83,6 +86,8 @@ export interface HomeWorkbenchInput {
   readonly submitted: HomeApprovalList | null;
   /** 未读公告数；null/undefined 表示未读查询失败或未注入（降级为不展示数量，不让首页 500）。 */
   readonly noticeUnread?: number | null;
+  /** 工单总数；null/undefined 表示查询失败或未注入（降级为不展示数量，不让首页 500）。 */
+  readonly workorderTotal?: number | null;
 }
 
 const HOME_LIST_LIMIT = 5;
@@ -122,7 +127,10 @@ export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbench
   const canCreate = hasPermission(principal, PERMISSIONS.APPROVAL_CREATE);
   const canChangePassword = hasPermission(principal, PERMISSIONS.AUTH_CHANGE_PASSWORD);
   const canReadNotices = hasPermission(principal, PERMISSIONS.NOTICE_READ);
+  const canReadWorkorders = hasPermission(principal, PERMISSIONS.WORKORDER_READ);
+  const canWriteWorkorders = hasPermission(principal, PERMISSIONS.WORKORDER_WRITE);
   const unread = canReadNotices ? (input.noticeUnread ?? null) : null;
+  const workorderTotal = canReadWorkorders ? (input.workorderTotal ?? null) : null;
   const pending = toSection(input.pending, '暂无待办', '前往审批中心', '/approvals');
   const submitted = toSection(
     input.submitted,
@@ -134,6 +142,8 @@ export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbench
     { label: '审批中心', href: '/approvals' },
     ...(canCreate ? [{ label: '发起申请', href: '/approvals/new' }] : []),
     ...(canReadNotices ? [{ label: unread !== null && unread > 0 ? `通知公告（未读 ${unread}）` : '通知公告', href: '/notices' }] : []),
+    ...(canReadWorkorders ? [{ label: workorderTotal !== null && workorderTotal > 0 ? `工单池（${workorderTotal}）` : '工单池', href: '/workorders' }] : []),
+    ...(canWriteWorkorders ? [{ label: '报修', href: '/workorders/new' }] : []),
     { label: '健康检查', href: '/api/health' },
     { label: 'API 文档', href: '/api/v2/docs' },
     ...(canChangePassword ? [{ label: '修改密码', href: '/change-password' }] : []),
@@ -145,7 +155,13 @@ export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbench
     href: '/notices',
     summary: unread !== null && unread > 0 ? `未读公告 ${unread} 条` : '暂无未读公告',
   };
-  return { pending, submitted, allSubmittedHref: '/approvals?tab=my_submitted', entries, canCreate, warning, notices };
+  const workorders = {
+    canRead: canReadWorkorders,
+    total: workorderTotal,
+    href: '/workorders',
+    summary: workorderTotal !== null && workorderTotal > 0 ? `工单池共 ${workorderTotal} 条` : '暂无工单',
+  };
+  return { pending, submitted, allSubmittedHref: '/approvals?tab=my_submitted', entries, canCreate, warning, notices, workorders };
 }
 
 export function buildHomeViewModel(
@@ -160,6 +176,7 @@ export function buildHomeViewModel(
       ? buildHomeWorkbenchView(workbenchInput ?? { principal: EMPTY_PRINCIPAL, pending: null, submitted: null })
       : null;
   const showNoticesNav = mode === 'workbench' && workbench !== null && workbench.notices.canRead;
+  const showWorkordersNav = mode === 'workbench' && workbench !== null && workbench.workorders.canRead;
   return {
     title: 'MEDTECH OS v2',
     appVersion: '0.1.0',
@@ -183,6 +200,7 @@ export function buildHomeViewModel(
       appJs: '/public/js/app.js',
     },
     showNoticesNav,
+    showWorkordersNav,
     user,
     workbench,
   };

@@ -46,6 +46,7 @@ describe('首页工作台（集成）', () => {
     expect(res.body).not.toContain('我发起的');
     expect(res.body).not.toContain(approvalId);
     expect(res.body).not.toContain('/public/css/approvals.css');
+    expect(res.body).not.toContain('href="/workorders"');
   });
 
   it('engineer：我的待办显示 pending_dept 审批（标题/类型/状态/提交人/时间/详情链接），含发起申请入口', async () => {
@@ -64,10 +65,14 @@ describe('首页工作台（集成）', () => {
     expect(html).toContain(`href="/approvals/${approvalId}"`);
     expect(html).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
     expect(html).not.toContain('暂无待办');
-    // engineer 有 approval:create → 发起申请入口 + 修改密码入口
+    // engineer 有 approval:create → 发起申请入口 + 修改密码入口；有 workorder:read/write → 工单池与报修入口
     expect(html).toContain('href="/approvals/new"');
     expect(html).toContain('href="/change-password"');
     expect(html).toContain('href="/approvals?tab=my_submitted"');
+    expect(html).toContain('href="/workorders"');
+    expect(html).toContain('href="/workorders/new"');
+    expect(html).toContain('工单池');
+    expect(html).toContain('>工单</a>');
     expect(html).toMatch(/<details[^>]*>[\s\S]*<summary>系统状态<\/summary>[\s\S]*运行正常/);
     expect(html).not.toContain('审批数据暂时不可用');
   });
@@ -86,6 +91,10 @@ describe('首页工作台（集成）', () => {
     expect(html).toContain('href="/approvals"');
     expect(html).toContain('href="/api/health"');
     expect(html).toContain('href="/api/v2/docs"');
+    // viewer 有 workorder:read 无 workorder:write → 工单池面板与导航，但无报修入口
+    expect(html).toContain('href="/workorders"');
+    expect(html).toContain('工单池');
+    expect(html).not.toContain('href="/workorders/new"');
     expect(html).not.toContain(approvalId);
   });
 
@@ -149,6 +158,8 @@ describe('首页工作台（集成）', () => {
       expect(res.body).toContain('暂无发起的申请');
       expect(res.body).toContain('<summary>系统状态</summary>');
       expect(res.body).toContain('运行正常');
+      // workorders 查询同样降级：不 500、不显示工单池入口（计数/入口不可用）
+      expect(res.body).not.toContain('工单池（');
     } finally {
       await app.close();
       await brokenPool.end().catch(() => undefined);

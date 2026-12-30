@@ -58,6 +58,12 @@ function concretePath(path: string, role: string | null): string {
       .replace('/api/v2/notices/:id', '/api/v2/notices/NT-00000000000000000000')
       .replace('/notices/:id', '/notices/NT-00000000000000000000');
   }
+  // 工单（S3-b）：合法格式但不存在于库中的 ID（鉴权先于业务 404，避免 allow 循环改动真实数据）
+  if (path.startsWith('/api/v2/workorders/:id') || path.startsWith('/workorders/:id')) {
+    return path
+      .replace('/api/v2/workorders/:id', '/api/v2/workorders/WO-00000000000000000000')
+      .replace('/workorders/:id', '/workorders/WO-00000000000000000000');
+  }
   // 通用附件（S3-e）：具体前缀优先，避免通用 :id 误伤（鉴权先于业务 404）
   if (path.startsWith('/api/v2/attachments/:id')) {
     return path.replace('/api/v2/attachments/:id', '/api/v2/attachments/ATT-00000000000000000000');
@@ -175,6 +181,45 @@ function payloadFor(method: string, path: string, role: string | null): unknown 
   }
   if (path === '/api/v2/approvals/:id/attachments') {
     return { category: 'site_photo', fileName: 'probe.png', contentType: 'image/png', sizeBytes: 1024, objectKey: `probe/${role ?? 'anon'}.png` };
+  }
+  // 工单（S3-b）：合法形状探针载荷；不存在 ID + 合法字段，不产生写入
+  if (path === '/api/v2/workorders' || path === '/workorders') {
+    return {
+      equipmentId: 'EQ-00000000000000000000',
+      department: '影像科',
+      contactPhone: '13800000000',
+      title: '权限矩阵探针报修',
+      description: '权限矩阵探针报修描述',
+      priority: 'normal',
+      _idempotencyKey: `matrix-${role ?? 'anon'}`,
+    };
+  }
+  if (path === '/api/v2/workorders/:id' || path === '/workorders/:id') {
+    return {
+      expectedVersion: 1,
+      equipmentId: 'EQ-00000000000000000000',
+      department: '影像科',
+      contactPhone: '13800000000',
+      title: '权限矩阵探针报修',
+      description: '权限矩阵探针报修描述',
+      priority: 'normal',
+      _idempotencyKey: `matrix-${role ?? 'anon'}`,
+    };
+  }
+  if (path === '/api/v2/workorders/:id/dispatch' || path === '/workorders/:id/dispatch') {
+    return { expectedVersion: 1, assignedTo: 'USR-T-ENG', dispatchNote: '探针派工', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/workorders/:id/accept' || path === '/api/v2/workorders/:id/arrive' || path === '/api/v2/workorders/:id/close' || path === '/workorders/:id/accept' || path === '/workorders/:id/arrive' || path === '/workorders/:id/close') {
+    return { expectedVersion: 1, _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/workorders/:id/complete' || path === '/workorders/:id/complete') {
+    return { expectedVersion: 1, completionNote: '探针完工', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/workorders/:id/clinical-accept' || path === '/workorders/:id/clinical-accept') {
+    return { expectedVersion: 1, clinicalNote: '探针验收', _idempotencyKey: `matrix-${role ?? 'anon'}` };
+  }
+  if (path === '/api/v2/workorders/:id/cancel' || path === '/workorders/:id/cancel') {
+    return { expectedVersion: 1, cancelReason: '探针取消', _idempotencyKey: `matrix-${role ?? 'anon'}` };
   }
   // 通用附件（S3-e）：不支持的 MIME 探针 → 415（<500），不写库、不依赖存储配置
   if (path === '/api/v2/attachments') {

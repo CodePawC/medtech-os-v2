@@ -1,0 +1,162 @@
+<section class="hero wo-detail" aria-labelledby="detail-title">
+  <p><a href="<%= it.backHref %>">← 返回工单池</a></p>
+  <h1 id="detail-title"><%= it.workorder.title %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.statusTone %>"><%= it.workorder.statusLabel %></span>
+    <span class="badge badge-<%= it.priorityTone %>"><%= it.workorder.priorityLabel %></span>
+    <span class="muted">工单编号 <%= it.workorder.id %> · 版本 v<%= it.workorder.version %></span>
+  </p>
+<% if (it.readOnlyNotice) { %>
+  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  <div class="wo-actions">
+<% if (it.canEdit) { %>
+    <a class="button button-secondary" href="<%= it.editHref %>">编辑工单</a>
+<% } %>
+<% if (it.canAccept) { %>
+    <form method="post" action="/workorders/<%= it.workorder.id %>/accept" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.workorder.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.acceptKey %>">
+      <button type="submit" class="button">接单</button>
+    </form>
+<% } %>
+<% if (it.canArrive) { %>
+    <form method="post" action="/workorders/<%= it.workorder.id %>/arrive" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.workorder.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.arriveKey %>">
+      <button type="submit" class="button">到场</button>
+    </form>
+<% } %>
+<% if (it.canClose) { %>
+    <form method="post" action="/workorders/<%= it.workorder.id %>/close" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.workorder.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.closeKey %>">
+      <button type="submit" class="button">关闭工单</button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<% if (it.canDispatch) { %>
+<section class="panel" aria-labelledby="dispatch-title">
+  <h2 id="dispatch-title">派工</h2>
+  <form method="post" action="/workorders/<%= it.workorder.id %>/dispatch" class="wo-action-form">
+    <input type="hidden" name="expectedVersion" value="<%= it.workorder.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.dispatchKey %>">
+    <label for="wo-assignee">派工对象</label>
+    <select id="wo-assignee" name="assignedTo" required>
+<% for (const opt of it.assigneeOptions) { %>
+      <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+    </select>
+    <label for="wo-dispatch-note">派工说明</label>
+    <textarea id="wo-dispatch-note" name="dispatchNote" rows="2" maxlength="2000" placeholder="派工要求 / 注意事项"></textarea>
+    <div class="form-actions">
+      <button type="submit" class="button">确认派工</button>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<% if (it.canComplete) { %>
+<section class="panel" aria-labelledby="complete-title">
+  <h2 id="complete-title">完工</h2>
+  <form method="post" action="/workorders/<%= it.workorder.id %>/complete" class="wo-action-form">
+    <input type="hidden" name="expectedVersion" value="<%= it.workorder.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.completeKey %>">
+    <label for="wo-completion-note">完工说明</label>
+    <textarea id="wo-completion-note" name="completionNote" rows="3" maxlength="2000" placeholder="维修过程 / 更换配件 / 结果"></textarea>
+    <div class="form-actions">
+      <button type="submit" class="button">确认完工</button>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<% if (it.canClinicalAccept) { %>
+<section class="panel" aria-labelledby="clinical-title">
+  <h2 id="clinical-title">临床验收</h2>
+  <form method="post" action="/workorders/<%= it.workorder.id %>/clinical-accept" class="wo-action-form">
+    <input type="hidden" name="expectedVersion" value="<%= it.workorder.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.clinicalKey %>">
+    <label for="wo-clinical-note">验收意见</label>
+    <textarea id="wo-clinical-note" name="clinicalNote" rows="3" maxlength="2000" placeholder="临床使用科室验收意见"></textarea>
+    <div class="form-actions">
+      <button type="submit" class="button">确认验收</button>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<% if (it.canCancel) { %>
+<section class="panel" aria-labelledby="cancel-title">
+  <h2 id="cancel-title">取消工单</h2>
+  <form method="post" action="/workorders/<%= it.workorder.id %>/cancel" class="wo-action-form">
+    <input type="hidden" name="expectedVersion" value="<%= it.workorder.version %>">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.cancelKey %>">
+    <label for="wo-cancel-reason">取消原因</label>
+    <input id="wo-cancel-reason" name="cancelReason" type="text" maxlength="500" required placeholder="如 报修信息有误 / 设备已自愈">
+    <div class="form-actions">
+      <button type="submit" class="button button-secondary">取消工单</button>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">工单信息</h2>
+  <dl class="kv">
+    <dt>工单编号</dt><dd><%= it.workorder.id %></dd>
+    <dt>设备</dt><dd><%= it.workorder.equipmentName %>（<%= it.workorder.equipmentAssetCode %>）</dd>
+    <dt>报修人</dt><dd><%= it.workorder.reporterName %></dd>
+    <dt>报修科室</dt><dd><%= it.workorder.department ? it.workorder.department : '—' %></dd>
+    <dt>联系电话</dt><dd><%= it.workorder.contactPhone ? it.workorder.contactPhone : '—' %></dd>
+    <dt>优先级</dt><dd><%= it.workorder.priorityLabel %></dd>
+    <dt>状态</dt><dd><%= it.workorder.statusLabel %></dd>
+    <dt>派工对象</dt><dd><%= it.workorder.assignedToName ? it.workorder.assignedToName : '未派工' %></dd>
+    <dt>派工时间</dt><dd><%= it.workorder.dispatchedAt ? it.workorder.dispatchedAt : '—' %></dd>
+    <dt>派工说明</dt><dd><%= it.workorder.dispatchNote ? it.workorder.dispatchNote : '—' %></dd>
+    <dt>接单时间</dt><dd><%= it.workorder.acceptedAt ? it.workorder.acceptedAt : '—' %></dd>
+    <dt>到场时间</dt><dd><%= it.workorder.arrivedAt ? it.workorder.arrivedAt : '—' %></dd>
+    <dt>完工时间</dt><dd><%= it.workorder.completedAt ? it.workorder.completedAt : '—' %></dd>
+    <dt>完工说明</dt><dd><%= it.workorder.completionNote ? it.workorder.completionNote : '—' %></dd>
+    <dt>临床验收时间</dt><dd><%= it.workorder.clinicallyAcceptedAt ? it.workorder.clinicallyAcceptedAt : '—' %></dd>
+    <dt>验收意见</dt><dd><%= it.workorder.clinicalNote ? it.workorder.clinicalNote : '—' %></dd>
+    <dt>关闭时间</dt><dd><%= it.workorder.closedAt ? it.workorder.closedAt : '—' %></dd>
+<% if (it.workorder.cancelledAt) { %>
+    <dt>取消时间</dt><dd><%= it.workorder.cancelledAt %></dd>
+    <dt>取消原因</dt><dd><%= it.workorder.cancelReason %></dd>
+<% } %>
+    <dt>创建时间</dt><dd><%= it.workorder.createdAt %></dd>
+    <dt>更新时间</dt><dd><%= it.workorder.updatedAt %></dd>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="desc-title">
+  <h2 id="desc-title">故障描述</h2>
+  <p class="wo-description"><%= it.workorder.description %></p>
+</section>
+
+<section class="panel" aria-labelledby="history-title">
+  <h2 id="history-title">流转历史（<%= it.history.length %>）</h2>
+<% if (it.history.length === 0) { %>
+  <p class="empty">暂无流转记录。</p>
+<% } else { %>
+  <ol class="wo-history">
+<% for (const h of it.history) { %>
+    <li class="wo-history-item">
+      <div class="wo-history-head">
+        <span class="badge badge-muted"><%= h.actionLabel %></span>
+        <span class="muted">v<%= h.workorderVersion %></span>
+        <span class="muted"><%= h.fromStatusLabel %> → <%= h.toStatusLabel %></span>
+        <span class="muted"><%= h.operatorName %></span>
+        <span class="muted"><%= h.decidedAt %></span>
+      </div>
+<% if (h.comment) { %>
+      <p class="wo-history-comment"><%= h.comment %></p>
+<% } %>
+    </li>
+<% } %>
+  </ol>
+<% } %>
+</section>

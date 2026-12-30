@@ -33,8 +33,16 @@ function list(items: HomeApprovalSource[], total = items.length): HomeApprovalLi
   return { items, total };
 }
 
-const ENGINEER = { userId: 'USR-T-ENG', role: 'engineer', permissions: ['approval:read', 'approval:create', 'approval:decide', 'auth:change-password', 'notice:read'] };
-const VIEWER = { userId: 'USR-T-VIEW', role: 'viewer', permissions: ['approval:read', 'auth:change-password', 'notice:read'] };
+const ENGINEER = {
+  userId: 'USR-T-ENG',
+  role: 'engineer',
+  permissions: ['approval:read', 'approval:create', 'approval:decide', 'auth:change-password', 'notice:read', 'workorder:read', 'workorder:write'],
+};
+const VIEWER = {
+  userId: 'USR-T-VIEW',
+  role: 'viewer',
+  permissions: ['approval:read', 'auth:change-password', 'notice:read', 'workorder:read'],
+};
 
 describe('首页视图模型：匿名 / mustChangePassword', () => {
   it('匿名：mode=anonymous、h1=系统状态、无工作台、无审批样式；DB 失败时状态为 warn', () => {
@@ -101,41 +109,55 @@ describe('首页视图模型：工作台', () => {
     expect(wb.allSubmittedHref).toBe('/approvals?tab=my_submitted');
   });
 
-  it('模块入口按权限预计算：engineer 含发起申请/通知公告/修改密码；viewer 无发起申请入口；空态链接随 canCreate 变化；无 notice:read 不展示公告入口', () => {
-    const eng = buildHomeWorkbenchView({ principal: ENGINEER, pending: list([]), submitted: list([]), noticeUnread: 3 });
+  it('模块入口按权限预计算：engineer 含发起申请/通知公告/工单池/报修/修改密码；viewer 无发起申请/报修入口；空态链接随 canCreate 变化；无 notice:read 不展示公告入口', () => {
+    const eng = buildHomeWorkbenchView({ principal: ENGINEER, pending: list([]), submitted: list([]), noticeUnread: 3, workorderTotal: 4 });
     expect(eng.canCreate).toBe(true);
-    expect(eng.entries.map((e) => e.href)).toEqual(['/approvals', '/approvals/new', '/notices', '/api/health', '/api/v2/docs', '/change-password']);
+    expect(eng.entries.map((e) => e.href)).toEqual(['/approvals', '/approvals/new', '/notices', '/workorders', '/workorders/new', '/api/health', '/api/v2/docs', '/change-password']);
     expect(eng.entries.find((e) => e.href === '/notices')?.label).toBe('通知公告（未读 3）');
+    expect(eng.entries.find((e) => e.href === '/workorders')?.label).toBe('工单池（4）');
+    expect(eng.entries.find((e) => e.href === '/workorders/new')?.label).toBe('报修');
     expect(eng.notices).toEqual({ canRead: true, unreadCount: 3, href: '/notices', summary: '未读公告 3 条' });
+    expect(eng.workorders).toEqual({ canRead: true, total: 4, href: '/workorders', summary: '工单池共 4 条' });
     expect(eng.pending).toMatchObject({ total: 0, isEmpty: true, emptyText: '暂无待办', emptyLinkHref: '/approvals', emptyLinkLabel: '前往审批中心' });
     expect(eng.submitted).toMatchObject({ total: 0, isEmpty: true, emptyText: '暂无发起的申请', emptyLinkHref: '/approvals/new', emptyLinkLabel: '发起申请' });
 
     const viewer = buildHomeWorkbenchView({ principal: VIEWER, pending: list([]), submitted: list([]), noticeUnread: 0 });
     expect(viewer.canCreate).toBe(false);
-    expect(viewer.entries.map((e) => e.href)).toEqual(['/approvals', '/notices', '/api/health', '/api/v2/docs', '/change-password']);
+    expect(viewer.entries.map((e) => e.href)).toEqual(['/approvals', '/notices', '/workorders', '/api/health', '/api/v2/docs', '/change-password']);
     expect(viewer.entries.find((e) => e.href === '/notices')?.label).toBe('通知公告');
+    expect(viewer.entries.find((e) => e.href === '/workorders')?.label).toBe('工单池');
+    expect(viewer.entries.some((e) => e.href === '/workorders/new')).toBe(false);
     expect(viewer.notices).toEqual({ canRead: true, unreadCount: 0, href: '/notices', summary: '暂无未读公告' });
+    expect(viewer.workorders).toEqual({ canRead: true, total: null, href: '/workorders', summary: '暂无工单' });
     expect(viewer.submitted.emptyLinkHref).toBe('/approvals');
     expect(viewer.submitted.emptyLinkLabel).toBe('前往审批中心');
   });
 
-  it('无 auth:change-password / notice:read 权限时不展示对应入口；未读查询失败降级为不展示数量', () => {
-    const wb = buildHomeWorkbenchView({ principal: { userId: 'USR-X', role: 'viewer', permissions: ['approval:read'] }, pending: list([]), submitted: list([]), noticeUnread: 5 });
+  it('无 auth:change-password / notice:read 权限时不展示对应入口；无 workorder 权限不展示工单入口；未读/工单查询失败降级为不展示数量', () => {
+    const wb = buildHomeWorkbenchView({ principal: { userId: 'USR-X', role: 'viewer', permissions: ['approval:read'] }, pending: list([]), submitted: list([]), noticeUnread: 5, workorderTotal: 5 });
     expect(wb.entries.map((e) => e.label)).toEqual(['审批中心', '健康检查', 'API 文档']);
     expect(wb.notices).toEqual({ canRead: false, unreadCount: null, href: '/notices', summary: '暂无未读公告' });
-    const degraded = buildHomeWorkbenchView({ principal: ENGINEER, pending: list([]), submitted: list([]), noticeUnread: null });
+    expect(wb.workorders).toEqual({ canRead: false, total: null, href: '/workorders', summary: '暂无工单' });
+    const degraded = buildHomeWorkbenchView({ principal: ENGINEER, pending: list([]), submitted: list([]), noticeUnread: null, workorderTotal: null });
     expect(degraded.entries.find((e) => e.href === '/notices')?.label).toBe('通知公告');
+    expect(degraded.entries.find((e) => e.href === '/workorders')?.label).toBe('工单池');
     expect(degraded.notices.unreadCount).toBeNull();
+    expect(degraded.workorders.total).toBeNull();
   });
 
-  it('buildHomeViewModel：showNoticesNav 按 notice:read 权限预计算；匿名/mustChangePassword 为 false', () => {
-    const eng = buildHomeViewModel(ENV, true, { displayName: '工程师', mustChangePassword: false }, { principal: ENGINEER, pending: list([]), submitted: list([]), noticeUnread: 2 });
+  it('buildHomeViewModel：showNoticesNav / showWorkordersNav 按权限预计算；匿名/mustChangePassword 为 false', () => {
+    const eng = buildHomeViewModel(ENV, true, { displayName: '工程师', mustChangePassword: false }, { principal: ENGINEER, pending: list([]), submitted: list([]), noticeUnread: 2, workorderTotal: 1 });
     expect(eng.showNoticesNav).toBe(true);
+    expect(eng.showWorkordersNav).toBe(true);
     expect(eng.workbench?.notices.unreadCount).toBe(2);
+    expect(eng.workbench?.workorders.total).toBe(1);
     const noNotice = buildHomeViewModel(ENV, true, { displayName: '访客', mustChangePassword: false }, { principal: { userId: 'USR-Y', role: 'viewer', permissions: ['approval:read'] }, pending: list([]), submitted: list([]) });
     expect(noNotice.showNoticesNav).toBe(false);
+    expect(noNotice.showWorkordersNav).toBe(false);
     expect(buildHomeViewModel(ENV, true, null).showNoticesNav).toBe(false);
+    expect(buildHomeViewModel(ENV, true, null).showWorkordersNav).toBe(false);
     expect(buildHomeViewModel(ENV, true, { displayName: '系统管理员', mustChangePassword: true }, { principal: ENGINEER, pending: list([]), submitted: list([]) }).showNoticesNav).toBe(false);
+    expect(buildHomeViewModel(ENV, true, { displayName: '系统管理员', mustChangePassword: true }, { principal: ENGINEER, pending: list([]), submitted: list([]) }).showWorkordersNav).toBe(false);
   });
 
   it('查询失败降级：pending/submitted 为 null 时展示空态 + warning，不抛错；workbench 模式缺省输入同样降级', () => {

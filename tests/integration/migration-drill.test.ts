@@ -11,13 +11,14 @@ describe('migration drill (owner up→down→up + app smoke + DDL denied 42501 +
   it('完整演练通过（s1-gates §2 第 1–3 步 + S2 0002 迁移）', async () => {
     const result = await runDrill(ownerUrl, appUrl, adminUrl, dbName);
     const steps = result.steps.join('\n');
-    expect(steps).toContain('owner up: S1+S2+S3+S4+S5+S6 tables + pgmigrations ledger (6) + schema_versions (0001,0002,0003,0004,0007,0008) + seed counts OK');
-    expect(steps).toContain('owner down 1 (0008_attachments): S6 attachments table + attachment permissions dropped + schema_versions 0008 removed + S1/S2/S3/S4/S5 tables kept + ledger has 0001,0002,0003,0004,0007 OK');
-    expect(steps).toContain('owner down 1 (0007_notices): S5 notices/notice_reads tables + notice permissions dropped + schema_versions 0007 removed + S1/S2/S3/S4 tables kept + ledger has 0001..0004 OK');
+    expect(steps).toContain('owner up: S1+S2+S3+S4+S5+S6+S7 tables + pgmigrations ledger (7) + schema_versions (0001,0002,0003,0004,0005,0007,0008) + seed counts OK');
+    expect(steps).toContain('owner down 1 (0008_attachments): S6 attachments table + attachment permissions dropped + schema_versions 0008 removed + S1/S2/S3/S4/S7/S5 tables kept + ledger has 0001,0002,0003,0004,0005,0007 OK');
+    expect(steps).toContain('owner down 1 (0007_notices): S5 notices/notice_reads tables + notice permissions dropped + schema_versions 0007 removed + S1/S2/S3/S4/S7 tables kept + ledger has 0001..0005 OK');
+    expect(steps).toContain('owner down 1 (0005_workorders): S7 workorders/workorder_history tables dropped + workorder permissions kept (0002 seed) + schema_versions 0005 removed + S1/S2/S3/S4 tables kept + ledger has 0001..0004 OK');
     expect(steps).toContain('owner down 1 (0004_masterdata_equipment): S4 master-data/equipment tables + master permissions dropped + dictionaries.version removed + S1/S2/S3 tables kept + ledger has 0001,0002,0003 OK');
     expect(steps).toContain('owner down 1 (0003_approvals_sample): S3 approval tables + approval permissions dropped + S1/S2 tables kept + ledger has 0001,0002 OK');
     expect(steps).toContain('owner down 1 (0002_auth_rbac): S2 tables dropped + S1 tables kept + ledger has 0001 only OK');
-    expect(steps).toContain('owner down: all S1+S2+S3+S4+S5+S6 tables dropped + ledger empty OK');
+    expect(steps).toContain('owner down: all S1+S2+S3+S4+S5+S6+S7 tables dropped + ledger empty OK');
     expect(steps).toContain('owner up (again): OK');
     expect(steps).toContain('app timeouts: statement_timeout=10s, idle_in_transaction_session_timeout=30s, lock_timeout=3s OK');
     for (const label of ['CREATE TABLE', 'ALTER TABLE', 'DROP TABLE', 'CREATE INDEX']) {
@@ -34,7 +35,7 @@ describe('migration drill (owner up→down→up + app smoke + DDL denied 42501 +
         `SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name`,
       );
       const names = tables.rows.map((r) => r.table_name);
-      for (const t of ['pgmigrations', 'schema_versions', 'idempotency_keys', 'outbox_events', 'audit_logs', 'users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings', 'approval_applications', 'approval_procurement_increase_details', 'approval_attachments', 'approval_audit_logs', 'equipment_categories', 'departments', 'staff', 'suppliers', 'equipment', 'equipment_history', 'notices', 'notice_reads', 'attachments']) {
+      for (const t of ['pgmigrations', 'schema_versions', 'idempotency_keys', 'outbox_events', 'audit_logs', 'users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings', 'approval_applications', 'approval_procurement_increase_details', 'approval_attachments', 'approval_audit_logs', 'equipment_categories', 'departments', 'staff', 'suppliers', 'equipment', 'equipment_history', 'workorders', 'workorder_history', 'notices', 'notice_reads', 'attachments']) {
         expect(names).toContain(t);
       }
       // S2 业务关联列必须有 FK（蓝图 §2.3 第 6 条：业务关联列有 FK）
@@ -44,7 +45,7 @@ describe('migration drill (owner up→down→up + app smoke + DDL denied 42501 +
           WHERE tc.table_schema='public' AND tc.constraint_type='FOREIGN KEY'`,
       );
       const fkSet = new Set(fkCols.rows.map((r) => `${r.table_name}.${r.column_name}`));
-      for (const fk of ['role_permissions.role_code', 'role_permissions.permission_key', 'user_roles.user_id', 'user_roles.role_code', 'auth_sessions.user_id', 'auth_sessions.rotated_from', 'approval_applications.applicant_id', 'approval_procurement_increase_details.application_id', 'approval_attachments.application_id', 'approval_attachments.uploaded_by', 'approval_audit_logs.application_id', 'approval_audit_logs.operator_id', 'staff.department_id', 'equipment.category_id', 'equipment.department_id', 'equipment.supplier_id', 'equipment.responsible_staff_id', 'equipment_history.equipment_id', 'equipment_history.operator_id', 'notices.created_by', 'notice_reads.notice_id', 'notice_reads.user_id', 'attachments.uploaded_by']) {
+      for (const fk of ['role_permissions.role_code', 'role_permissions.permission_key', 'user_roles.user_id', 'user_roles.role_code', 'auth_sessions.user_id', 'auth_sessions.rotated_from', 'approval_applications.applicant_id', 'approval_procurement_increase_details.application_id', 'approval_attachments.application_id', 'approval_attachments.uploaded_by', 'approval_audit_logs.application_id', 'approval_audit_logs.operator_id', 'staff.department_id', 'equipment.category_id', 'equipment.department_id', 'equipment.supplier_id', 'equipment.responsible_staff_id', 'equipment_history.equipment_id', 'equipment_history.operator_id', 'workorders.equipment_id', 'workorders.reporter_id', 'workorders.assigned_to', 'workorder_history.workorder_id', 'workorder_history.operator_id', 'notices.created_by', 'notice_reads.notice_id', 'notice_reads.user_id', 'attachments.uploaded_by']) {
         expect(fkSet.has(fk), `缺少外键 ${fk}`).toBe(true);
       }
       for (const t of names) {
@@ -71,7 +72,7 @@ describe('migration drill (owner up→down→up + app smoke + DDL denied 42501 +
       }
       // CHECK 约束存在（S1 + S2 表约束下沉）
       const checks = await c.query<{ c: string }>(
-        `SELECT count(*)::text AS c FROM information_schema.table_constraints WHERE table_schema='public' AND constraint_type='CHECK' AND table_name IN ('idempotency_keys','outbox_events','audit_logs','schema_versions','users','roles','permissions','auth_sessions','dictionaries','site_settings','approval_applications','approval_procurement_increase_details','approval_attachments','approval_audit_logs','equipment_categories','departments','staff','suppliers','equipment','equipment_history','notices','notice_reads','attachments')`,
+        `SELECT count(*)::text AS c FROM information_schema.table_constraints WHERE table_schema='public' AND constraint_type='CHECK' AND table_name IN ('idempotency_keys','outbox_events','audit_logs','schema_versions','users','roles','permissions','auth_sessions','dictionaries','site_settings','approval_applications','approval_procurement_increase_details','approval_attachments','approval_audit_logs','equipment_categories','departments','staff','suppliers','equipment','equipment_history','workorders','workorder_history','notices','notice_reads','attachments')`,
       );
       expect(Number(checks.rows[0]?.c)).toBeGreaterThanOrEqual(100);
       // S2 种子与目录一致（角色/权限点/默认管理员/字典/站点设置）；S3-a 设备分类种子 5 项

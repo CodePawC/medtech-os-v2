@@ -18,6 +18,9 @@
 <% if (it.assets.noticesCss) { %>
   <link rel="stylesheet" href="<%= it.assets.noticesCss %>">
 <% } %>
+<% if (it.assets.workordersCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.workordersCss %>">
+<% } %>
 </head>
 <body>
   <header class="topbar">
@@ -26,6 +29,9 @@
       <a href="/">首页</a>
       <a href="/approvals">审批</a>
       <a href="/equipment">设备台账</a>
+<% if (it.showWorkordersNav) { %>
+      <a href="/workorders">工单</a>
+<% } %>
       <a href="/master-data">基础档案</a>
 <% if (it.showNoticesNav) { %>
       <a href="/notices">通知公告</a>
