@@ -18,7 +18,7 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     expect(declared).toContain('GET /api/health');
     expect(declared).toContain('GET /');
     expect(declared).toContain('GET /api/v2/events');
-    expect(declared).toHaveLength(437);
+    expect(declared).toHaveLength(544);
   });
 
   it('每个路由源码声明的 permission 与矩阵一致', () => {
@@ -47,8 +47,8 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     }
   });
 
-  it('矩阵规模：437 条路由 × 5 主体（匿名 + 4 角色）；角色权限边界符合蓝图', () => {
-    expect(PERMISSION_MATRIX).toHaveLength(437);
+  it('矩阵规模：544 条路由 × 5 主体（匿名 + 4 角色）；角色权限边界符合蓝图', () => {
+    expect(PERMISSION_MATRIX).toHaveLength(544);
     const find = (method: string, path: string) => PERMISSION_MATRIX.find((e) => e.method === method && e.path === path)!;
     expect(find('GET', '/api/v2/users').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'deny', viewer: 'deny' });
     expect(find('PUT', '/api/v2/users/:id/roles').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
@@ -171,6 +171,15 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     expect(find('GET', '/incentive/rules/new').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
     expect(find('GET', '/incentive/rewards/:id/redeem').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
     expect(find('POST', '/incentive/redemptions/:id/action').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    // S5-a lifecycle：lifecycle:read 四角色均可；lifecycle:write 给 admin/engineer（auditor/viewer 只读）
+    expect(find('GET', '/lifecycle').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/api/v2/lifecycle/maintenance/plans').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/api/v2/lifecycle/spare-parts-movements').expected).toMatchObject({ admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('POST', '/api/v2/lifecycle/maintenance/plans').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('POST', '/api/v2/lifecycle/scrap/:id/approve').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('POST', '/lifecycle/loans/:id/approve').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('GET', '/lifecycle/spare-parts/new').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('POST', '/api/v2/lifecycle/mandatory/:id/record').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
   });
 
   it('管理员拥有全部权限点；非管理员角色不能写入用户/角色/审计（只读边界）', () => {

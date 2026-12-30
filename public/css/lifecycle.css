@@ -1,0 +1,172 @@
+/* 设备全生命周期样式（S5-a）：维保/强检/计量/报废/调配/备件；触控热区 ≥44px；Chrome 109 兼容 */
+.lc-card .action-bar {
+  margin-top: var(--space-3);
+}
+
+.lc-card h2 {
+  overflow-wrap: anywhere;
+}
+
+.lc-title-link {
+  color: var(--color-primary-strong);
+}
+
+.lc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+.lc-overdue {
+  margin: var(--space-2) 0 0;
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.lc-detail .kv dd {
+  overflow-wrap: anywhere;
+}
+
+.lc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+
+.lc-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.lc-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-4);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.lc-subnav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  color: var(--color-primary-strong);
+  text-decoration: none;
+}
+
+.lc-subnav a[aria-current="page"] {
+  background: var(--color-primary-soft);
+  font-weight: 600;
+}
+
+.lc-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.lc-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.lc-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-primary-strong);
+}
+
+.lc-stat-label {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.lc-action-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.lc-action-form label {
+  font-weight: 600;
+}
+
+.lc-action-form input,
+.lc-action-form select,
+.lc-action-form textarea {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1rem;
+  font-family: inherit;
+}
+
+.lc-action-form .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.lc-action-form .button,
+.lc-actions .button,
+.lc-links .button,
+.lc-subnav a {
+  min-height: var(--touch-min);
+}
+
+@media (max-width: 768px) {
+  .lc-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lc-stat {
+    padding: var(--space-2);
+  }
+
+  .lc-subnav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .lc-subnav a {
+    flex: 0 0 auto;
+  }
+
+  .lc-actions .button,
+  .lc-links .button,
+  .lc-action-form .button {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .lc-detail .table-wrap {
+    overflow-x: auto;
+  }
+}

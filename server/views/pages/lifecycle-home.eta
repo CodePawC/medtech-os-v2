@@ -1,0 +1,67 @@
+<section class="hero" aria-labelledby="lc-home-title">
+  <h1 id="lc-home-title">设备全生命周期</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 维保 / 强检 / 计量 / 报废 / 应急调配 / 备件库存</p>
+</section>
+
+<div class="lc-stats" aria-label="全生命周期概览">
+  <div class="lc-stat"><span class="lc-stat-value"><%= it.planTotal %></span><span class="lc-stat-label">维保计划（启用 <%= it.planActive %> · 超期 <%= it.planOverdue %>）</span></div>
+  <div class="lc-stat"><span class="lc-stat-value"><%= it.mandatoryTotal %></span><span class="lc-stat-label">强检记录（超期 <%= it.mandatoryOverdue %>）</span></div>
+  <div class="lc-stat"><span class="lc-stat-value"><%= it.instrumentTotal %></span><span class="lc-stat-label">计量器具（超期 <%= it.instrumentOverdue %>）</span></div>
+  <div class="lc-stat"><span class="lc-stat-value"><%= it.scrapTotal %></span><span class="lc-stat-label">报废申请（待审批 <%= it.scrapPending %>）</span></div>
+  <div class="lc-stat"><span class="lc-stat-value"><%= it.loanTotal %></span><span class="lc-stat-label">借用/调配（待审批 <%= it.loanPending %> · 逾期 <%= it.loanOverdue %>）</span></div>
+  <div class="lc-stat"><span class="lc-stat-value"><%= it.partTotal %></span><span class="lc-stat-label">备件品种（低库存 <%= it.partLowStock %>）</span></div>
+</div>
+
+<nav class="lc-subnav" aria-label="全生命周期分区">
+  <a href="/lifecycle/maintenance">维保计划</a>
+  <a href="/lifecycle/maintenance/records">维保记录</a>
+  <a href="/lifecycle/mandatory">强制检定</a>
+  <a href="/lifecycle/instruments">计量器具</a>
+  <a href="/lifecycle/scrap">报废处置</a>
+  <a href="/lifecycle/loans">应急调配</a>
+  <a href="/lifecycle/spare-parts">备件库存</a>
+</nav>
+
+<section class="panel" aria-labelledby="lc-recent-title">
+  <h2 id="lc-recent-title">近期维保计划</h2>
+<% if (it.recentPlans.length === 0) { %>
+  <p class="empty">暂无维保计划。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const row of it.recentPlans) { %>
+    <article class="card lc-card">
+      <div class="card-head">
+        <h3><a class="lc-title-link" href="<%= row.detailHref %>"><%= row.name %></a></h3>
+        <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>计划编号</dt><dd><%= row.id %></dd>
+        <dt>设备</dt><dd><%= row.equipmentLabel %></dd>
+        <dt>维保频次</dt><dd><%= row.frequencyLabel %></dd>
+        <dt>下次到期日</dt><dd><%= row.nextDueDate %></dd>
+      </dl>
+<% if (row.overdueLabel) { %>
+      <p class="lc-overdue"><%= row.overdueLabel %></p>
+<% } %>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="lc-entry-title">
+  <h2 id="lc-entry-title">业务入口</h2>
+  <div class="lc-actions">
+    <a class="button button-secondary" href="/lifecycle/maintenance">维保计划</a>
+    <a class="button button-secondary" href="/lifecycle/maintenance/records">维保记录</a>
+    <a class="button button-secondary" href="/lifecycle/mandatory">强制检定</a>
+    <a class="button button-secondary" href="/lifecycle/instruments">计量器具</a>
+    <a class="button button-secondary" href="/lifecycle/scrap">报废处置</a>
+    <a class="button button-secondary" href="/lifecycle/loans">应急调配</a>
+    <a class="button button-secondary" href="/lifecycle/spare-parts">备件库存</a>
+<% if (it.canWrite) { %>
+    <a class="button" href="/lifecycle/maintenance/new">新建维保计划</a>
+    <a class="button" href="/lifecycle/maintenance/records/new">登记维保记录</a>
+<% } %>
+  </div>
+</section>

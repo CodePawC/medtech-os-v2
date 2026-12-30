@@ -1258,6 +1258,860 @@
         ]
       }
     },
+    "/api/v2/lifecycle/instruments": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "计量器具列表（q 搜索 + 状态/设备/科室筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "新建计量器具（默认 status=active；version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/instruments/{id}": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "计量器具详情（含超期标记 overdue）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "编辑计量器具（expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/instruments/{id}/calibrations": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "计量器具校准记录列表（服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "登记校准记录（同步更新器具上次校准日/下次到期日；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/instruments/{id}/status": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "启用/停用计量器具（active ↔ retired；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/loans": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "借用/应急调配列表（q 搜索 + 状态/设备筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "新建借用/调配单（status=pending；version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/loans/{id}": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "借用/调配单详情（含逾期标记 overdue）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/loans/{id}/approve": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "批准借用（pending → approved；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/loans/{id}/cancel": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "取消借用（pending/approved → cancelled；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/loans/{id}/events": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "借用/调配单流转日志（按时间正序）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/loans/{id}/extend": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "借用延期（approved/loaned/overdue → overdue；可关联 0006 延期审批单；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/loans/{id}/loan": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "确认借出（approved → loaned；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/loans/{id}/return": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "归还入库（loaned/overdue → returned；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/maintenance/plans": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "维保计划列表（q 搜索 + 状态/频次/设备筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "新建维保计划（version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/maintenance/plans/{id}": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "维保计划详情（含超期标记 overdue）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "编辑维保计划（expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/maintenance/plans/{id}/status": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "启用/停用维保计划（active ↔ inactive；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/maintenance/records": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "维保记录列表（q 搜索 + 状态/设备/计划筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "登记维保记录（status=completed；更新计划下次到期日；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/maintenance/records/{id}": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "维保记录详情",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/maintenance/records/{id}/cancel": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "作废维保记录（completed → cancelled；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/mandatory": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "强检记录列表（q 搜索 + 状态/设备筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "新建强检记录（默认 planned/pending；version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/mandatory/{id}": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "强检记录详情（含超期标记 overdue）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "编辑强检记录（expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/mandatory/{id}/overdue": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "标记强检超期（planned/certified → overdue；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/mandatory/{id}/record": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "登记检定结果（→ certified；按周期计算下次到期日；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/mandatory/{id}/resume": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "恢复强检计划（suspended → planned；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/mandatory/{id}/suspend": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "停用强检记录（→ suspended；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/scrap": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "报废申请列表（q 搜索 + 状态/设备筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "新建报废申请（status=draft；version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/scrap/{id}": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "报废申请详情（含报废处置单 disposal）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "编辑报废申请（仅 draft；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/scrap/{id}/approve": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "报废审批通过（pending → approved；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/scrap/{id}/dispose": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "登记报废处置（approved → disposed；同事务生成 SD- 处置单 + 审计/outbox；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/scrap/{id}/reject": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "报废审批驳回（pending → rejected；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/scrap/{id}/submit": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "提交报废审批（draft → pending；可关联 0006 审批单号；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/spare-parts": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "备件列表（q 搜索 + 状态/低库存筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "新建备件（默认 status=active；version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/spare-parts-movements": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "全部备件出入库流水（按时间倒序，服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/spare-parts/{id}": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "备件详情（含库存量/安全库存/低库存标记 lowStock）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "编辑备件（expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/spare-parts/{id}/movements": {
+      "get": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "备件出入库流水列表（服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "备件出入库/盘点调整（in/out/adjust；锁库存行；库存不足 422 LIFECYCLE_STOCK_INSUFFICIENT）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/lifecycle/spare-parts/{id}/status": {
+      "post": {
+        "tags": [
+          "lifecycle"
+        ],
+        "summary": "启用/停用备件（active ↔ inactive；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/api/v2/master-data/departments": {
       "get": {
         "tags": [
@@ -4964,6 +5818,620 @@
           "pages"
         ],
         "summary": "SSR 重点项目监控（卡片/列表：里程碑进度、风险级别、最新周报与预警）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 设备全生命周期工作台（维保/强检/计量/报废/调配/备件概览入口）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/instruments": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 计量器具列表（状态筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/instruments/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 计量器具详情（校准记录表 + 状态/校准动作）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/instruments/{id}/calibrations": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登记校准记录（同步更新器具上次校准日/下次到期日）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/instruments/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑计量器具表单",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存计量器具修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/instruments/{id}/status": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 启用/停用计量器具（active ↔ retired）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/instruments/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建计量器具表单",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 创建计量器具表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/loans": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 借用/应急调配列表（状态筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/loans/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 借用/调配单详情（批准/取消/借出/归还/延期动作 + 流转日志）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/loans/{id}/approve": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 借用单批准（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/loans/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 借用单取消（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/loans/{id}/extend": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 借用延期（→ overdue；新到期日不得早于当前到期日）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/loans/{id}/loan": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 确认借出（approved → loaned）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/loans/{id}/return": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 归还入库（loaned/overdue → returned）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/loans/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建借用/应急调配单表单",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 创建借用/应急调配单表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/maintenance": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 维保计划列表（状态/频次筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/maintenance/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 维保计划详情（启停动作按权限/状态预计算）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/maintenance/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑维保计划表单",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存维保计划修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/maintenance/{id}/status": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 启用/停用维保计划（active ↔ inactive）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/maintenance/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建维保计划表单",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 创建维保计划表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/maintenance/records": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 维保记录列表（状态筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/maintenance/records/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 维保记录详情（按状态预计算作废动作）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/maintenance/records/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 作废维保记录（completed → cancelled）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/maintenance/records/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登记维保记录表单（可带 ?planId= 预选计划）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登记维保记录表单提交（更新计划下次到期日）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/mandatory": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 强检记录列表（状态筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/mandatory/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 强检记录详情（登记检定/超期/停用/恢复按权限与状态预计算）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/mandatory/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑强检计划表单",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存强检计划修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/mandatory/{id}/overdue": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 强检动作 overdue（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/mandatory/{id}/record": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登记强检结果（→ certified，按周期计算下次到期日）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/mandatory/{id}/resume": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 强检动作 resume（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/mandatory/{id}/suspend": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 强检动作 suspend（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/mandatory/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建强检计划表单",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 创建强检计划表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/scrap": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 报废申请列表（状态筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/scrap/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 报废申请详情（提交/审批/驳回/处置动作 + 处置单）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/scrap/{id}/approve": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 报废审批通过（pending → approved）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/scrap/{id}/dispose": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登记报废处置（approved → disposed；同事务生成处置单）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/scrap/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑报废申请表单（仅 draft）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存报废申请修改（仅 draft；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/scrap/{id}/reject": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 报废审批驳回（pending → rejected）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/scrap/{id}/submit": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 提交报废审批（draft → pending）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/scrap/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建报废申请表单",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 创建报废申请表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/spare-parts": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 备件库存列表（状态/低库存筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/spare-parts/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 备件详情（库存/安全库存 + 出入库流水 + 流水/状态动作）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/spare-parts/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑备件表单",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存备件修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/spare-parts/{id}/movements": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 备件出入库/盘点调整（锁库存行；库存不足返回 422）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/spare-parts/{id}/status": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 启用/停用备件（active ↔ inactive）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/lifecycle/spare-parts/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建备件表单",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 创建备件表单提交",
         "responses": [
           "200"
         ]

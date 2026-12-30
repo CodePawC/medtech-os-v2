@@ -16,6 +16,20 @@ export const S7_CORE = ['workorders', 'workorder_history'];
 export const S5_CORE = ['notices', 'notice_reads'];
 export const S6_CORE = ['attachments'];
 export const INS_CORE = ['inspection_plans', 'inspection_plan_items', 'inspection_tasks', 'inspection_task_items', 'inspection_risks', 'inspection_risk_logs'];
+export const LIFE_CORE = [
+  'lifecycle_maintenance_plans',
+  'lifecycle_maintenance_records',
+  'lifecycle_mandatory_inspections',
+  'lifecycle_measuring_instruments',
+  'lifecycle_calibration_records',
+  'lifecycle_scrap_requests',
+  'lifecycle_scrap_disposals',
+  'lifecycle_loans',
+  'lifecycle_loan_events',
+  'lifecycle_spare_parts',
+  'lifecycle_spare_part_stock',
+  'lifecycle_spare_part_movements',
+];
 export const S5B_CORE = ['projects', 'project_milestones', 'project_weekly_reports', 'tenders', 'tender_bidders'];
 export const FIN_CORE = ['finance_contracts', 'finance_contract_changes', 'finance_invoices', 'finance_budgets', 'finance_fixed_assets', 'finance_depreciation_entries'];
 export const NEG_CORE = [
@@ -41,19 +55,21 @@ export const PORTAL_CORE = [
   'portal_feedback',
 ];
 export const INC_CORE = ['incentive_point_rules', 'incentive_accounts', 'incentive_rewards', 'incentive_redemptions', 'incentive_ledger'];
-export const ALL_TABLES = [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...S5B_CORE, ...FIN_CORE, ...NEG_CORE, ...PORTAL_CORE, ...INC_CORE];
+export const ALL_TABLES = [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...LIFE_CORE, ...S5B_CORE, ...FIN_CORE, ...NEG_CORE, ...PORTAL_CORE, ...INC_CORE];
 
 // 账本/版本期望（显式列表；新增迁移只在末尾追加）
 export const LEDGER_0008 = ['0001_init_core', '0002_auth_rbac', '0003_approvals_sample', '0004_masterdata_equipment', '0005_workorders', '0006_approvals_six_types', '0007_notices', '0008_attachments'];
 export const LEDGER_0009 = [...LEDGER_0008, '0009_inspections'];
-export const LEDGER_0011 = [...LEDGER_0009, '0011_projects'];
+export const LEDGER_0010 = [...LEDGER_0009, '0010_lifecycle'];
+export const LEDGER_0011 = [...LEDGER_0010, '0011_projects'];
 export const LEDGER_0012 = [...LEDGER_0011, '0012_finance'];
 export const LEDGER_0013 = [...LEDGER_0012, '0013_negotiation'];
 export const LEDGER_0014 = [...LEDGER_0013, '0014_portal'];
 export const LEDGER_0015 = [...LEDGER_0014, '0015_repair_incentive'];
 export const VERSIONS_0008 = '0001,0002,0003,0004,0005,0006,0007,0008';
 export const VERSIONS_0009 = `${VERSIONS_0008},0009`;
-export const VERSIONS_0011 = `${VERSIONS_0009},0011`;
+export const VERSIONS_0010 = `${VERSIONS_0009},0010`;
+export const VERSIONS_0011 = `${VERSIONS_0010},0011`;
 export const VERSIONS_0012 = `${VERSIONS_0011},0012`;
 export const VERSIONS_0013 = `${VERSIONS_0012},0013`;
 export const VERSIONS_0014 = `${VERSIONS_0013},0014`;

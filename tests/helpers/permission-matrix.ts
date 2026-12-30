@@ -11,22 +11,16 @@ import {
 export { PERMISSIONS, PUBLIC_PERMISSION, ROLE_CATALOG, ROLE_PERMISSION_SEED };
 export { ROLE_CODES };
 
-/**
- * 权限矩阵基线（蓝图 §2.4 / 门禁 5）：每个 API 接口 × 每个角色（admin/auditor/engineer/viewer）+ 匿名 的允许/拒绝期望。
- * 与 tests/integration/rbac-matrix.test.ts（真实会话 + DB 种子）共用本表；单测断言本表与路由源码 config.permission 一致，
- * 防止新增接口未登记矩阵或声明漂移。
- */
+/** 权限矩阵基线（蓝图 §2.4 / 门禁 5）：每个 API 接口 × 每个角色（admin/auditor/engineer/viewer）+ 匿名 的允许/拒绝期望。
+ * 与 tests/integration/rbac-matrix.test.ts（真实会话 + DB 种子）共用本表；单测断言本表与路由源码 config.permission 一致，防止新增接口未登记矩阵或声明漂移。 */
 export type Expected = 'allow' | 'deny';
 export type Subject = 'anonymous' | RoleCode;
 
 export interface MatrixEndpoint {
   readonly method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   readonly path: string;
-  /** 路由声明的权限点（public 为哨兵值）。 */
   readonly permission: string;
-  /** 是否需要有效会话 Cookie（非 public 路由）。 */
   readonly requiresSession: boolean;
-  /** 期望结果：allow=2xx/预期成功；deny=401（匿名）/403（已登录缺权限）。 */
   readonly expected: Record<Subject, Expected>;
 }
 
@@ -34,9 +28,7 @@ export const ALL_ROLES = ROLE_CATALOG.map((r) => r.code);
 
 function byPermission(permission: string, publicRoute = false): Record<Subject, Expected> {
   const out = { anonymous: publicRoute ? 'allow' : 'deny' } as Record<Subject, Expected>;
-  for (const role of ALL_ROLES) {
-    out[role] = publicRoute || ROLE_PERMISSION_SEED[role].includes(permission as never) ? 'allow' : 'deny';
-  }
+  for (const role of ALL_ROLES) out[role] = publicRoute || ROLE_PERMISSION_SEED[role].includes(permission as never) ? 'allow' : 'deny';
   return out;
 }
 
@@ -336,6 +328,12 @@ export const PERMISSION_MATRIX: readonly MatrixEndpoint[] = [
   ...eps(PERMISSIONS.INCENTIVE_WRITE, true, byPermission(PERMISSIONS.INCENTIVE_WRITE), ['GET /incentive/rules/new', 'POST /incentive/rules', 'GET /incentive/rules/:id/edit', 'POST /incentive/rules/:id', 'POST /incentive/rules/:id/toggle', 'GET /incentive/points/award', 'POST /incentive/points/award', 'GET /incentive/points/adjust', 'POST /incentive/points/adjust', 'GET /incentive/rewards/new', 'POST /incentive/rewards', 'GET /incentive/rewards/:id/edit', 'POST /incentive/rewards/:id', 'POST /incentive/rewards/:id/toggle']),
   ...eps(PERMISSIONS.INCENTIVE_REDEEM, true, byPermission(PERMISSIONS.INCENTIVE_REDEEM), ['GET /incentive/rewards/:id/redeem', 'POST /incentive/redemptions']),
   ...eps(PERMISSIONS.INCENTIVE_MANAGE, true, byPermission(PERMISSIONS.INCENTIVE_MANAGE), ['POST /incentive/redemptions/:id/action']),
+  // ---- 设备全生命周期（S5-a lifecycle）：API（49 条）----
+  ...eps(PERMISSIONS.LIFECYCLE_READ, true, byPermission(PERMISSIONS.LIFECYCLE_READ), ['GET /api/v2/lifecycle/maintenance/plans', 'GET /api/v2/lifecycle/maintenance/plans/:id', 'GET /api/v2/lifecycle/maintenance/records', 'GET /api/v2/lifecycle/maintenance/records/:id', 'GET /api/v2/lifecycle/mandatory', 'GET /api/v2/lifecycle/mandatory/:id', 'GET /api/v2/lifecycle/instruments', 'GET /api/v2/lifecycle/instruments/:id', 'GET /api/v2/lifecycle/instruments/:id/calibrations', 'GET /api/v2/lifecycle/scrap', 'GET /api/v2/lifecycle/scrap/:id', 'GET /api/v2/lifecycle/loans', 'GET /api/v2/lifecycle/loans/:id', 'GET /api/v2/lifecycle/loans/:id/events', 'GET /api/v2/lifecycle/spare-parts', 'GET /api/v2/lifecycle/spare-parts/:id', 'GET /api/v2/lifecycle/spare-parts/:id/movements', 'GET /api/v2/lifecycle/spare-parts-movements']),
+  ...eps(PERMISSIONS.LIFECYCLE_WRITE, true, byPermission(PERMISSIONS.LIFECYCLE_WRITE), ['POST /api/v2/lifecycle/maintenance/plans', 'PUT /api/v2/lifecycle/maintenance/plans/:id', 'POST /api/v2/lifecycle/maintenance/plans/:id/status', 'POST /api/v2/lifecycle/maintenance/records', 'POST /api/v2/lifecycle/maintenance/records/:id/cancel', 'POST /api/v2/lifecycle/mandatory', 'PUT /api/v2/lifecycle/mandatory/:id', 'POST /api/v2/lifecycle/mandatory/:id/record', 'POST /api/v2/lifecycle/mandatory/:id/overdue', 'POST /api/v2/lifecycle/mandatory/:id/suspend', 'POST /api/v2/lifecycle/mandatory/:id/resume', 'POST /api/v2/lifecycle/instruments', 'PUT /api/v2/lifecycle/instruments/:id', 'POST /api/v2/lifecycle/instruments/:id/status', 'POST /api/v2/lifecycle/instruments/:id/calibrations', 'POST /api/v2/lifecycle/scrap', 'PUT /api/v2/lifecycle/scrap/:id', 'POST /api/v2/lifecycle/scrap/:id/submit', 'POST /api/v2/lifecycle/scrap/:id/approve', 'POST /api/v2/lifecycle/scrap/:id/reject', 'POST /api/v2/lifecycle/scrap/:id/dispose', 'POST /api/v2/lifecycle/loans', 'POST /api/v2/lifecycle/loans/:id/approve', 'POST /api/v2/lifecycle/loans/:id/cancel', 'POST /api/v2/lifecycle/loans/:id/loan', 'POST /api/v2/lifecycle/loans/:id/return', 'POST /api/v2/lifecycle/loans/:id/extend', 'POST /api/v2/lifecycle/spare-parts', 'PUT /api/v2/lifecycle/spare-parts/:id', 'POST /api/v2/lifecycle/spare-parts/:id/status', 'POST /api/v2/lifecycle/spare-parts/:id/movements']),
+  // ---- 设备全生命周期（S5-a lifecycle）：SSR 页面（58 条）----
+  ...eps(PERMISSIONS.LIFECYCLE_READ, true, byPermission(PERMISSIONS.LIFECYCLE_READ), ['GET /lifecycle', 'GET /lifecycle/maintenance', 'GET /lifecycle/maintenance/records', 'GET /lifecycle/maintenance/records/:id', 'GET /lifecycle/maintenance/:id', 'GET /lifecycle/mandatory', 'GET /lifecycle/mandatory/:id', 'GET /lifecycle/instruments', 'GET /lifecycle/instruments/:id', 'GET /lifecycle/scrap', 'GET /lifecycle/scrap/:id', 'GET /lifecycle/loans', 'GET /lifecycle/loans/:id', 'GET /lifecycle/spare-parts', 'GET /lifecycle/spare-parts/:id']),
+  ...eps(PERMISSIONS.LIFECYCLE_WRITE, true, byPermission(PERMISSIONS.LIFECYCLE_WRITE), ['GET /lifecycle/maintenance/new', 'POST /lifecycle/maintenance/new', 'GET /lifecycle/maintenance/:id/edit', 'POST /lifecycle/maintenance/:id/edit', 'POST /lifecycle/maintenance/:id/status', 'GET /lifecycle/maintenance/records/new', 'POST /lifecycle/maintenance/records/new', 'POST /lifecycle/maintenance/records/:id/cancel', 'GET /lifecycle/mandatory/new', 'POST /lifecycle/mandatory/new', 'GET /lifecycle/mandatory/:id/edit', 'POST /lifecycle/mandatory/:id/edit', 'POST /lifecycle/mandatory/:id/record', 'POST /lifecycle/mandatory/:id/overdue', 'POST /lifecycle/mandatory/:id/suspend', 'POST /lifecycle/mandatory/:id/resume', 'GET /lifecycle/instruments/new', 'POST /lifecycle/instruments/new', 'GET /lifecycle/instruments/:id/edit', 'POST /lifecycle/instruments/:id/edit', 'POST /lifecycle/instruments/:id/status', 'POST /lifecycle/instruments/:id/calibrations', 'GET /lifecycle/scrap/new', 'POST /lifecycle/scrap/new', 'GET /lifecycle/scrap/:id/edit', 'POST /lifecycle/scrap/:id/edit', 'POST /lifecycle/scrap/:id/submit', 'POST /lifecycle/scrap/:id/approve', 'POST /lifecycle/scrap/:id/reject', 'POST /lifecycle/scrap/:id/dispose', 'GET /lifecycle/loans/new', 'POST /lifecycle/loans/new', 'POST /lifecycle/loans/:id/approve', 'POST /lifecycle/loans/:id/cancel', 'POST /lifecycle/loans/:id/loan', 'POST /lifecycle/loans/:id/return', 'POST /lifecycle/loans/:id/extend', 'GET /lifecycle/spare-parts/new', 'POST /lifecycle/spare-parts/new', 'GET /lifecycle/spare-parts/:id/edit', 'POST /lifecycle/spare-parts/:id/edit', 'POST /lifecycle/spare-parts/:id/status', 'POST /lifecycle/spare-parts/:id/movements']),
 ];
 
 /** 从路由源码提取 `app.<method>('<path>', { config: { permission: <expr> ...` 声明。 */
@@ -352,20 +350,28 @@ export function scanRouteDeclarations(): Array<{ method: string; path: string; p
   };
   for (const file of walk('server/modules')) {
     const src = readFileSync(file, 'utf8');
+    // 路径常量（const base = `${API_PREFIX}/...`）与 for (const x of [...] as const) 循环展开，覆盖生命周期路由写法
+    const consts = new Map<string, string>([...src.matchAll(/const\s+(\w+)\s*=\s*`([^`]+)`/g)].map((c): [string, string] => [c[1]!, c[2]!.replace(/\$\{API_PREFIX\}/g, '/api/v2')]));
+    const loops = new Map<string, string[]>([...src.matchAll(/for\s*\(const\s+(\w+)\s+of\s*\[([^\]]+)\]\s*as\s+const\)/g)].map((l): [string, string[]] => [l[1]!, [...l[2]!.matchAll(/'([^']+)'/g)].map((q) => q[1]!)]));
     // 路由调用：app.get / typed.get / app.withTypeProvider<...>().get（路径为字符串、模板字符串或已知路径常量）
-    const re = /\.(get|post|put|patch|delete|head|options)\(\s*(`[^`]+`|'[^']+'|HEALTH_PATH|SSE_PATH)/g;
+    const re = /\.(get|post|put|patch|delete|head|options)\(\s*(`[^`]+`|'[^']+'|HEALTH_PATH|SSE_PATH|[A-Za-z_$][\w$]*)/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(src)) !== null) {
       const method = m[1]!.toUpperCase();
       let rawPath = m[2]!;
       if (rawPath.startsWith('`')) {
         rawPath = rawPath.slice(1, -1).replace(/\$\{API_PREFIX\}/g, '/api/v2').replace(/\$\{SSE_PATH\}/g, '/api/v2/events').replace(/\$\{HEALTH_PATH\}/g, '/api/health');
+        rawPath = rawPath.replace(/\$\{(\w+)\}/g, (s, n: string) => consts.get(n) ?? s);
       } else if (rawPath.startsWith("'")) {
         rawPath = rawPath.slice(1, -1);
       } else if (rawPath === 'HEALTH_PATH') {
         rawPath = '/api/health';
       } else if (rawPath === 'SSE_PATH') {
         rawPath = '/api/v2/events';
+      } else if (consts.has(rawPath)) {
+        rawPath = consts.get(rawPath)!;
+      } else {
+        continue;
       }
       // 取调用参数中第一个 config: { ... } 块
       const rest = src.slice(m.index, m.index + 900);
@@ -380,9 +386,13 @@ export function scanRouteDeclarations(): Array<{ method: string; path: string; p
         const key = perm.slice('PERMISSIONS.'.length) as keyof typeof PERMISSIONS;
         perm = PERMISSIONS[key] ?? perm;
       } else if (perm === 'PUBLIC_PERMISSION') perm = PUBLIC_PERMISSION;
-      out.push({ method, path: rawPath, permission: perm, file });
+      let paths = [rawPath];
+      for (const [name, vals] of loops) {
+        const token = `\${${name}}`;
+        if (paths.some((p) => p.includes(token))) paths = paths.flatMap((p) => vals.map((v) => p.replace(token, v)));
+      }
+      for (const path of paths) out.push({ method, path, permission: perm, file });
     }
   }
   return out;
 }
-
