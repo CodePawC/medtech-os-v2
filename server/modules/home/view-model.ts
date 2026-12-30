@@ -20,6 +20,7 @@ export interface HomeViewModel {
   readonly dbLabel: string;
   readonly checks: ReadonlyArray<{ readonly label: string; readonly value: string; readonly state: 'ok' | 'warn' }>;
   readonly assets: { readonly css: string; readonly htmx: string; readonly htmxInit: string; readonly appJs: string; readonly approvalsCss?: string };
+  readonly showNoticesNav: boolean;
   readonly user: { readonly displayName: string; readonly mustChangePassword: boolean } | null;
   readonly workbench: HomeWorkbenchView | null;
 }
@@ -72,6 +73,7 @@ export interface HomeWorkbenchView {
   readonly entries: readonly HomeEntry[];
   readonly canCreate: boolean;
   readonly warning: string | null;
+  readonly notices: { readonly canRead: boolean; readonly unreadCount: number | null; readonly href: string; readonly summary: string };
 }
 
 export interface HomeWorkbenchInput {
@@ -79,6 +81,8 @@ export interface HomeWorkbenchInput {
   /** null 表示审批列表查询失败/不可用（降级为空态 + 警告，不让首页 500）。 */
   readonly pending: HomeApprovalList | null;
   readonly submitted: HomeApprovalList | null;
+  /** 未读公告数；null/undefined 表示未读查询失败或未注入（降级为不展示数量，不让首页 500）。 */
+  readonly noticeUnread?: number | null;
 }
 
 const HOME_LIST_LIMIT = 5;
@@ -117,6 +121,8 @@ export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbench
   const { principal } = input;
   const canCreate = hasPermission(principal, PERMISSIONS.APPROVAL_CREATE);
   const canChangePassword = hasPermission(principal, PERMISSIONS.AUTH_CHANGE_PASSWORD);
+  const canReadNotices = hasPermission(principal, PERMISSIONS.NOTICE_READ);
+  const unread = canReadNotices ? (input.noticeUnread ?? null) : null;
   const pending = toSection(input.pending, '暂无待办', '前往审批中心', '/approvals');
   const submitted = toSection(
     input.submitted,
@@ -127,12 +133,19 @@ export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbench
   const entries: HomeEntry[] = [
     { label: '审批中心', href: '/approvals' },
     ...(canCreate ? [{ label: '发起申请', href: '/approvals/new' }] : []),
+    ...(canReadNotices ? [{ label: unread !== null && unread > 0 ? `通知公告（未读 ${unread}）` : '通知公告', href: '/notices' }] : []),
     { label: '健康检查', href: '/api/health' },
     { label: 'API 文档', href: '/api/v2/docs' },
     ...(canChangePassword ? [{ label: '修改密码', href: '/change-password' }] : []),
   ];
   const warning = input.pending === null || input.submitted === null ? WORKBENCH_UNAVAILABLE : null;
-  return { pending, submitted, allSubmittedHref: '/approvals?tab=my_submitted', entries, canCreate, warning };
+  const notices = {
+    canRead: canReadNotices,
+    unreadCount: unread,
+    href: '/notices',
+    summary: unread !== null && unread > 0 ? `未读公告 ${unread} 条` : '暂无未读公告',
+  };
+  return { pending, submitted, allSubmittedHref: '/approvals?tab=my_submitted', entries, canCreate, warning, notices };
 }
 
 export function buildHomeViewModel(
@@ -146,6 +159,7 @@ export function buildHomeViewModel(
     mode === 'workbench'
       ? buildHomeWorkbenchView(workbenchInput ?? { principal: EMPTY_PRINCIPAL, pending: null, submitted: null })
       : null;
+  const showNoticesNav = mode === 'workbench' && workbench !== null && workbench.notices.canRead;
   return {
     title: 'MEDTECH OS v2',
     appVersion: '0.1.0',
@@ -168,6 +182,7 @@ export function buildHomeViewModel(
       htmxInit: '/public/js/htmx-init.js',
       appJs: '/public/js/app.js',
     },
+    showNoticesNav,
     user,
     workbench,
   };

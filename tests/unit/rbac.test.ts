@@ -19,7 +19,7 @@ describe('shared/rbac 权限点目录与角色映射', () => {
   it('权限点 key 全局唯一，格式为 module:action（或 module:sub:action）', () => {
     const keys = PERMISSION_CATALOG.map((p) => p.key);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(keys.length).toBe(24);
+    expect(keys.length).toBe(26);
     for (const k of keys) expect(k).toMatch(/^[a-z][a-z0-9_-]*(:[a-z][a-z0-9_-]*)+$/);
     for (const p of PERMISSION_CATALOG) expect(p.description.length).toBeGreaterThan(0);
   });
@@ -50,7 +50,14 @@ describe('shared/rbac 权限点目录与角色映射', () => {
       expect(ROLE_PERMISSION_SEED[role]).not.toContain(PERMISSIONS.MASTER_WRITE);
     }
     expect(ROLE_PERMISSION_SEED.admin).toContain(PERMISSIONS.MASTER_WRITE);
-    expect(Object.values(ROLE_PERMISSION_SEED).reduce((n, p) => n + p.length, 0)).toBe(65);
+    // S3-d：notice:read 给 auditor/engineer/viewer；notice:write 仅 admin
+    for (const role of ['auditor', 'engineer', 'viewer'] as const) {
+      expect(ROLE_PERMISSION_SEED[role]).toContain(PERMISSIONS.NOTICE_READ);
+      expect(ROLE_PERMISSION_SEED[role]).not.toContain(PERMISSIONS.NOTICE_WRITE);
+    }
+    expect(ROLE_PERMISSION_SEED.admin).toContain(PERMISSIONS.NOTICE_WRITE);
+    expect(ROLE_PERMISSION_SEED.admin).toContain(PERMISSIONS.NOTICE_READ);
+    expect(Object.values(ROLE_PERMISSION_SEED).reduce((n, p) => n + p.length, 0)).toBe(70);
   });
 
   it('hasPermission / requirePermission / assertPermission / can：匿名 401、缺权限 403', () => {

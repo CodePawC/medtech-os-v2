@@ -1,0 +1,60 @@
+<section class="hero notice-detail" aria-labelledby="detail-title">
+  <p><a href="<%= it.backHref %>">← 返回通知公告</a></p>
+  <h1 id="detail-title"><%= it.notice.title %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.statusTone %>"><%= it.notice.statusLabel %></span>
+    <span class="badge badge-<%= it.levelTone %>"><%= it.notice.levelLabel %></span>
+    <span class="badge badge-muted"><%= it.notice.categoryLabel %></span>
+    <span class="muted">公告编号 <%= it.notice.id %> · 版本 v<%= it.notice.version %></span>
+  </p>
+<% if (it.readOnlyNotice) { %>
+  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  <div class="notice-actions">
+<% if (it.canEdit) { %>
+    <a class="button button-secondary" href="<%= it.editHref %>">编辑公告</a>
+<% } %>
+<% if (it.canPublish) { %>
+    <form method="post" action="/notices/<%= it.notice.id %>/publish" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.notice.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.publishKey %>">
+      <button type="submit" class="button">发布公告</button>
+    </form>
+<% } %>
+<% if (it.canArchive) { %>
+    <form method="post" action="/notices/<%= it.notice.id %>/archive" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.notice.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.archiveKey %>">
+      <button type="submit" class="button button-secondary">归档公告</button>
+    </form>
+<% } %>
+<% if (it.canMarkRead) { %>
+    <form method="post" action="/notices/<%= it.notice.id %>/read" class="inline-form">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.readKey %>">
+      <button type="submit" class="button">标记已读</button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">公告信息</h2>
+  <dl class="kv">
+    <dt>公告编号</dt><dd><%= it.notice.id %></dd>
+    <dt>标题</dt><dd><%= it.notice.title %></dd>
+    <dt>分类</dt><dd><%= it.notice.categoryLabel %></dd>
+    <dt>级别</dt><dd><%= it.notice.levelLabel %></dd>
+    <dt>状态</dt><dd><%= it.notice.statusLabel %></dd>
+    <dt>置顶</dt><dd><%= it.notice.isPinned ? '是' : '否' %></dd>
+    <dt>发布人</dt><dd><%= it.notice.createdByName %></dd>
+    <dt>发布时间</dt><dd><%= it.notice.publishAt ? it.notice.publishAt : '—' %></dd>
+    <dt>失效时间</dt><dd><%= it.notice.expireAt ? it.notice.expireAt : '—' %></dd>
+    <dt>阅读状态</dt><dd><%= it.readLabel %><%= it.notice.readAt ? `（${it.notice.readAt}）` : '' %></dd>
+    <dt>更新时间</dt><dd><%= it.notice.updatedAt %></dd>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="content-title">
+  <h2 id="content-title">公告正文</h2>
+  <p class="notice-content"><%= it.notice.content ? it.notice.content : '（无正文）' %></p>
+</section>

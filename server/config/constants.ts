@@ -52,7 +52,11 @@ export const S4_TABLES = [
 ] as const;
 export type S4Table = (typeof S4_TABLES)[number];
 
-/** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 基础表 + S2 认证/RBAC 表 + S3 审批样板表 + S4 基础档案/设备）。 */
+/** S5 通知公告表清单（0007_notices；与 registry.ts TABLES 同步维护）。 */
+export const S5_TABLES = ['notices', 'notice_reads'] as const;
+export type S5Table = (typeof S5_TABLES)[number];
+
+/** 业务表清单：用于行数/约束断言与迁移角色授权脚本（S1 基础表 + S2 认证/RBAC 表 + S3 审批样板表 + S4 基础档案/设备 + S5 通知公告）。 */
 export const S1_TABLES = [
   'idempotency_keys',
   'outbox_events',
@@ -61,6 +65,7 @@ export const S1_TABLES = [
   ...S2_TABLES,
   ...S3_TABLES,
   ...S4_TABLES,
+  ...S5_TABLES,
 ] as const;
 export type S1Table = (typeof S1_TABLES)[number];
 
