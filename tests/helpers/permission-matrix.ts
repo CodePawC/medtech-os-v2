@@ -11,22 +11,16 @@ import {
 export { PERMISSIONS, PUBLIC_PERMISSION, ROLE_CATALOG, ROLE_PERMISSION_SEED };
 export { ROLE_CODES };
 
-/**
- * 权限矩阵基线（蓝图 §2.4 / 门禁 5）：每个 API 接口 × 每个角色（admin/auditor/engineer/viewer）+ 匿名 的允许/拒绝期望。
- * 与 tests/integration/rbac-matrix.test.ts（真实会话 + DB 种子）共用本表；单测断言本表与路由源码 config.permission 一致，
- * 防止新增接口未登记矩阵或声明漂移。
- */
+/** 权限矩阵基线（蓝图 §2.4 / 门禁 5）：每个 API 接口 × 每个角色（admin/auditor/engineer/viewer）+ 匿名 的允许/拒绝期望。
+ * 与 tests/integration/rbac-matrix.test.ts（真实会话 + DB 种子）共用本表；单测断言本表与路由源码 config.permission 一致，防止新增接口未登记矩阵或声明漂移。 */
 export type Expected = 'allow' | 'deny';
 export type Subject = 'anonymous' | RoleCode;
 
 export interface MatrixEndpoint {
   readonly method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   readonly path: string;
-  /** 路由声明的权限点（public 为哨兵值）。 */
   readonly permission: string;
-  /** 是否需要有效会话 Cookie（非 public 路由）。 */
   readonly requiresSession: boolean;
-  /** 期望结果：allow=2xx/预期成功；deny=401（匿名）/403（已登录缺权限）。 */
   readonly expected: Record<Subject, Expected>;
 }
 
@@ -34,9 +28,7 @@ export const ALL_ROLES = ROLE_CATALOG.map((r) => r.code);
 
 function byPermission(permission: string, publicRoute = false): Record<Subject, Expected> {
   const out = { anonymous: publicRoute ? 'allow' : 'deny' } as Record<Subject, Expected>;
-  for (const role of ALL_ROLES) {
-    out[role] = publicRoute || ROLE_PERMISSION_SEED[role].includes(permission as never) ? 'allow' : 'deny';
-  }
+  for (const role of ALL_ROLES) out[role] = publicRoute || ROLE_PERMISSION_SEED[role].includes(permission as never) ? 'allow' : 'deny';
   return out;
 }
 

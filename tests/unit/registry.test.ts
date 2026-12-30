@@ -167,9 +167,9 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
       'portal_messages',
       'portal_feedback',
     ]);
-    expect(MIGRATIONS[13]?.version).toBe('0015');
-    expect(MIGRATIONS[13]?.file).toBe('0015_repair_incentive.ts');
-    expect(MIGRATIONS[13]?.tables).toEqual([
+    expect(MIGRATIONS[14]?.version).toBe('0015');
+    expect(MIGRATIONS[14]?.file).toBe('0015_repair_incentive.ts');
+    expect(MIGRATIONS[14]?.tables).toEqual([
       'incentive_point_rules',
       'incentive_accounts',
       'incentive_rewards',
