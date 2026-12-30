@@ -1,6 +1,8 @@
 // nginx 部署配置防回归检查（PM 验收阻塞项 1 + 建议项 3）：
 // 1) 所有反代 location 必须 `proxy_set_header Host $http_host;`（保留浏览器请求端口）：
 //    CSRF 校验（server/shared/csrf.ts）要求 Origin 与 Host 含端口严格一致；`$host` 会丢端口 → 403 AUTH_CSRF_FAILED。
+//    例外：仅 `location /medtech-v2/`（MinIO 对象直读）允许 `Host medtech-v2-nginx`（预签名 URL 的 SigV4 签名要求固定 Host）；
+//    内部 listen 80 反代块仍为 `$http_host`，其他任何 proxy_pass 块仍必须 `$http_host`。
 // 2) nginx 的 add_header 在 location 内会覆盖 server 级继承：每个 location（以及含 location 的 server）必须重复声明
 //    5 项安全头，且 Referrer-Policy 必须为 same-origin（与 server/security.ts 对齐，保证同源写请求携带真实 Origin）。
 // 仅静态检查 deploy/nginx/medtech-os-v2.conf，不连接任何服务器（AI 会话不操作生产）。
@@ -89,8 +91,14 @@ for (const block of proxyBlocks) {
     failures.push(`${label} 缺少 proxy_set_header Host（必须为 $http_host）`);
     continue;
   }
+  // 仅 /medtech-v2/（MinIO 对象直读）允许固定 Host medtech-v2-nginx（SigV4 签名要求）；其他反代块仍必须 $http_host。
+  const allowMinioFixedHost = block.name === '/medtech-v2/';
   for (const h of block.hostHeaders) {
-    if (h.value !== '$http_host') {
+    if (h.value === '$http_host') continue;
+    if (allowMinioFixedHost && h.value === 'medtech-v2-nginx') continue;
+    if (allowMinioFixedHost) {
+      failures.push(`${label} 第 ${h.line} 行 proxy_set_header Host 仅允许 $http_host 或 medtech-v2-nginx（SigV4 固定 Host），实际：${h.value}`);
+    } else {
       failures.push(`${label} 第 ${h.line} 行 proxy_set_header Host 必须为 $http_host，实际：${h.value}（$host 会丢端口导致 403 AUTH_CSRF_FAILED）`);
     }
   }
@@ -108,5 +116,5 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(
-  `nginx 配置检查通过：${proxyBlocks.length} 个反代 location 均使用 Host $http_host；${serverBlocks.length} 个 server + ${locationBlocks.length} 个 location 均声明 5 项安全头（Referrer-Policy same-origin）`,
+  `nginx 配置检查通过：${proxyBlocks.length} 个反代 location 均使用 Host $http_host（仅 /medtech-v2/ 允许 SigV4 固定 Host medtech-v2-nginx）；${serverBlocks.length} 个 server + ${locationBlocks.length} 个 location 均声明 5 项安全头（Referrer-Policy same-origin）`,
 );

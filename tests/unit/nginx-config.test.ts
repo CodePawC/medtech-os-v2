@@ -5,10 +5,14 @@ import { spawnSync } from 'node:child_process';
 /**
  * nginx 部署配置防回归（PM 验收阻塞项 1 + 建议项 3）：
  * 1) 所有反代 location 使用 `proxy_set_header Host $http_host;`（保留端口，CSRF Origin 严格匹配前提）；
+ *    例外：仅 `location /medtech-v2/`（MinIO 对象直读）允许固定 `Host medtech-v2-nginx`（SigV4 签名要求）；
  * 2) 每个 location / server 重复声明 5 项安全头，Referrer-Policy 统一 same-origin（与 server/security.ts 对齐）；
  * 3) scripts/check-nginx.mjs 作为门禁可执行且通过。
  */
 const CONF = 'deploy/nginx/medtech-os-v2.conf';
+
+/** 允许固定 Host medtech-v2-nginx 的 location（仅 MinIO 对象直读；其他反代仍必须 $http_host）。 */
+const MINIO_FIXED_HOST_LOCATIONS = new Set(['/medtech-v2/']);
 
 function stripComments(src: string): string {
   return src
@@ -20,14 +24,39 @@ function stripComments(src: string): string {
     .join('\n');
 }
 
+/** 按 location 块解析 proxy_set_header Host 值，返回 [{ location, value }]。 */
+function collectProxyHosts(clean: string): Array<{ location: string; value: string }> {
+  const out: Array<{ location: string; value: string }> = [];
+  let location: string | null = null;
+  for (const line of clean.split(/\r?\n/)) {
+    const open = /^\s*location\s+(.+?)\s*\{\s*$/.exec(line);
+    if (open?.[1]) {
+      location = open[1].trim();
+      continue;
+    }
+    if (/^\s*\}\s*$/.test(line)) {
+      location = null;
+      continue;
+    }
+    const m = /^\s*proxy_set_header\s+Host\s+(\S+)\s*;/.exec(line);
+    if (m?.[1] && location !== null) out.push({ location, value: m[1] });
+  }
+  return out;
+}
+
 describe('nginx 配置（$http_host + 安全头继承）', () => {
   const raw = readFileSync(CONF, 'utf8');
   const clean = stripComments(raw);
 
-  it('所有 proxy_set_header Host 均为 $http_host，且不存在 Host $host', () => {
+  it('所有 proxy_set_header Host 均为 $http_host（仅 /medtech-v2/ 允许 SigV4 固定 Host medtech-v2-nginx），且不存在 Host $host', () => {
     const hosts = [...clean.matchAll(/^\s*proxy_set_header\s+Host\s+(\S+)\s*;/gm)].map((m) => m[1]);
     expect(hosts.length).toBeGreaterThanOrEqual(3);
-    expect(hosts.every((h) => h === '$http_host')).toBe(true);
+    const parsed = collectProxyHosts(clean);
+    expect(parsed.length).toBe(hosts.length);
+    expect(
+      parsed.every((h) => h.value === '$http_host' || (MINIO_FIXED_HOST_LOCATIONS.has(h.location) && h.value === 'medtech-v2-nginx')),
+    ).toBe(true);
+    expect(parsed.some((h) => h.location === '/medtech-v2/' && h.value === 'medtech-v2-nginx')).toBe(true);
     expect(clean).not.toMatch(/proxy_set_header\s+Host\s+\$host\s*;/);
   });
 
