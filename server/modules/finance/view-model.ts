@@ -217,7 +217,7 @@ export function toAssetView(r: AssetRow): AssetView {
     depreciationMethodLabel: depreciationMethodLabel(r.depreciation_method),
     accumulatedDepreciation: r.accumulated_depreciation,
     netBookValue: r.net_book_value,
-    startDate: r.start_date,
+    startDate: typeof r.start_date === 'string' ? r.start_date.slice(0, 10) : formatDateTime(r.start_date).slice(0, 10),
     usingDepartment: r.using_department,
     responsiblePerson: r.responsible_person,
     equipmentId: r.equipment_id,

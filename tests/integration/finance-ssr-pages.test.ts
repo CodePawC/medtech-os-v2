@@ -4,7 +4,6 @@ import {
   uniq,
   uniqCode,
   type FinanceCtx,
-  type ContractItem,
   type InvoiceItem,
   type BudgetItem,
 } from './finance-fixture.js';

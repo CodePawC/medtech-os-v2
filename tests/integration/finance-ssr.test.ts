@@ -6,8 +6,6 @@ import {
   uniqCode,
   type FinanceCtx,
   type ContractItem,
-  type InvoiceItem,
-  type BudgetItem,
 } from './finance-fixture.js';
 
 /**
@@ -238,7 +236,7 @@ describe('finance SSR：财务概览与合同台账（列表/新建/详情/编�
     expect(ch.location).toBe(`/finance/contracts/${ct.id}`);
     api = await call<{ item: ContractItem; changes: { reason: string }[] }>('GET', `/api/v2/finance/contracts/${ct.id}`, admin);
     expect(api.body.data!.item).toMatchObject({ amount: '12500.50', version: 3, changeCount: 1 });
-    expect(api.body.data!.changes[0]).toMatchObject({ reason: '增加附件' });
+    expect((api.body.data as unknown as { changes: { reason: string }[] }).changes[0]).toMatchObject({ reason: '增加附件' });
     // 变更后为负 → 422；校验失败 400
     expect((await postForm(admin, `/finance/contracts/${ct.id}/changes`, 'changeType=amount&changeDate=2027-03-02&amountDelta=-999999.00&reason=x')).statusCode).toBe(422);
     expect((await postForm(admin, `/finance/contracts/${ct.id}/changes`, 'changeType=amount&changeDate=2027-03-02&amountDelta=abc&reason=')).statusCode).toBe(400);
