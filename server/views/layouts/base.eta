@@ -27,6 +27,9 @@
 <% if (it.assets.inspectionsCss) { %>
   <link rel="stylesheet" href="<%= it.assets.inspectionsCss %>">
 <% } %>
+<% if (it.assets.lifecycleCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.lifecycleCss %>">
+<% } %>
 <% if (it.assets.negotiationCss) { %>
   <link rel="stylesheet" href="<%= it.assets.negotiationCss %>">
 <% } %>
@@ -53,6 +56,9 @@
 <% } %>
 <% if (it.showInspectionsNav) { %>
       <a<% if (it.navKey === 'inspections') { %> aria-current="page"<% } %> href="/inspections">巡检</a>
+<% } %>
+<% if (it.showLifecycleNav) { %>
+      <a<% if (it.navKey === 'lifecycle') { %> aria-current="page"<% } %> href="/lifecycle">全生命周期</a>
 <% } %>
       <a<% if (it.navKey === 'master-data') { %> aria-current="page"<% } %> href="/master-data">基础档案</a>
 <% if (it.showNoticesNav) { %>

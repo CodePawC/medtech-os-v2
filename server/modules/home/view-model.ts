@@ -29,6 +29,8 @@ export interface HomeViewModel {
   readonly showWorkordersNav: boolean;
   /** 顶部导航是否显示「巡检」入口（仅工作台模式且用户有 inspection:read 权限时显示）。 */
   readonly showInspectionsNav: boolean;
+  /** 顶部导航是否显示「全生命周期」入口（仅工作台模式且用户有 lifecycle:read 权限时显示）。 */
+  readonly showLifecycleNav: boolean;
 }
 
 /** 审批列表项的最小结构（与 ApprovalService.list 返回项结构兼容；避免跨模块导入内部 schema）。 */
@@ -189,6 +191,7 @@ export function buildHomeViewModel(
   const showNoticesNav = mode === 'workbench' && workbench !== null && workbench.notices.canRead;
   const showWorkordersNav = mode === 'workbench' && workbench !== null && workbench.workorders.canRead;
   const showInspectionsNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.INSPECTION_READ);
+  const showLifecycleNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.LIFECYCLE_READ);
   return {
     title: 'MEDTECH OS v2',
     appVersion: '0.1.0',
@@ -215,6 +218,7 @@ export function buildHomeViewModel(
     showWorkordersNav,
     navKey: 'home',
     showInspectionsNav,
+    showLifecycleNav,
     user,
     workbench,
   };
