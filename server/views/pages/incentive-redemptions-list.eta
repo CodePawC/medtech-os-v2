@@ -1,0 +1,87 @@
+<section class="hero" aria-labelledby="redemptions-title">
+  <h1 id="redemptions-title">兑换申请</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条兑换申请</p>
+  <p>
+<% if (it.canRedeem) { %>
+    <a class="button" href="/incentive/rewards">去兑换商城</a>
+    <a class="button button-secondary" href="/incentive/redemptions?mine=true">只看我的申请</a>
+<% } %>
+  </p>
+</section>
+
+<nav class="tabs" aria-label="积分模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">筛选</h2>
+  <form method="get" action="/incentive/redemptions" class="filters">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="申请人 / 商品">
+    </div>
+    <div class="field">
+      <label for="filter-status">状态</label>
+      <select id="filter-status" name="status">
+<% for (const opt of it.selects.statusOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-reward">商品</label>
+      <select id="filter-reward" name="rewardId">
+<% for (const opt of it.selects.rewardOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-mine">范围</label>
+      <select id="filter-mine" name="mine">
+        <option value=""<%= it.filters.mine === '' ? ' selected' : '' %>>全部申请</option>
+        <option value="true"<%= it.filters.mine === 'true' ? ' selected' : '' %>>仅我的申请</option>
+      </select>
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+</section>
+
+<section aria-label="兑换申请列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty">暂无符合条件的兑换申请。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const row of it.rows) { %>
+    <article class="card incentive-card">
+      <div class="card-head">
+        <h2><a class="incentive-title-link" href="<%= row.detailHref %>"><%= row.rewardName %></a></h2>
+        <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>申请人</dt><dd><%= row.userName %></dd>
+        <dt>所属科室</dt><dd><%= row.departmentLabel %></dd>
+        <dt>数量</dt><dd><%= row.quantityLabel %></dd>
+        <dt>合计积分</dt><dd><%= row.totalPointsLabel %></dd>
+        <dt>提交时间</dt><dd><%= row.createdAt %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button button-secondary" href="<%= row.detailHref %>">查看详情</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>

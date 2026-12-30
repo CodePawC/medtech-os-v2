@@ -1,0 +1,88 @@
+<section class="hero" aria-labelledby="ledger-title">
+  <h1 id="ledger-title">积分流水</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条流水（只追加，不可修改/删除）</p>
+</section>
+
+<nav class="tabs" aria-label="积分模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">筛选</h2>
+  <form method="get" action="/incentive/points/ledger" class="filters">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="用户 / 来源 / 备注">
+    </div>
+    <div class="field">
+      <label for="filter-user">用户</label>
+      <select id="filter-user" name="userId">
+<% for (const opt of it.selects.userOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-type">流水类型</label>
+      <select id="filter-type" name="entryType">
+<% for (const opt of it.selects.entryTypeOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filter-from">开始日期</label>
+      <input id="filter-from" name="from" type="date" value="<%= it.filters.from %>">
+    </div>
+    <div class="field">
+      <label for="filter-to">结束日期</label>
+      <input id="filter-to" name="to" type="date" value="<%= it.filters.to %>">
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+</section>
+
+<section aria-label="积分流水列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty">暂无符合条件的积分流水。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const row of it.rows) { %>
+    <article class="card incentive-card">
+      <div class="card-head">
+        <h2><a class="incentive-title-link" href="/incentive/points/ledger/<%= row.id %>"><%= row.userName %> · <%= row.entryTypeLabel %></a></h2>
+        <span class="badge badge-<%= row.entryTone %>"><%= row.signedPoints %></span>
+      </div>
+      <dl class="kv">
+        <dt>变动后余额</dt><dd><%= row.balanceAfterLabel %></dd>
+        <dt>来源</dt><dd><%= row.sourceLabel %></dd>
+        <dt>关联规则</dt><dd><%= row.ruleName %></dd>
+        <dt>发生日期</dt><dd><%= row.occurredOn %></dd>
+        <dt>经办人</dt><dd><%= row.operatorName %></dd>
+<% if (row.note) { %>
+        <dt>备注</dt><dd><%= row.note %></dd>
+<% } %>
+      </dl>
+      <div class="action-bar">
+        <a class="button button-secondary" href="/incentive/points/ledger/<%= row.id %>">查看详情</a>
+<% if (row.redemptionHref) { %>
+        <a class="button button-ghost" href="<%= row.redemptionHref %>">关联兑换单</a>
+<% } %>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>

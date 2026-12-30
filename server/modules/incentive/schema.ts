@@ -251,8 +251,10 @@ export type RedemptionActionBody = z.infer<typeof redemptionActionBodySchema>;
 
 export const ruleListPageQuerySchema = z.preprocess(dropEmptyStrings, z.object(listRulesBase).strict());
 export type RuleListPageQuery = z.infer<typeof ruleListPageQuerySchema>;
-export const pointListPageQuerySchema = z.preprocess(dropEmptyStrings, z.object(listLedgerBase).strict());
+export const pointListPageQuerySchema = z.preprocess(dropEmptyStrings, z.object(listPointsBase).strict());
 export type PointListPageQuery = z.infer<typeof pointListPageQuerySchema>;
+export const ledgerListPageQuerySchema = z.preprocess(dropEmptyStrings, z.object(listLedgerBase).strict());
+export type LedgerListPageQuery = z.infer<typeof ledgerListPageQuerySchema>;
 export const rewardListPageQuerySchema = z.preprocess(dropEmptyStrings, z.object(listRewardsBase).strict());
 export type RewardListPageQuery = z.infer<typeof rewardListPageQuerySchema>;
 export const redemptionListPageQuerySchema = z.preprocess(dropEmptyStrings, z.object(listRedemptionsBase).strict());

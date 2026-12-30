@@ -1,0 +1,72 @@
+<section class="hero incentive-detail" aria-labelledby="detail-title">
+  <p><a href="<%= it.backHref %>">← 返回兑换申请</a></p>
+  <h1 id="detail-title"><%= it.redemption.rewardName %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.statusTone %>"><%= it.redemption.statusLabel %></span>
+    <span class="badge badge-muted"><%= it.totalPointsLabel %></span>
+    <span class="muted">兑换单号 <%= it.redemption.id %> · 版本 v<%= it.redemption.version %></span>
+  </p>
+<% if (it.readOnlyNotice) { %>
+  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  <div class="incentive-actions">
+<% for (const act of it.statusActions) { %>
+    <form method="post" action="<%= it.actionHref %>" class="inline-form">
+      <input type="hidden" name="action" value="<%= act.action %>">
+      <input type="hidden" name="expectedVersion" value="<%= it.redemption.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= act.key %>">
+      <button type="submit" class="button<%= act.primary ? '' : ' button-secondary' %>"><%= act.label %></button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="积分模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">兑换申请信息</h2>
+  <dl class="kv">
+    <dt>兑换单号</dt><dd><%= it.redemption.id %></dd>
+    <dt>兑换商品</dt><dd><%= it.redemption.rewardName %></dd>
+    <dt>申请人</dt><dd><%= it.redemption.userName %></dd>
+    <dt>所属科室</dt><dd><%= it.redemption.departmentName ? it.redemption.departmentName : '未分配科室' %></dd>
+    <dt>单价</dt><dd><%= it.redemption.pointsCost %> 分</dd>
+    <dt>数量</dt><dd>×<%= it.redemption.quantity %></dd>
+    <dt>合计积分</dt><dd><%= it.totalPointsLabel %></dd>
+    <dt>当前状态</dt><dd><%= it.redemption.statusLabel %></dd>
+    <dt>申请备注</dt><dd><%= it.redemption.remark ? it.redemption.remark : '—' %></dd>
+    <dt>审核人</dt><dd><%= it.redemption.reviewedByName ? it.redemption.reviewedByName : '—' %></dd>
+    <dt>审核时间</dt><dd><%= it.redemption.reviewedAt ? it.redemption.reviewedAt : '—' %></dd>
+    <dt>审核备注</dt><dd><%= it.redemption.reviewNote ? it.redemption.reviewNote : '—' %></dd>
+    <dt>发放人</dt><dd><%= it.redemption.issuedByName ? it.redemption.issuedByName : '—' %></dd>
+    <dt>发放时间</dt><dd><%= it.redemption.issuedAt ? it.redemption.issuedAt : '—' %></dd>
+    <dt>核销人</dt><dd><%= it.redemption.verifiedByName ? it.redemption.verifiedByName : '—' %></dd>
+    <dt>核销时间</dt><dd><%= it.redemption.verifiedAt ? it.redemption.verifiedAt : '—' %></dd>
+    <dt>取消人</dt><dd><%= it.redemption.cancelledByName ? it.redemption.cancelledByName : '—' %></dd>
+    <dt>取消时间</dt><dd><%= it.redemption.cancelledAt ? it.redemption.cancelledAt : '—' %></dd>
+    <dt>提交时间</dt><dd><%= it.redemption.createdAt %></dd>
+    <dt>更新时间</dt><dd><%= it.redemption.updatedAt %></dd>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="ledger-title">
+  <h2 id="ledger-title">关联积分流水（<%= it.ledgerCount %>）</h2>
+<% if (it.ledger.length === 0) { %>
+  <p class="empty">暂无关联积分流水。</p>
+<% } else { %>
+  <ul class="incentive-list">
+<% for (const row of it.ledger) { %>
+    <li class="incentive-list-item">
+      <span class="badge badge-<%= row.entryTone %>"><%= row.entryTypeLabel %></span>
+      <strong><%= row.signedPoints %></strong>
+      <span class="muted">余额 <%= row.balanceAfterLabel %> · <%= row.sourceLabel %> · <%= row.occurredOn %></span>
+      <a href="/incentive/points/ledger/<%= row.id %>">查看</a>
+    </li>
+<% } %>
+  </ul>
+<% } %>
+</section>

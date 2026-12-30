@@ -1,0 +1,69 @@
+<section class="hero" aria-labelledby="points-title">
+  <h1 id="points-title">积分账户</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个积分账户</p>
+<% if (it.canWrite) { %>
+  <p><a class="button" href="/incentive/points/award">发放积分</a> <a class="button button-secondary" href="/incentive/points/adjust">人工调整</a></p>
+<% } %>
+</section>
+
+<nav class="tabs" aria-label="积分模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">筛选</h2>
+  <form method="get" action="/incentive/points" class="filters">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="姓名 / 用户名">
+    </div>
+    <div class="field">
+      <label for="filter-department">科室</label>
+      <select id="filter-department" name="departmentId">
+<% for (const opt of it.selects.departmentOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <button type="submit" class="button">应用筛选</button>
+  </form>
+</section>
+
+<section aria-label="积分账户列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty">暂无符合条件的积分账户。</p>
+<% } else { %>
+  <div class="cards">
+<% for (const row of it.rows) { %>
+    <article class="card incentive-card">
+      <div class="card-head">
+        <h2><%= row.displayName %></h2>
+        <span class="badge badge-muted"><%= row.username %></span>
+      </div>
+      <dl class="kv">
+        <dt>所属科室</dt><dd><%= row.departmentLabel %></dd>
+        <dt>可用积分</dt><dd><strong><%= row.balanceLabel %></strong></dd>
+        <dt>累计获得</dt><dd><%= row.totalEarnedLabel %></dd>
+        <dt>累计消耗</dt><dd><%= row.totalSpentLabel %></dd>
+        <dt>更新时间</dt><dd><%= row.updatedAt %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button button-secondary" href="<%= row.ledgerHref %>">查看流水</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>

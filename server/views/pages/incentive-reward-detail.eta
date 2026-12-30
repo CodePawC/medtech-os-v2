@@ -1,0 +1,55 @@
+<section class="hero incentive-detail" aria-labelledby="detail-title">
+  <p><a href="<%= it.backHref %>">← 返回兑换商城</a></p>
+  <h1 id="detail-title"><%= it.reward.name %></h1>
+  <p class="lead">
+    <span class="badge badge-<%= it.activeTone %>"><%= it.reward.isActive ? '已上架' : '已下架' %></span>
+    <span class="badge badge-muted"><%= it.reward.categoryLabel %></span>
+    <span class="badge badge-muted"><%= it.pointsCostLabel %></span>
+    <span class="muted">商品编号 <%= it.reward.code %> · 版本 v<%= it.reward.version %></span>
+  </p>
+<% if (it.readOnlyNotice) { %>
+  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  <div class="incentive-actions">
+<% if (it.redeemable) { %>
+    <a class="button" href="<%= it.redeemHref %>">立即兑换</a>
+<% } %>
+<% if (it.canWrite) { %>
+    <a class="button button-secondary" href="<%= it.editHref %>">编辑商品</a>
+<% } %>
+<% for (const act of it.statusActions) { %>
+    <form method="post" action="<%= it.toggleAction %>" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.reward.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= act.key %>">
+      <button type="submit" class="button<%= act.primary ? '' : ' button-secondary' %>"><%= act.label %></button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="积分模块导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">商品信息</h2>
+  <dl class="kv">
+    <dt>商品编号</dt><dd><%= it.reward.id %></dd>
+    <dt>商品编码</dt><dd><%= it.reward.code %></dd>
+    <dt>商品名称</dt><dd><%= it.reward.name %></dd>
+    <dt>商品分类</dt><dd><%= it.reward.categoryLabel %></dd>
+    <dt>所需积分</dt><dd><%= it.pointsCostLabel %></dd>
+    <dt>剩余库存</dt><dd><%= it.stockLabel %></dd>
+    <dt>已兑换数量</dt><dd><%= it.redeemedCountLabel %></dd>
+    <dt>状态</dt><dd><%= it.reward.isActive ? '已上架' : '已下架' %></dd>
+    <dt>创建人</dt><dd><%= it.reward.createdByName %></dd>
+    <dt>最后修改人</dt><dd><%= it.reward.updatedByName %></dd>
+    <dt>创建时间</dt><dd><%= it.reward.createdAt %></dd>
+    <dt>更新时间</dt><dd><%= it.reward.updatedAt %></dd>
+  </dl>
+<% if (it.reward.description) { %>
+  <p class="incentive-text"><%= it.reward.description %></p>
+<% } %>
+</section>

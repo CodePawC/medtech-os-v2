@@ -98,6 +98,15 @@ export function checkError(err: unknown): AppError {
   return unprocessable(ERROR_CODES.VALIDATION_ERROR, '数据不满足约束条件');
 }
 
+export {
+  applyAdjust,
+  applyEarn,
+  applyRedeem,
+  applyRefund,
+  formatDateTime,
+  shanghaiToday,
+} from './calc.js';
+
 /** PG date 列在 node-pg 中反序列化为 Date；统一转为 YYYY-MM-DD 字符串（Asia/Shanghai 日期不变）。 */
 export function pgDateString(value: string | Date | null | undefined): string {
   if (value === null || value === undefined) return '';

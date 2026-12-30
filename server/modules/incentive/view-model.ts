@@ -196,9 +196,9 @@ export function toRedemptionView(r: RedemptionRow): RedemptionView {
   };
 }
 
-export function toLeaderboardEntries(rows: LeaderboardRow[]): LeaderboardEntryView[] {
+export function toLeaderboardEntries(rows: LeaderboardRow[], offset = 0): LeaderboardEntryView[] {
   return rows.map((r, i) => ({
-    rank: i + 1,
+    rank: offset + i + 1,
     subjectId: r.subject_id,
     subjectName: r.subject_name,
     departmentId: r.department_id,

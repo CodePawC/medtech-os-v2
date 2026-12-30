@@ -36,6 +36,9 @@
 <% if (it.assets.financeCss) { %>
   <link rel="stylesheet" href="<%= it.assets.financeCss %>">
 <% } %>
+<% if (it.assets.incentiveCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.incentiveCss %>">
+<% } %>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -63,6 +66,9 @@
 <% } %>
 <% if (it.showFinanceNav) { %>
       <a href="/finance">财务</a>
+<% } %>
+<% if (it.showIncentiveNav) { %>
+      <a href="/incentive">报修积分</a>
 <% } %>
       <a href="/api/health">健康检查</a>
       <a href="/api/v2/docs">API 文档</a>
