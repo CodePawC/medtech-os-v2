@@ -24,6 +24,7 @@ import { registerInspectionsModule } from './modules/inspections/index.js';
 import { registerProjectsModule } from './modules/projects/index.js';
 import { registerNegotiationModule } from './modules/negotiation/index.js';
 import { registerFinanceModule } from './modules/finance/index.js';
+import { registerIncentiveModule } from './modules/incentive/index.js';
 import { registerMultipart } from './modules/attachments/plugin.js';
 import { configureStorageFromEnv, type ObjectStorageAdapter } from './adapters/minio/index.js';
 import { AuthService } from './modules/auth/service.js';
@@ -113,6 +114,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   await registerAttachmentsModule(instance, { pool: opts.pool, eventBus, storage });
   await registerNegotiationModule(instance, { pool: opts.pool, eventBus });
   await registerPortalModule(instance, { pool: opts.pool, eventBus });
+  await registerIncentiveModule(instance, { pool: opts.pool, eventBus });
   await registerHomeRoutes(instance, { approvalService, noticesService, workordersService });
   return instance;
 }

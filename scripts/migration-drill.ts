@@ -5,9 +5,9 @@ import { setupRolesAndDatabase, grantAppDml } from './db-setup-roles.js';
 import * as T from './migration-drill-tables.js';
 
 const { Client } = pg;
-const { S1_CORE, S2_CORE, S3_CORE, S3_SIX, S4_CORE, S5_CORE, S5B_CORE, S6_CORE, S7_CORE, INS_CORE, FIN_CORE, NEG_CORE, PORTAL_CORE } = T;
-const { ALL_TABLES, LEDGER_0008, LEDGER_0009, LEDGER_0011, LEDGER_0012, LEDGER_0013, LEDGER_0014 } = T;
-const { VERSIONS_0008, VERSIONS_0009, VERSIONS_0011, VERSIONS_0012, VERSIONS_0013, VERSIONS_0014 } = T;
+const { S1_CORE, S2_CORE, S3_CORE, S3_SIX, S4_CORE, S5_CORE, S5B_CORE, S6_CORE, S7_CORE, INS_CORE, FIN_CORE, NEG_CORE, PORTAL_CORE, INC_CORE } = T;
+const { ALL_TABLES, LEDGER_0008, LEDGER_0009, LEDGER_0011, LEDGER_0012, LEDGER_0013, LEDGER_0014, LEDGER_0015 } = T;
+const { VERSIONS_0008, VERSIONS_0009, VERSIONS_0011, VERSIONS_0012, VERSIONS_0013, VERSIONS_0014, VERSIONS_0015 } = T;
 const MIGRATION_DIR = 'server/db/migrations';
 const MIGRATIONS_TABLE = 'pgmigrations';
 
@@ -96,7 +96,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     steps.push('roles: owner/app created, app NOSUPERUSER NOCREATEDB NOCREATEROLE, timeouts set');
   }
 
-  // 1) owner up → down → up（0001..0009 + 0011 projects + 0012 finance + 0013 negotiation + 0014 portal；S3 含 0006 审批 6 类）
+  // 1) owner up → down → up（0001..0009 + 0011 projects + 0012 finance + 0013 negotiation + 0014 portal + 0015 repair-incentive；S3 含 0006 审批 6 类）
   runMigrate('up', ownerUrl);
   steps.push('owner up: OK');
   await withOwner(ownerUrl, async (owner) => {
@@ -104,8 +104,8 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     for (const t of ['pgmigrations', ...ALL_TABLES]) {
       assert(names.includes(t), `up 后缺少表 ${t}（实际：${names.join(',')}）`);
     }
-    assertLedger(await ledgerRows(owner), LEDGER_0014, 'up 后');
-    assertVersions(await versionRows(owner), VERSIONS_0014, 'schema_versions');
+    assertLedger(await ledgerRows(owner), LEDGER_0015, 'up 后');
+    assertVersions(await versionRows(owner), VERSIONS_0015, 'schema_versions');
     const seedCounts = await owner.query<{ roles: number; perms: number; role_perms: number; admins: number; dicts: number; settings: number; cats: number }>(
       `SELECT (SELECT count(*)::int FROM roles) AS roles, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms,
               (SELECT count(*)::int FROM users WHERE username='admin' AND must_change_password AND is_active) AS admins, (SELECT count(*)::int FROM dictionaries) AS dicts,
@@ -113,10 +113,23 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     );
     const sc = seedCounts.rows[0];
     assert(
-      sc && sc.roles >= 4 && sc.perms >= 48 && sc.role_perms >= 127 && sc.admins === 1 && sc.dicts >= 1 && sc.settings >= 1 && sc.cats >= 5,
-      `S2/S3/S4/S5/S6/S5-a/S5-b/FIN/S5-c/portal 种子计数异常：${JSON.stringify(sc)}`,
+      sc && sc.roles >= 4 && sc.perms >= 52 && sc.role_perms >= 136 && sc.admins === 1 && sc.dicts >= 1 && sc.settings >= 1 && sc.cats >= 5,
+      `S2/S3/S4/S5/S6/S5-a/S5-b/FIN/S5-c/portal/incentive 种子计数异常：${JSON.stringify(sc)}`,
     );
-    steps.push('owner up: S1+S2+S3+S4+S5+S6+S7+INS+S5-b+FIN+S5-c+portal tables + pgmigrations ledger (13) + schema_versions (0001,0002,0003,0004,0005,0006,0007,0008,0009,0011,0012,0013,0014) + seed counts OK');
+    steps.push('owner up: S1+S2+S3+S4+S5+S6+S7+INS+S5-b+FIN+S5-c+portal+incentive tables + pgmigrations ledger (14) + schema_versions (0001,0002,0003,0004,0005,0006,0007,0008,0009,0011,0012,0013,0014,0015) + seed counts OK');
+  });
+
+  // down 一条：仅回滚 0015（验证 0015.down 可逆：repair-incentive 5 表 + incentive 权限点移除；0014 等表保留）
+  runMigrate('down', ownerUrl, 1);
+  await withOwner(ownerUrl, async (ownerInc) => {
+    const incNames = await tableNames(ownerInc);
+    for (const t of INC_CORE) assert(!incNames.includes(t), `0015 down 后表 ${t} 应已删除`);
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...S5B_CORE, ...FIN_CORE, ...NEG_CORE, ...PORTAL_CORE]) assert(incNames.includes(t), `0015 down 后表 ${t} 应保留`);
+    assertLedger(await ledgerRows(ownerInc), LEDGER_0014, '0015 down 后');
+    const incPerms = await ownerInc.query<{ c: number; perms: number; role_perms: number }>(`SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'incentive:%') AS c, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`);
+    assert(incPerms.rows[0]?.c === 0 && incPerms.rows[0]?.perms === 48 && incPerms.rows[0]?.role_perms === 127, `0015 down 后 incentive:* 应已删除且权限计数回到 48/127，实际 ${JSON.stringify(incPerms.rows[0])}`);
+    assertVersions(await versionRows(ownerInc), VERSIONS_0014, 'schema_versions');
+    steps.push('owner down 1 (0015_repair_incentive): S5 P1 repair-incentive 5 tables + incentive permissions dropped + schema_versions 0015 removed + S1/S2/S3/S4/S5/S6/S7/S5-a/S5-b/FIN/S5-c/portal tables kept + ledger has 0001..0009 + 0011 + 0012 + 0013 + 0014 + permissions 48/127 OK');
   });
 
   // down 一条：仅回滚 0014（验证 0014.down 可逆：门户 11 表 + portal:* 权限点移除；S1..S7 + S5-a + S5-b + S5-c 表保留）
@@ -127,9 +140,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     for (const t of PORTAL_CORE) assert(!portalNames.includes(t), `0014 down 后表 ${t} 应已删除`);
     for (const t of kept) assert(portalNames.includes(t), `0014 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerPortal), LEDGER_0013, '0014 down 后');
-    const portalPerms = await ownerPortal.query<{ c: number; perms: number; role_perms: number }>(
-      `SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'portal:%') AS c, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`,
-    );
+    const portalPerms = await ownerPortal.query<{ c: number; perms: number; role_perms: number }>(`SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'portal:%') AS c, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`);
     assert(
       portalPerms.rows[0]?.c === 0 && portalPerms.rows[0]?.perms === 45 && portalPerms.rows[0]?.role_perms === 120,
       `0014 down 后 portal:* 应已删除且权限计数回到 45/120（含 0013 的 negotiation 6 权限点与 0012 的 finance 2 权限点），实际 ${JSON.stringify(portalPerms.rows[0])}`,
@@ -147,10 +158,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
       assert(negNames.includes(t), `0013 down 后表 ${t} 应保留`);
     }
     assertLedger(await ledgerRows(ownerNeg), LEDGER_0012, '0013 down 后');
-    const negPerms = await ownerNeg.query<{ c: number; perms: number; role_perms: number }>(
-      `SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'negotiation:%') AS c,
-              (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`,
-    );
+    const negPerms = await ownerNeg.query<{ c: number; perms: number; role_perms: number }>(`SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'negotiation:%') AS c, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`);
     assert(
       negPerms.rows[0]?.c === 0 && negPerms.rows[0]?.perms === 39 && negPerms.rows[0]?.role_perms === 107,
       `0013 down 后 negotiation:* 应已删除且权限计数回到 39/107（含 0011 的 project/tender 4 权限点与 0012 的 finance 2 权限点），实际 ${JSON.stringify(negPerms.rows[0])}`,
@@ -166,10 +174,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     for (const t of FIN_CORE) assert(!finNames.includes(t), `0012 down 后表 ${t} 应已删除`);
     for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...S5B_CORE]) assert(finNames.includes(t), `0012 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerFin), LEDGER_0011, '0012 down 后');
-    const finPerms = await ownerFin.query<{ c: number; perms: number; role_perms: number }>(
-      `SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'finance:%') AS c,
-              (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`,
-    );
+    const finPerms = await ownerFin.query<{ c: number; perms: number; role_perms: number }>(`SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'finance:%') AS c, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`);
     assert(
       finPerms.rows[0]?.c === 0 && finPerms.rows[0]?.perms === 37 && finPerms.rows[0]?.role_perms === 101,
       `0012 down 后 finance:* 应已删除且权限计数回到 37/101，实际 ${JSON.stringify(finPerms.rows[0])}`,
@@ -185,10 +190,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     for (const t of S5B_CORE) assert(!s5bNames.includes(t), `0011 down 后表 ${t} 应已删除`);
     for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE]) assert(s5bNames.includes(t), `0011 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerS5B), LEDGER_0009, '0011 down 后');
-    const s5bPerms = await ownerS5B.query<{ c: number; perms: number; role_perms: number }>(
-      `SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'project:%' OR key LIKE 'tender:%') AS c,
-              (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`,
-    );
+    const s5bPerms = await ownerS5B.query<{ c: number; perms: number; role_perms: number }>(`SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'project:%' OR key LIKE 'tender:%') AS c, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`);
     assert(
       s5bPerms.rows[0]?.c === 0 && s5bPerms.rows[0]?.perms === 33 && s5bPerms.rows[0]?.role_perms === 89,
       `0011 down 后 project:*/tender:* 应已删除且权限计数回到 33/89，实际 ${JSON.stringify(s5bPerms.rows[0])}`,
@@ -204,10 +206,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     for (const t of INS_CORE) assert(!insNames.includes(t), `0009 down 后表 ${t} 应已删除`);
     for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE]) assert(insNames.includes(t), `0009 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerIns), LEDGER_0008, '0009 down 后');
-    const permCounts = await ownerIns.query<{ inspection: number; perms: number; role_perms: number }>(
-      `SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'inspection:%') AS inspection,
-              (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`,
-    );
+    const permCounts = await ownerIns.query<{ inspection: number; perms: number; role_perms: number }>(`SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'inspection:%') AS inspection, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`);
     assert(
       permCounts.rows[0]?.inspection === 0 && permCounts.rows[0]?.perms === 30 && permCounts.rows[0]?.role_perms === 82,
       `0009 down 后 inspection:* 应已删除，权限计数 30/82（0001..0008 种子 28/76 + lifecycle 2/6，属 0002 全量种子），实际 ${JSON.stringify(permCounts.rows[0])}`,
@@ -254,10 +253,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
       `SELECT count(*)::int AS c FROM information_schema.columns WHERE table_schema='public' AND table_name='approval_procurement_increase_details' AND column_name IN ('target_equipment_name','scene_photo','estimated_budget')`,
     );
     assert(extraCol.rows[0]?.c === 0, `0006 down 后采购扩展列应已删除，实际 ${extraCol.rows[0]?.c}`);
-    const s3bPerms = await ownerS3b.query<{ perms: number; role_perms: number; approval_perms: number }>(
-      `SELECT (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms,
-              (SELECT count(*)::int FROM permissions WHERE key LIKE 'approval:%') AS approval_perms`,
-    );
+    const s3bPerms = await ownerS3b.query<{ perms: number; role_perms: number; approval_perms: number }>(`SELECT (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms, (SELECT count(*)::int FROM permissions WHERE key LIKE 'approval:%') AS approval_perms`);
     assert(
       s3bPerms.rows[0]?.perms === 26 && s3bPerms.rows[0]?.role_perms === 71 && s3bPerms.rows[0]?.approval_perms === 4,
       `0006 down 后权限计数应保持 26/71（0009 的 inspection:* 与 0008 的 attachment:* 与 0007 的 notice:* 已随各自 down 移除；lifecycle 2/6 属 0002 全量种子；0006 不新增权限点）且 approval:% 仍 4 条，实际 ${JSON.stringify(s3bPerms.rows[0])}`,
@@ -323,12 +319,12 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     for (const t of ALL_TABLES) assert(!names.includes(t), `down 后表 ${t} 应已删除`);
     const ledger2 = await owner2.query(`SELECT count(*)::int AS c FROM "${MIGRATIONS_TABLE}"`);
     assert(ledger2.rows[0]?.c === 0, 'down 后 pgmigrations 应为空');
-    steps.push('owner down: all S1+S2+S3+S4+S5+S6+S7+S5-a+S5-b+FIN+S5-c+portal tables dropped + ledger empty OK');
+    steps.push('owner down: all S1+S2+S3+S4+S5+S6+S7+S5-a+S5-b+FIN+S5-c+portal+incentive tables dropped + ledger empty OK');
   });
 
   runMigrate('up', ownerUrl);
   await withOwner(ownerUrl, async (owner3) => {
-    assertLedger(await ledgerRows(owner3), LEDGER_0014, '再次 up 后');
+    assertLedger(await ledgerRows(owner3), LEDGER_0015, '再次 up 后');
     steps.push('owner up (again): OK');
   });
 
