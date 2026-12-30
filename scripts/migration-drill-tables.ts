@@ -1,0 +1,39 @@
+// 迁移表清单常量（migration-drill.ts 专用；拆分以保持 migration-drill.ts ≤400 行门禁）。
+export const S1_CORE = ['schema_versions', 'idempotency_keys', 'outbox_events', 'audit_logs'];
+export const S2_CORE = ['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings'];
+export const S3_CORE = ['approval_applications', 'approval_procurement_increase_details', 'approval_attachments', 'approval_audit_logs'];
+export const S3_SIX = [
+  'approval_part_replacement_details',
+  'approval_part_replacement_quotations',
+  'approval_scrap_disposal_details',
+  'approval_loan_extension_details',
+  'approval_overdue_filing_details',
+  'approval_overdue_filing_parts',
+  'approval_return_factory_repair_details',
+];
+export const S4_CORE = ['equipment_categories', 'departments', 'staff', 'suppliers', 'equipment', 'equipment_history'];
+export const S7_CORE = ['workorders', 'workorder_history'];
+export const S5_CORE = ['notices', 'notice_reads'];
+export const S6_CORE = ['attachments'];
+export const INS_CORE = ['inspection_plans', 'inspection_plan_items', 'inspection_tasks', 'inspection_task_items', 'inspection_risks', 'inspection_risk_logs'];
+export const S5B_CORE = ['projects', 'project_milestones', 'project_weekly_reports', 'tenders', 'tender_bidders'];
+export const NEG_CORE = [
+  'negotiations',
+  'negotiation_rounds',
+  'negotiation_quotes',
+  'negotiation_logs',
+  'negotiation_signoffs',
+  'negotiation_participants',
+  'negotiation_recordings',
+];
+export const ALL_TABLES = [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...S5B_CORE, ...NEG_CORE];
+
+// 账本/版本期望（显式列表；新增迁移只在末尾追加）
+export const LEDGER_0008 = ['0001_init_core', '0002_auth_rbac', '0003_approvals_sample', '0004_masterdata_equipment', '0005_workorders', '0006_approvals_six_types', '0007_notices', '0008_attachments'];
+export const LEDGER_0009 = [...LEDGER_0008, '0009_inspections'];
+export const LEDGER_0011 = [...LEDGER_0009, '0011_projects'];
+export const LEDGER_0013 = [...LEDGER_0011, '0013_negotiation'];
+export const VERSIONS_0008 = '0001,0002,0003,0004,0005,0006,0007,0008';
+export const VERSIONS_0009 = `${VERSIONS_0008},0009`;
+export const VERSIONS_0011 = `${VERSIONS_0009},0011`;
+export const VERSIONS_0013 = `${VERSIONS_0011},0013`;
