@@ -202,7 +202,7 @@ export async function updateSparePart(deps: () => CommandDeps, p: RequestPrincip
   return { id: res.result.id, replayed: res.replayed };
 }
 
-export async function setSparePartStatus(deps: () => CommandDeps, p: RequestPrincipal, id: string, b: LifecycleActionBody & { status?: string }, c: RequestCtx): Promise<CommandResultRef> {
+export async function setSparePartStatus(deps: () => CommandDeps, p: RequestPrincipal, id: string, b: { expectedVersion: number; status?: string; _idempotencyKey?: string }, c: RequestCtx): Promise<CommandResultRef> {
   const status = b.status ?? 'active';
   const res = await runCommand(
     deps(),

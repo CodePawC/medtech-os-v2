@@ -231,7 +231,7 @@ async function mandatoryTransition(
     suspend: LIFECYCLE_COMMANDS.MANDATORY_SUSPEND,
     resume: LIFECYCLE_COMMANDS.MANDATORY_RESUME,
   }[action];
-  const to: LifecycleMandatoryStatus = { record: 'certified', overdue: 'overdue', suspend: 'suspended', resume: 'planned' }[action];
+  const to = ({ record: 'certified', overdue: 'overdue', suspend: 'suspended', resume: 'planned' } as const)[action] as LifecycleMandatoryStatus;
   const res = await runCommand(
     deps(),
     {
