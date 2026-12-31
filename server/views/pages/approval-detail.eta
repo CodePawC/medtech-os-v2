@@ -79,13 +79,13 @@
 <section class="panel" aria-labelledby="attachments-title">
   <h2 id="attachments-title">附件</h2>
   <% if (it.approval.attachments.length === 0) { %>
-    <p class="muted">暂无附件</p>
+    <p class="empty">暂无附件</p>
   <% } else { %>
   <ul class="attachments">
   <% for (const att of it.approval.attachments) { %>
-    <li>
+    <li class="attachment">
       <span class="badge"><%= att.categoryLabel %></span>
-      <span><%= att.fileName %></span>
+      <span class="attachment-name"><%= att.fileName %></span>
       <span class="muted"><%= att.sizeLabel %> · <%= att.uploadedByName %> · <%= att.createdAt %></span>
       <% if (att.downloadUrl) { %><a href="<%= att.downloadUrl %>">下载</a><% } %>
     </li>
@@ -97,14 +97,17 @@
 <section class="panel" aria-labelledby="timeline-title">
   <h2 id="timeline-title">审批时间线</h2>
   <% if (it.approval.timeline.length === 0) { %>
-    <p class="muted">暂无审批记录</p>
+    <p class="empty">暂无审批记录</p>
   <% } else { %>
   <ol class="timeline">
   <% for (const ev of it.approval.timeline) { %>
     <li class="timeline-item">
-      <p><strong><%= ev.actionLabel %></strong> · <%= ev.operatorName %>（<%= ev.operatorRole %>） · <%= ev.decidedAt %></p>
-      <p class="muted"><%= ev.fromStatusLabel %> → <%= ev.toStatusLabel %><% if (ev.nodeLabel) { %> · <%= ev.nodeLabel %><% } %></p>
-      <% if (ev.comment) { %><p><%= ev.comment %></p><% } %>
+      <div class="timeline-head">
+        <strong><%= ev.actionLabel %></strong>
+        <span class="muted">· <%= ev.operatorName %>（<%= ev.operatorRole %>） · <%= ev.decidedAt %></span>
+      </div>
+      <div class="timeline-meta"><%= ev.fromStatusLabel %> → <%= ev.toStatusLabel %><% if (ev.nodeLabel) { %> · <%= ev.nodeLabel %><% } %></div>
+      <% if (ev.comment) { %><p class="timeline-comment"><%= ev.comment %></p><% } %>
     </li>
   <% } %>
   </ol>

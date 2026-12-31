@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="equipment-title">
+<section class="hero equipment-hero" aria-labelledby="equipment-title">
   <h1 id="equipment-title">设备台账</h1>
   <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 当前视图：<strong><%= it.kindLabel %></strong> · 共 <strong><%= it.total %></strong> 条</p>
   <p class="muted">医械台账可新增/编辑/状态变更（履历同事务记录）；非医疗设备与固定资产为只读视图。</p>
@@ -33,7 +33,7 @@
 <% for (const row of it.rows) { %>
     <article class="card equipment-card">
       <div class="card-head">
-        <h2><a href="<%= row.detailHref %>"><%= row.name %></a></h2>
+        <h2><a class="equipment-title-link" href="<%= row.detailHref %>"><%= row.name %></a></h2>
         <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
       </div>
       <dl class="kv">

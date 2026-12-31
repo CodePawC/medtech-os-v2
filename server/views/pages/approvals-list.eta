@@ -31,7 +31,7 @@
 <section class="cards" aria-label="审批列表">
 <% for (const item of it.items) { %>
   <article class="card approval-card">
-    <header class="card-header">
+    <header class="card-head">
       <h2><a href="/approvals/<%= item.id %>"><%= item.title %></a></h2>
       <span class="badge badge-<%= item.status %>"><%= item.statusLabel %></span>
     </header>
@@ -47,7 +47,7 @@
       <dt>更新时间</dt><dd><%= item.updatedAt %></dd>
     </dl>
     <div class="action-bar">
-      <a class="button button-neutral" href="/approvals/<%= item.id %>">查看详情</a>
+      <a class="button" href="/approvals/<%= item.id %>">查看详情</a>
     </div>
   </article>
 <% } %>
