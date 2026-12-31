@@ -96,12 +96,18 @@ describe('nginx 配置（$http_host + 安全头继承）', () => {
     const blocks: Record<string, string[]> = {};
     const lines = clean.split(/\r?\n/);
     for (let i = 0; i < lines.length; i += 1) {
-      const open = /^\s*location\s+(.+?)\s*\{\s*$/.exec(lines[i]);
-      if (!open?.[1]) continue;
+      const line = lines[i] ?? '';
+      const open = /^\s*location\s+(.+?)\s*\{\s*$/.exec(line);
+      const name = open?.[1]?.trim();
+      if (!name) continue;
       const body: string[] = [];
-      for (let j = i + 1; j < lines.length && !/^\s*\}\s*$/.test(lines[j]); j += 1) body.push(lines[j]);
+      for (let j = i + 1; j < lines.length; j += 1) {
+        const l = lines[j] ?? '';
+        if (/^\s*\}\s*$/.test(l)) break;
+        body.push(l);
+      }
       const m = body.join('\n').match(/add_header\s+Cache-Control\s+("[^"]*")\s+always\s*;/);
-      (blocks[open[1].trim()] ??= []).push(m?.[1] ?? '');
+      (blocks[name] ??= []).push(m?.[1] ?? '');
     }
     expect(blocks['/public/']).toEqual(['"no-cache"', '"no-cache"']);
     expect(blocks['/public/htmx/']).toEqual(['"public, max-age=31536000, immutable"', '"public, max-age=31536000, immutable"']);
