@@ -113,8 +113,10 @@ test.describe('S4 前端基线（桌面主路径 + 360/390/768 移动端响应�
       await expect(page.locator('nav.bottom-nav'), `${label}: 底部导航在桌面应 display:none`).toHaveCSS('display', 'none');
     }
 
-    // 工作台模块入口与登出表单（首页唯一）
+    // 工作台统计卡与模块入口与登出表单（首页唯一）
     await page.goto('/');
+    await expect(page.locator('section[aria-labelledby="stats-title"]')).toBeVisible();
+    await expect(page.locator('section[aria-labelledby="stats-title"] .workbench-stat')).toHaveCount(4);
     await expect(page.locator('form[action="/logout"] button[type="submit"]')).toHaveCount(1);
     await expect(page.locator('section[aria-labelledby="entries-title"] a.button')).toHaveCount(15);
     expect(

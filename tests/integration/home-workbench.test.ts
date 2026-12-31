@@ -86,6 +86,14 @@ describe('首页工作台（集成）', () => {
     expect(html).toContain('>报修积分</a>');
     expect(html).toMatch(/<details[^>]*>[\s\S]*<summary>系统状态<\/summary>[\s\S]*运行正常/);
     expect(html).not.toContain('审批数据暂时不可用');
+    // P2 工作台统计卡：4 张卡渲染，数值来自现有工作台数据
+    expect(html).toContain('aria-labelledby="stats-title"');
+    expect(html).toContain('工作台概览');
+    expect(html).toContain('class="workbench-stat-grid"');
+    expect(html).toMatch(/class="workbench-stat workbench-stat-[a-z]+" href="\/approvals"[\s\S]*?我的待办[\s\S]*?workbench-stat-value">\d+</);
+    expect(html).toContain('href="/notices"');
+    expect(html).toContain('未读公告');
+    expect(html).toContain('href="/workorders"');
   });
 
   it('viewer：无待办空态（暂无待办 / 暂无发起的申请），无发起申请入口，不报错', async () => {
@@ -175,6 +183,11 @@ describe('首页工作台（集成）', () => {
       expect(res.body).toContain('运行正常');
       // workorders 查询同样降级：不 500、不显示工单池入口（计数/入口不可用）
       expect(res.body).not.toContain('工单池（');
+      // P2 统计卡在查询失败时降级为「—」，不误显 0，仍 200
+      expect(res.body).toContain('aria-labelledby="stats-title"');
+      expect(res.body).toContain('workbench-stat-value">—</strong>');
+      expect(res.body).toContain('审批数据暂不可用');
+      expect(res.body).toContain('查询暂不可用');
     } finally {
       await app.close();
       await brokenPool.end().catch(() => undefined);
