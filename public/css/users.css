@@ -30,6 +30,12 @@
 }
 
 /* ---- 用户列表 ---- */
+
+/* 表格保持 760px 最小宽度，窄屏在 .table-wrap 容器内横向滚动（页面本身不溢出） */
+.users-table {
+  position: relative;
+}
+
 .users-table table {
   min-width: 760px;
 }
@@ -79,12 +85,11 @@
   min-height: var(--touch-min);
 }
 
-/* 读屏可见但视觉隐藏的重置口令标签（overflow 裁剪兼容 Chrome 109） */
+/* 读屏可见但视觉隐藏的重置口令标签（零尺寸裁剪，绝对定位相对 .table-wrap，不撑破横向滚动容器） */
 .users-sr-label {
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: -1px;
   padding: 0;
   overflow: hidden;
   white-space: nowrap;
