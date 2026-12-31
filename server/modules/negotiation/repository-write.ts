@@ -120,13 +120,19 @@ export interface InsertParticipantInput {
   readonly role: string;
   readonly supplierId: string | null;
   readonly status: string;
+  /** 准入人（status='admitted' 时写入；满足 admitted_consistency 与 admitted_by 外键）。 */
+  readonly admittedBy?: string | null;
+  /** 准入时间（status='admitted' 时必须非空，否则违反 negotiation_participants_admitted_consistency）。 */
+  readonly admittedAt?: string | null;
 }
 
 export async function insertParticipant(client: pg.PoolClient, i: InsertParticipantInput): Promise<void> {
+  // 兜底：admitted 行必须有 admitted_at（CHECK negotiation_participants_admitted_consistency），调用方未显式传入时以当前时间补齐。
+  const admittedAt = i.admittedAt ?? (i.status === 'admitted' ? new Date().toISOString() : null);
   await client.query(
-    `INSERT INTO negotiation_participants (negotiation_id, user_id, display_name, role, supplier_id, status)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
-    [i.negotiationId, i.userId, i.displayName, i.role, i.supplierId, i.status],
+    `INSERT INTO negotiation_participants (negotiation_id, user_id, display_name, role, supplier_id, status, admitted_by, admitted_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::timestamptz)`,
+    [i.negotiationId, i.userId, i.displayName, i.role, i.supplierId, i.status, i.admittedBy ?? null, admittedAt],
   );
 }
 

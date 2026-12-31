@@ -66,7 +66,12 @@ export async function registerNegotiationWebhook(app: AppServer, deps: Negotiati
             if (p) {
               const nextStatus = event === 'participant_left' ? 'left' : p.status === 'admitted' ? 'admitted' : 'checked_in';
               await pool.query(
-                `UPDATE negotiation_participants SET status = $3, updated_at = now(), version = version + 1 WHERE id = $1 AND version = $2`,
+                `UPDATE negotiation_participants
+                    SET status = $3,
+                        admitted_at = CASE WHEN $3 = 'admitted' THEN COALESCE(admitted_at, now()) ELSE admitted_at END,
+                        updated_at = now(),
+                        version = version + 1
+                  WHERE id = $1 AND version = $2`,
                 [p.id, p.version, nextStatus],
               );
             }
