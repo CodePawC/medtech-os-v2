@@ -8,9 +8,11 @@ import {
   assignRolesBodySchema,
   auditListQuerySchema,
   auditLogsResponseSchema,
+  createUserBodySchema,
   emptyQuerySchema,
   errorResponses,
   permissionsResponseSchema,
+  resetPasswordBodySchema,
   roleCodeParamSchema,
   roleResponseSchema,
   rolesResponseSchema,
@@ -74,6 +76,79 @@ export async function registerRbacRoutes(app: AppServer, deps: RbacRouteDeps): P
     },
     async (req) => {
       const user = await rbac.getUser(req.params.id);
+      return ok({ user });
+    },
+  );
+
+  typed.post(
+    `${API_PREFIX}/users`,
+    {
+      config: { permission: PERMISSIONS.USERS_WRITE },
+      schema: {
+        tags: ['rbac'],
+        summary: '创建用户（初始口令必填；must_change_password=true；写操作走命令处理器 + 审计/outbox 同事务）',
+        body: createUserBodySchema,
+        querystring: emptyQuerySchema,
+        response: { 201: userResponseSchema, ...errorResponses },
+      },
+    },
+    async (req, reply) => {
+      const user = await rbac.createUser(requirePrincipal(req), req.body, reqMeta(req));
+      return reply.status(201).send(ok({ user }));
+    },
+  );
+
+  typed.post(
+    `${API_PREFIX}/users/:id/reset-password`,
+    {
+      config: { permission: PERMISSIONS.USERS_WRITE },
+      schema: {
+        tags: ['rbac'],
+        summary: '重置用户口令（强制下次登录改密；吊销该用户全部现有会话；审计/outbox 同事务）',
+        params: userIdParamSchema,
+        body: resetPasswordBodySchema,
+        querystring: emptyQuerySchema,
+        response: { 200: userResponseSchema, ...errorResponses },
+      },
+    },
+    async (req) => {
+      const user = await rbac.resetUserPassword(requirePrincipal(req), req.params.id, req.body.newPassword, reqMeta(req));
+      return ok({ user });
+    },
+  );
+
+  typed.post(
+    `${API_PREFIX}/users/:id/activate`,
+    {
+      config: { permission: PERMISSIONS.USERS_WRITE },
+      schema: {
+        tags: ['rbac'],
+        summary: '启用用户（清除登录失败/锁定状态；审计/outbox 同事务）',
+        params: userIdParamSchema,
+        querystring: emptyQuerySchema,
+        response: { 200: userResponseSchema, ...errorResponses },
+      },
+    },
+    async (req) => {
+      const user = await rbac.activateUser(requirePrincipal(req), req.params.id, reqMeta(req));
+      return ok({ user });
+    },
+  );
+
+  typed.post(
+    `${API_PREFIX}/users/:id/deactivate`,
+    {
+      config: { permission: PERMISSIONS.USERS_WRITE },
+      schema: {
+        tags: ['rbac'],
+        summary: '停用用户（禁止停用自己/最后一个启用的 admin；吊销全部会话；审计/outbox 同事务）',
+        params: userIdParamSchema,
+        querystring: emptyQuerySchema,
+        response: { 200: userResponseSchema, ...errorResponses },
+      },
+    },
+    async (req) => {
+      const user = await rbac.deactivateUser(requirePrincipal(req), req.params.id, reqMeta(req));
       return ok({ user });
     },
   );

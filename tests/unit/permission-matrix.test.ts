@@ -18,7 +18,7 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     expect(declared).toContain('GET /api/health');
     expect(declared).toContain('GET /');
     expect(declared).toContain('GET /api/v2/events');
-    expect(declared).toHaveLength(544);
+    expect(declared).toHaveLength(553);
   });
 
   it('每个路由源码声明的 permission 与矩阵一致', () => {
@@ -47,11 +47,17 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     }
   });
 
-  it('矩阵规模：544 条路由 × 5 主体（匿名 + 4 角色）；角色权限边界符合蓝图', () => {
-    expect(PERMISSION_MATRIX).toHaveLength(544);
+  it('矩阵规模：553 条路由 × 5 主体（匿名 + 4 角色）；角色权限边界符合蓝图', () => {
+    expect(PERMISSION_MATRIX).toHaveLength(553);
     const find = (method: string, path: string) => PERMISSION_MATRIX.find((e) => e.method === method && e.path === path)!;
     expect(find('GET', '/api/v2/users').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'deny', viewer: 'deny' });
     expect(find('PUT', '/api/v2/users/:id/roles').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    // 用户管理最小闭环：写接口（建号/重置口令/启停 + SSR 表单）仅 admin；GET /users 与用户只读一致（admin/auditor）
+    expect(find('POST', '/api/v2/users').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    expect(find('POST', '/users').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    expect(find('POST', '/api/v2/users/:id/deactivate').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    expect(find('POST', '/users/:id/reset-password').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
+    expect(find('GET', '/users').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'deny', viewer: 'deny' });
     expect(find('GET', '/api/v2/audit-logs').expected).toMatchObject({ admin: 'allow', auditor: 'allow', engineer: 'deny', viewer: 'deny' });
     expect(find('PUT', '/api/v2/roles/:code/permissions').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
     expect(find('GET', '/api/v2/roles').expected).toMatchObject({ admin: 'allow', auditor: 'allow', engineer: 'deny', viewer: 'deny' });

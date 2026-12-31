@@ -145,7 +145,7 @@ describe('S4 布局与模板基线', () => {
   it('base.eta：不再引用已合并的 approval-forms.css；保留 3 个外链 defer 脚本与条件模块 CSS 槽', () => {
     expect(base).not.toContain('approvalFormsCss');
     expect(base).not.toContain('approval-forms.css');
-    for (const slot of ['approvalsCss', 'masterDataCss', 'equipmentCss', 'noticesCss', 'workordersCss']) {
+    for (const slot of ['approvalsCss', 'masterDataCss', 'equipmentCss', 'noticesCss', 'workordersCss', 'incentiveCss', 'usersCss']) {
       expect(base, `缺少 CSS 槽 ${slot}`).toContain(`it.assets.${slot}`);
     }
     expect(base.split(/<script\b/i).length - 1).toBe(3);
@@ -269,7 +269,7 @@ describe('S4 布局与模板基线', () => {
     expect(base).toContain('<div class="sidebar-brand">');
     expect(base).not.toContain('<div class="brand"><%= it.title %></div>');
     expect(base).not.toContain('<div class="sidebar-brand"><%= it.title %></div>');
-    for (const flag of ['showWorkordersNav', 'showNoticesNav', 'showInspectionsNav', 'showLifecycleNav', 'showProjectsNav', 'showNegotiationNav', 'showPortalNav', 'showFinanceNav', 'showIncentiveNav']) {
+    for (const flag of ['showWorkordersNav', 'showNoticesNav', 'showInspectionsNav', 'showLifecycleNav', 'showProjectsNav', 'showNegotiationNav', 'showPortalNav', 'showFinanceNav', 'showIncentiveNav', 'showUsersNav']) {
       expect(base, `侧栏缺少权限条件 ${flag}`).toContain(`it.${flag}`);
     }
     for (const group of ['工作台', '审批', '设备资产', '基础数据', '业务协同', '系统']) {
@@ -284,10 +284,10 @@ describe('S4 布局与模板基线', () => {
     }
     const icon = read('server/views/partials/nav-icon.eta');
     expect(icon).not.toMatch(/\bswitch\s*\(/);
-    for (const name of ['home', 'approvals', 'equipment', 'workorders', 'inspections', 'lifecycle', 'master-data', 'notices', 'projects', 'negotiations', 'portal', 'finance', 'incentive', 'health', 'docs']) {
+    for (const name of ['home', 'approvals', 'equipment', 'workorders', 'inspections', 'lifecycle', 'master-data', 'notices', 'projects', 'negotiations', 'portal', 'finance', 'incentive', 'health', 'docs', 'users']) {
       expect(icon, `nav-icon 缺少 ${name}`).toContain(`it.icon === '${name}'`);
     }
-    expect((icon.match(/<svg\b/g) ?? []).length).toBe(16);
+    expect((icon.match(/<svg\b/g) ?? []).length).toBe(17);
     expect(icon).toContain('viewBox="0 0 24 24"');
     expect(icon).toContain('fill="none"');
     expect(icon).toContain('stroke="currentColor"');

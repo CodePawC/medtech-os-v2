@@ -218,6 +218,7 @@ describe('首页视图模型：工作台', () => {
     expect(eng.showPortalNav).toBe(true);
     expect(eng.showFinanceNav).toBe(true);
     expect(eng.showIncentiveNav).toBe(true);
+    expect(eng.showUsersNav).toBe(false);
     expect(eng.workbench?.notices.unreadCount).toBe(2);
     expect(eng.workbench?.workorders.total).toBe(1);
     const noNotice = buildHomeViewModel(ENV, true, { displayName: '访客', mustChangePassword: false }, { principal: { userId: 'USR-Y', role: 'viewer', permissions: ['approval:read'] }, pending: list([]), submitted: list([]) });
@@ -230,6 +231,9 @@ describe('首页视图模型：工作台', () => {
     expect(noNotice.showPortalNav).toBe(true);
     expect(noNotice.showFinanceNav).toBe(false);
     expect(noNotice.showIncentiveNav).toBe(false);
+    expect(noNotice.showUsersNav).toBe(false);
+    const admin = buildHomeViewModel(ENV, true, { displayName: '管理员', mustChangePassword: false }, { principal: { userId: 'USR-ADM', role: 'admin', permissions: ['approval:read', 'users:read'] }, pending: list([]), submitted: list([]) });
+    expect(admin.showUsersNav).toBe(true);
     const anon = buildHomeViewModel(ENV, true, null);
     expect(anon.showNoticesNav).toBe(false);
     expect(anon.showWorkordersNav).toBe(false);
@@ -240,6 +244,7 @@ describe('首页视图模型：工作台', () => {
     expect(anon.showPortalNav).toBe(false);
     expect(anon.showFinanceNav).toBe(false);
     expect(anon.showIncentiveNav).toBe(false);
+    expect(anon.showUsersNav).toBe(false);
     const mustChange = buildHomeViewModel(ENV, true, { displayName: '系统管理员', mustChangePassword: true }, { principal: ENGINEER, pending: list([]), submitted: list([]) });
     expect(mustChange.showNoticesNav).toBe(false);
     expect(mustChange.showWorkordersNav).toBe(false);

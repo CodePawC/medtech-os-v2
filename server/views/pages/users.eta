@@ -1,0 +1,103 @@
+<section class="hero users-hero" aria-labelledby="users-title">
+  <h1 id="users-title">用户管理</h1>
+  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个账号</p>
+  <p class="muted">创建账号（初始口令，首次登录强制改密）、重置口令、启用/停用；系统保护：不能停用当前登录账号，也不能停用最后一个启用的管理员。</p>
+</section>
+
+<% if (it.notice) { %>
+<p class="notice" role="status"><%= it.notice %></p>
+<% } %>
+
+<% if (it.error) { %>
+  <%~ include("../partials/form-error", { error: it.error }) %>
+<% } %>
+
+<% if (it.canWrite) { %>
+<section class="panel" aria-labelledby="user-create-title">
+  <h2 id="user-create-title">创建用户</h2>
+  <form method="post" action="/users" class="form form-wide">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.form.idempotencyKey %>">
+    <label for="u-username">用户名 *</label>
+    <input id="u-username" name="username" type="text" value="<%= it.form.username %>" maxlength="64" autocomplete="off" required>
+    <p class="hint">3–64 位小写字母、数字、下划线、点或连字符（登录名）。</p>
+
+    <label for="u-displayname">显示名 *</label>
+    <input id="u-displayname" name="displayName" type="text" value="<%= it.form.displayName %>" maxlength="100" required>
+
+    <fieldset class="form-group users-roles">
+      <legend>角色（至少选择一个）*</legend>
+<% for (const opt of it.form.roleOptions) { %>
+      <label class="check-line" for="u-<%= opt.fieldName %>"><input id="u-<%= opt.fieldName %>" name="<%= opt.fieldName %>" type="checkbox" value="on"<%= opt.checked ? ' checked' : '' %>> <%= opt.name %>（<%= opt.code %>）</label>
+<% } %>
+    </fieldset>
+
+    <label for="u-password">初始口令 *</label>
+    <input id="u-password" name="password" type="password" autocomplete="new-password" required>
+    <p class="hint">至少 12 位，含大写字母、小写字母、数字、特殊字符中的至少三类；不含常见弱口令片段。创建后首次登录必须修改口令。</p>
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">创建用户</button>
+    </div>
+  </form>
+</section>
+<% } %>
+
+<section aria-label="用户列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty">暂无用户。</p>
+<% } else { %>
+  <div class="table-wrap users-table">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">用户名</th>
+          <th scope="col">显示名</th>
+          <th scope="col">角色</th>
+          <th scope="col">状态</th>
+          <th scope="col">最后登录</th>
+<% if (it.canWrite) { %>          <th scope="col">操作</th>
+<% } %>
+        </tr>
+      </thead>
+      <tbody>
+<% for (const row of it.rows) { %>
+        <tr>
+          <td><strong><%= row.username %></strong></td>
+          <td><%= row.displayName %></td>
+          <td><%= row.rolesLabel %></td>
+          <td>
+            <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span><% if (row.showMustChange) { %>
+            <span class="badge badge-warn users-must-change"><%= row.mustChangeLabel %></span><% } %>
+          </td>
+          <td><%= row.lastLoginLabel %></td>
+<% if (it.canWrite) { %>          <td>
+            <div class="users-actions">
+              <form method="post" action="<%= row.resetAction %>" class="inline-form users-reset-form">
+                <input type="hidden" name="_idempotencyKey" value="<%= row.resetIdempotencyKey %>">
+                <label class="users-sr-label" for="rp-<%= row.id %>">重置 <%= row.username %> 的口令</label>
+                <input id="rp-<%= row.id %>" name="newPassword" type="password" autocomplete="new-password" placeholder="新口令" required>
+                <button type="submit" class="button button-secondary">重置口令</button>
+              </form>
+<% if (row.showDeactivate) { %>
+              <form method="post" action="<%= row.deactivateAction %>" class="inline-form">
+                <input type="hidden" name="_idempotencyKey" value="<%= row.deactivateIdempotencyKey %>">
+                <button type="submit" class="button button-danger"<% if (row.deactivateDisabled) { %> disabled aria-disabled="true"<% } %>>停用</button>
+              </form>
+<% if (row.deactivateHint) { %>
+              <span class="hint"><%= row.deactivateHint %></span>
+<% } %>
+<% } %>
+<% if (row.showActivate) { %>
+              <form method="post" action="<%= row.activateAction %>" class="inline-form">
+                <input type="hidden" name="_idempotencyKey" value="<%= row.activateIdempotencyKey %>">
+                <button type="submit" class="button button-secondary">启用</button>
+              </form>
+<% } %>
+            </div>
+          </td><% } %>
+        </tr>
+<% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+</section>

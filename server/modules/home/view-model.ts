@@ -41,6 +41,8 @@ export interface HomeViewModel {
   readonly showFinanceNav: boolean;
   /** 顶部导航是否显示「报修积分」入口（仅工作台模式且用户有 incentive:read 权限时显示）。 */
   readonly showIncentiveNav: boolean;
+  /** 顶部导航是否显示「用户管理」入口（仅工作台模式且用户有 users:read 权限时显示；admin/auditor 可见）。 */
+  readonly showUsersNav: boolean;
 }
 
 /** 审批列表项的最小结构（与 ApprovalService.list 返回项结构兼容；避免跨模块导入内部 schema）。 */
@@ -265,6 +267,7 @@ export function buildHomeViewModel(
   const showPortalNav = mode === 'workbench';
   const showFinanceNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.FINANCE_READ);
   const showIncentiveNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.INCENTIVE_READ);
+  const showUsersNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.USERS_READ);
   return {
     title: 'MEDTECH OS v2',
     appVersion: '0.1.0',
@@ -297,6 +300,7 @@ export function buildHomeViewModel(
     showPortalNav,
     showFinanceNav,
     showIncentiveNav,
+    showUsersNav,
     user,
     workbench,
   };

@@ -99,6 +99,31 @@ export async function lockUserById(client: pg.PoolClient, id: string): Promise<U
   return res.rows[0];
 }
 
+export async function insertUser(client: pg.PoolClient, input: { id: string; username: string; displayName: string; passwordHash: string }): Promise<UserRow> {
+  const res = await client.query<UserRow>(
+    `INSERT INTO users (id, username, display_name, password_hash, must_change_password, is_active)
+     VALUES ($1, $2, $3, $4, true, true) RETURNING ${USER_COLS}`,
+    [input.id, input.username, input.displayName, input.passwordHash],
+  );
+  const row = res.rows[0];
+  if (!row) throw new Error('insertUser returned no row');
+  return row;
+}
+
+export async function countActiveAdmins(client: pg.PoolClient, lock = false): Promise<number> {
+  if (lock) {
+    // 锁住全部启用 admin 行，避免并发停用导致最后一个启用管理员被同时停用
+    const locked = await client.query<{ id: string }>(
+      `SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id WHERE ur.role_code = 'admin' AND u.is_active FOR UPDATE OF u`,
+    );
+    return locked.rows.length;
+  }
+  const res = await client.query<{ c: string }>(
+    `SELECT count(DISTINCT u.id)::text AS c FROM users u JOIN user_roles ur ON ur.user_id = u.id WHERE ur.role_code = 'admin' AND u.is_active`,
+  );
+  return Number(res.rows[0]?.c ?? 0);
+}
+
 export async function listUsers(db: Db, limit: number, offset: number): Promise<{ rows: UserRow[]; total: number }> {
   const total = await db.query<{ c: string }>('SELECT count(*)::text AS c FROM users');
   const res = await db.query<UserRow>(
@@ -130,6 +155,27 @@ export async function updateUserPassword(client: pg.PoolClient, userId: string, 
     [userId, passwordHash],
   );
   return res.rows[0]?.version ?? 0;
+}
+
+/** 重置口令：写新哈希并强制下次登录改密、清失败/锁定计数，version + 1；不解除 must_change_password（与 updateUserPassword 不同）。 */
+export async function resetUserPassword(client: pg.PoolClient, userId: string, passwordHash: string): Promise<UserRow | undefined> {
+  const res = await client.query<UserRow>(
+    `UPDATE users SET password_hash = $2, must_change_password = true, failed_login_count = 0, locked_until = NULL,
+            password_changed_at = now(), version = version + 1, updated_at = now() WHERE id = $1 RETURNING ${USER_COLS}`,
+    [userId, passwordHash],
+  );
+  return res.rows[0];
+}
+
+/** 启用/停用用户，version + 1；启用时清失败/锁定计数。 */
+export async function setUserActive(client: pg.PoolClient, userId: string, active: boolean): Promise<UserRow | undefined> {
+  const res = await client.query<UserRow>(
+    `UPDATE users SET is_active = $2, failed_login_count = CASE WHEN $2 THEN 0 ELSE failed_login_count END,
+            locked_until = CASE WHEN $2 THEN NULL ELSE locked_until END, version = version + 1, updated_at = now()
+      WHERE id = $1 RETURNING ${USER_COLS}`,
+    [userId, active],
+  );
+  return res.rows[0];
 }
 
 // ---- authz ----

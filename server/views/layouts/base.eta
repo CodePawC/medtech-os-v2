@@ -42,6 +42,9 @@
 <% if (it.assets.incentiveCss) { %>
   <link rel="stylesheet" href="<%= it.assets.incentiveCss %>">
 <% } %>
+<% if (it.assets.usersCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.usersCss %>">
+<% } %>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -103,6 +106,9 @@
             <p class="nav-title">系统</p>
             <a href="/api/health"><%~ include("../partials/nav-icon", { icon: 'health' }) %><span>健康检查</span></a>
             <a href="/api/v2/docs"><%~ include("../partials/nav-icon", { icon: 'docs' }) %><span>API 文档</span></a>
+<% if (it.showUsersNav) { %>
+            <a<% if (it.navKey === 'users') { %> aria-current="page"<% } %> href="/users"><%~ include("../partials/nav-icon", { icon: 'users' }) %><span>用户管理</span></a>
+<% } %>
           </div>
         </nav>
       </div>
