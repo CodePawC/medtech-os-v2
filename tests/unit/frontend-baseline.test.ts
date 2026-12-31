@@ -302,6 +302,36 @@ describe('S4 布局与模板基线', () => {
     expect(login).toContain('class="form-error" role="alert"');
   });
 
+  it('P4 多断点响应式：宽屏内容区/中间断点紧凑侧栏/矮屏一屏可见/顶栏去重', () => {
+    const css = read('public/css/tokens.css');
+    // 默认（1101–1599）内容区 1280；≥1600 放宽到 1440；769–1100 侧栏 200px + 内容区 100%
+    expect(css).toMatch(/:root\s*\{[^}]*--content-max:\s*1280px/);
+    expect(css).toMatch(/@media \(min-width: 1600px\)\s*\{\s*:root\s*\{[^}]*--content-max:\s*1440px/);
+    expect(css).toMatch(/@media \(max-width: 1100px\)\s*\{\s*:root\s*\{[^}]*--sidebar-width:\s*200px[^}]*--content-max:\s*100%/);
+    // 769–1100 与矮屏（≤800 高）侧栏紧凑节奏：导航 gap 2px，分组标题读屏可见
+    expect(css).toContain('@media (min-width: 769px) and (max-width: 1100px)');
+    expect(css).toContain('@media (min-width: 769px) and (max-height: 900px)');
+    expect(css).toMatch(/@media \(min-width: 769px\) and \(max-width: 1100px\)\s*\{[\s\S]*?\.nav\s*\{[^}]*gap:\s*2px/);
+    expect(css).toMatch(/@media \(min-width: 769px\) and \(max-height: 900px\)\s*\{[\s\S]*?\.nav-title\s*\{[^}]*position:\s*absolute/);
+    // 侧栏垂直节奏收紧且触控 ≥44px 不变
+    expect(css).toMatch(/\.sidebar-inner\s*\{[^}]*padding:\s*var\(--space-3\) var\(--space-2\)/);
+    expect(css).toMatch(/\.nav\s*\{[^}]*gap:\s*var\(--space-3\)/);
+    expect(css).toMatch(/\.nav a\s*\{[^}]*min-height:\s*var\(--touch-min\)/);
+    // 顶栏：桌面隐藏重复的 .brand、显示页面标题；≤768 恢复 .brand 并隐藏标题
+    expect(css).toMatch(/\.topbar \.brand\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/\.topbar-title\s*\{[^}]*font-size:\s*0\.9375rem/);
+    expect(css).toMatch(/@media \(max-width: 768px\)\s*\{[\s\S]*?\.topbar \.brand\s*\{[^}]*display:\s*inline-flex/);
+    expect(css).toMatch(/@media \(max-width: 768px\)\s*\{[\s\S]*?\.topbar-title\s*\{[^}]*display:\s*none/);
+    // ≤768 语义仍在：底部导航/隐藏侧栏/body padding-bottom
+    expect(css).toMatch(/@media \(max-width: 768px\)\s*\{[\s\S]*?\.sidebar\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/@media \(max-width: 768px\)\s*\{[\s\S]*?\.bottom-nav\s*\{[^}]*display:\s*flex/);
+    expect(css).toMatch(/@media \(max-width: 768px\)\s*\{[\s\S]*?body\s*\{[^}]*padding-bottom:\s*calc\(var\(--bottom-nav-height\)/);
+    // base.eta：顶栏含页面标题 + 唯一 .brand（MEDTECH OS v2 文案保留）
+    expect(base).toContain('<p class="topbar-title"><%= it.title %></p>');
+    expect(base.split('class="brand"').length - 1).toBe(1);
+    expect(base).toContain('MEDTECH OS v2');
+  });
+
   it('app.src.js：快捷模板填入 + 打印触发（无 eval / new Function / 内联事件）', () => {
     const src = read('public/js/app.src.js');
     expect(src).toContain('bindQuickTemplates');
