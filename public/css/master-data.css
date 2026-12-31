@@ -1,8 +1,25 @@
 /* 基础档案样式（S4）：公共原语已迁入 tokens.css；本文件仅保留基础档案卡片特化。
  * 触控热区 ≥44px；Chrome 109 兼容。 */
 
+/* 基础档案页头与面板层级（仅作用于基础档案页：hero 之后的兄弟 panel/section） */
+.master-hero {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.master-hero ~ .panel h2 {
+  font-size: 1.125rem;
+}
+
+.master-hero ~ .empty,
+.master-hero ~ section .empty {
+  border-color: var(--color-border);
+}
+
 .master-card .action-bar {
   margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
 }
 
 .master-card .inline-form {
@@ -11,4 +28,23 @@
 
 .master-card h2 {
   overflow-wrap: anywhere;
+}
+
+.master-card .card-head h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.master-card .kv {
+  margin-top: var(--space-2);
+}
+
+.master-card:hover {
+  border-color: var(--color-primary);
+}
+
+@media (max-width: 768px) {
+  .master-card .action-bar .button {
+    flex: 1 1 auto;
+  }
 }

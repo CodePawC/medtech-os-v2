@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="tasks-title">
+<section class="hero ins-hero" aria-labelledby="tasks-title">
   <p><a href="/inspections">← 返回巡检工作台</a></p>
   <h1 id="tasks-title">巡检任务</h1>
   <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条任务</p>
