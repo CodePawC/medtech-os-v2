@@ -255,8 +255,10 @@ describe('S4 布局与模板基线', () => {
     expect(css).toMatch(/\.sidebar\s*\{[^}]*width:\s*var\(--sidebar-width\)/);
     expect(css).toMatch(/\.nav a svg\s*\{[^}]*width:\s*24px/);
     expect(css).toMatch(/\.nav a svg\s*\{[^}]*height:\s*24px/);
-    expect(css).toContain('body:has(.login-shell) .sidebar');
-    expect(css).toContain('body:has(.login-shell) .bottom-nav');
+    // 登录页用全屏覆盖层（不依赖 :has()，Chrome 109 安全）
+    expect(css).toMatch(/\.login-shell\s*\{[^}]*position:\s*fixed/);
+    expect(css).toMatch(/\.login-shell\s*\{[^}]*inset:\s*0/);
+    expect(css).not.toContain(':has(');
     // base.eta：侧栏 nav.nav 分组 + 固定品牌 + 全部权限条件 + 每项内联 SVG
     expect(base).toContain('<aside class="sidebar"');
     expect(base).toContain('<nav class="nav" aria-label="主导航">');
