@@ -30,6 +30,14 @@ let viewer: string;
 let call: ProjectsCtx['call'];
 let createProject: ProjectsCtx['createProject'];
 
+/** Asia/Shanghai 当日 YYYY-MM-DD（与 view-model shanghaiToday 同口径），用于相对日期避免用例随真实日期漂移。 */
+function shanghaiToday(): string {
+  return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function plusDays(n: number): string {
+  return new Date(Date.parse(`${shanghaiToday()}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+}
+
 beforeAll(async () => {
   c = await setupProjects();
   h = c.h;
@@ -51,9 +59,11 @@ describe('projects API：项目台账主链路（创建/详情/列表/编辑/状
     const name = uniq('影像设备更新项目');
     const beforeAudit = await auditCount(h.pool, `entity = 'project' AND action = 'projects.create'`, []);
     const beforeOutbox = await outboxCount(h.pool, `entity = 'project' AND event_type = 'project.created'`, []);
-    const created = await createProject({ code, name, projectType: 'equipment', budget: '1200000.50', managerName: '张工', department: '设备科', isKeyProject: true, approvalId: 'APR-00000000000000000000', startDate: '2026-01-01', endDate: '2026-12-31', description: '项目说明' });
+    // 预警依赖“今天”（Asia/Shanghai）：结束日期用相对未来日期，避免固定日期跨年后触发“已超过计划结束日期”
+    const endDate = plusDays(30);
+    const created = await createProject({ code, name, projectType: 'equipment', budget: '1200000.50', managerName: '张工', department: '设备科', isKeyProject: true, approvalId: 'APR-00000000000000000000', startDate: '2026-01-01', endDate, description: '项目说明' });
     expect(created.id).toMatch(/^PRJ-[A-Za-z0-9_-]{6,64}$/);
-    expect(created).toMatchObject({ code, name, projectType: 'equipment', projectTypeLabel: '设备类', budget: '1200000.50', managerName: '张工', department: '设备科', status: 'planning', statusLabel: '立项规划', isKeyProject: true, equipmentId: null, approvalId: 'APR-00000000000000000000', startDate: '2026-01-01', endDate: '2026-12-31', description: '项目说明', createdBy: 'USR-T-ADMIN', createdByName: 'it_admin', version: 1, progress: 0, milestoneTotal: 0, milestoneDone: 0, latestReportWeek: null, warningLevel: 'none' });
+    expect(created).toMatchObject({ code, name, projectType: 'equipment', projectTypeLabel: '设备类', budget: '1200000.50', managerName: '张工', department: '设备科', status: 'planning', statusLabel: '立项规划', isKeyProject: true, equipmentId: null, approvalId: 'APR-00000000000000000000', startDate: '2026-01-01', endDate, description: '项目说明', createdBy: 'USR-T-ADMIN', createdByName: 'it_admin', version: 1, progress: 0, milestoneTotal: 0, milestoneDone: 0, latestReportWeek: null, warningLevel: 'none' });
     expect(created.createdAt).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
     expect(await auditCount(h.pool, `entity = 'project' AND entity_id = $1 AND action = 'projects.create' AND entity_version = 1`, [created.id])).toBe(1);
     expect(await outboxCount(h.pool, `entity = 'project' AND entity_id = $1 AND event_type = 'project.created' AND entity_version = 1`, [created.id])).toBe(1);
@@ -172,16 +182,18 @@ describe('projects API：项目台账主链路（创建/详情/列表/编辑/状
 describe('projects API：重点项目监控（里程碑 / 周报 / 预警联动）', () => {
   it('里程碑：新增（pending→0、done→100 归一化、逾期标记）、更新（乐观锁 409、404、终态 422）、进度按里程碑比例计算', async () => {
     const p = await createProject({ name: uniq('里程碑项目'), isKeyProject: true });
+    const pastDue = plusDays(-10);
+    const futureDue = plusDays(60);
     const m1 = await call<{ item: MilestoneItem }>('POST', `/api/v2/projects/${p.id}/milestones`, engineer, { title: '设备到货', dueDate: '2026-03-01', status: 'done', progress: 30, note: '已到货' });
     expect(m1.statusCode).toBe(200);
     expect(m1.body.data!.item).toMatchObject({ projectId: p.id, title: '设备到货', dueDate: '2026-03-01', status: 'done', statusLabel: '已完成', progress: 100, note: '已到货', overdue: false, version: 1 });
     expect(m1.body.data!.item.id).toMatch(/^MS-[A-Za-z0-9_-]{6,64}$/);
     expect(await auditCount(h.pool, `entity = 'project_milestone' AND entity_id = $1 AND action = 'projects.milestone.create' AND entity_version = 1`, [m1.body.data!.item.id])).toBe(1);
     expect(await outboxCount(h.pool, `entity = 'project_milestone' AND entity_id = $1 AND event_type = 'project.milestone.created'`, [m1.body.data!.item.id])).toBe(1);
-    const m2 = await call<{ item: MilestoneItem }>('POST', `/api/v2/projects/${p.id}/milestones`, admin, { title: '安装调试', dueDate: '2026-04-01', status: 'pending', progress: 50 });
+    const m2 = await call<{ item: MilestoneItem }>('POST', `/api/v2/projects/${p.id}/milestones`, admin, { title: '安装调试', dueDate: pastDue, status: 'pending', progress: 50 });
     expect(m2.body.data!.item).toMatchObject({ status: 'pending', progress: 0, version: 1 });
-    expect(m2.body.data!.item.overdue).toBe(true); // 2026-04-01 早于当前（2026-12-30）
-    const m3 = await call<{ item: MilestoneItem }>('POST', `/api/v2/projects/${p.id}/milestones`, admin, { title: '验收', dueDate: '2027-06-01', status: 'in_progress', progress: 40 });
+    expect(m2.body.data!.item.overdue).toBe(true); // 相对过去日期，恒逾期（不随真实日期漂移）
+    const m3 = await call<{ item: MilestoneItem }>('POST', `/api/v2/projects/${p.id}/milestones`, admin, { title: '验收', dueDate: futureDue, status: 'in_progress', progress: 40 });
     expect(m3.body.data!.item).toMatchObject({ status: 'in_progress', progress: 40, overdue: false });
     // 项目进度 = 1/3 = 33%
     const detail = await call<{ item: ProjectItem; milestones: MilestoneItem[] }>('GET', `/api/v2/projects/${p.id}`, viewer);
@@ -193,7 +205,7 @@ describe('projects API：重点项目监控（里程碑 / 周报 / 预警联动�
     expect(stale.statusCode).toBe(409);
     expect(stale.body.error?.code).toBe(ERROR_CODES.VERSION_CONFLICT);
     // 更新为 done → progress 归一化 100，version+1
-    const upd = await call<{ item: MilestoneItem }>('PUT', `/api/v2/projects/${p.id}/milestones/${m3.body.data!.item.id}`, admin, { expectedVersion: 1, title: '验收完成', dueDate: '2027-06-01', status: 'done', progress: 10, note: '通过' });
+    const upd = await call<{ item: MilestoneItem }>('PUT', `/api/v2/projects/${p.id}/milestones/${m3.body.data!.item.id}`, admin, { expectedVersion: 1, title: '验收完成', dueDate: futureDue, status: 'done', progress: 10, note: '通过' });
     expect(upd.statusCode).toBe(200);
     expect(upd.body.data!.item).toMatchObject({ title: '验收完成', status: 'done', progress: 100, version: 2 });
     expect(await auditCount(h.pool, `entity = 'project_milestone' AND entity_id = $1 AND action = 'projects.milestone.update' AND entity_version = 2`, [m3.body.data!.item.id])).toBe(1);

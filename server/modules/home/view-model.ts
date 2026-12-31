@@ -268,11 +268,13 @@ export function buildHomeViewModel(
   const showFinanceNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.FINANCE_READ);
   const showIncentiveNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.INCENTIVE_READ);
   const showUsersNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.USERS_READ);
+  // 顶栏标题与 <title> 共用 it.title：匿名系统状态页显示「系统状态」，登录态（工作台/首次改密）显示「工作台」，与 h1 一致
+  const heading = mode === 'anonymous' ? '系统状态' : '工作台';
   return {
-    title: 'MEDTECH OS v2',
+    title: heading,
     appVersion: '0.1.0',
     environment: env.APP_ENV,
-    heading: mode === 'anonymous' ? '系统状态' : '工作台',
+    heading,
     mode,
     statusState: dbOk ? 'ok' : 'warn',
     statusLabel: dbOk ? '运行正常' : '数据库不可用',

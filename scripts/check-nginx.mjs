@@ -47,6 +47,7 @@ for (let i = 0; i < lines.length; i += 1) {
       parent,
       headers: [],
       hostHeaders: [],
+      cacheControls: [],
       proxyPass: false,
     };
     blocks.push(block);
@@ -60,7 +61,10 @@ for (let i = 0; i < lines.length; i += 1) {
   const current = stack[stack.length - 1];
   if (!current) continue;
   const h = /^\s*add_header\s+([A-Za-z0-9-]+)\s+("[^"]*"|\S+)(?:\s+always)?\s*;/.exec(line);
-  if (h) current.headers.push({ name: h[1], value: h[2] });
+  if (h) {
+    current.headers.push({ name: h[1], value: h[2] });
+    if (h[1].toLowerCase() === 'cache-control') current.cacheControls.push(h[2]);
+  }
   const p = /^\s*proxy_set_header\s+Host\s+(\S+)\s*;/.exec(line);
   if (p) current.hostHeaders.push({ value: p[1], line: i + 1 });
   if (/^\s*proxy_pass\s+/.test(line)) current.proxyPass = true;
@@ -106,6 +110,31 @@ for (const block of proxyBlocks) {
 
 if (proxyBlocks.length === 0) failures.push('未扫描到任何反代 location（proxy_pass），配置解析异常');
 if (locationBlocks.length === 0) failures.push('未扫描到任何 location 块，配置解析异常');
+
+// 静态缓存策略（2027-01-01 .30 热修同步）：/public/ 无指纹资源必须 no-cache（配合 ETag 协商 304），禁止 max-age=3600；
+// /public/htmx/ 为固定版本第三方资源，保持一年 immutable。
+const publicBlocks = locationBlocks.filter((b) => b.name === '/public/');
+const htmxBlocks = locationBlocks.filter((b) => b.name === '/public/htmx/');
+if (publicBlocks.length === 0) failures.push('未扫描到 location /public/ 块，配置解析异常');
+for (const block of publicBlocks) {
+  const label = `location /public/（第 ${block.line} 行）`;
+  if (!block.cacheControls.includes('"no-cache"')) {
+    failures.push(`${label} 的 Cache-Control 必须为 "no-cache"（实际：${block.cacheControls.join(', ') || '无'}）`);
+  }
+  if (block.cacheControls.some((v) => /max-age=\d+/.test(v))) {
+    failures.push(`${label} 不得声明 max-age（实际：${block.cacheControls.join(', ')}；无指纹静态资源必须走 no-cache 协商缓存）`);
+  }
+}
+if (htmxBlocks.length === 0) failures.push('未扫描到 location /public/htmx/ 块，配置解析异常');
+for (const block of htmxBlocks) {
+  const label = `location /public/htmx/（第 ${block.line} 行）`;
+  if (!block.cacheControls.includes('"public, max-age=31536000, immutable"')) {
+    failures.push(`${label} 的 Cache-Control 必须为 "public, max-age=31536000, immutable"（实际：${block.cacheControls.join(', ') || '无'}）`);
+  }
+}
+if (/\bCache-Control\s+"public,\s*max-age=3600"/i.test(lines.join('\n'))) {
+  failures.push('配置仍包含 Cache-Control "public, max-age=3600"（/public/ 必须 no-cache）');
+}
 if (/Referrer-Policy\s+"no-referrer"/i.test(lines.join('\n'))) {
   failures.push('配置仍包含 Referrer-Policy "no-referrer"（必须为 same-origin，否则同源表单 Origin: null 被 CSRF 拒绝）');
 }
