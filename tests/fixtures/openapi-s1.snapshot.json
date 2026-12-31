@@ -4490,6 +4490,22 @@
           "422",
           "429"
         ]
+      },
+      "post": {
+        "tags": [
+          "rbac"
+        ],
+        "summary": "创建用户（初始口令必填；must_change_password=true；写操作走命令处理器 + 审计/outbox 同事务）",
+        "responses": [
+          "201",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
       }
     },
     "/api/v2/users/{id}": {
@@ -4498,6 +4514,60 @@
           "rbac"
         ],
         "summary": "用户详情（含角色与权限点）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/users/{id}/activate": {
+      "post": {
+        "tags": [
+          "rbac"
+        ],
+        "summary": "启用用户（清除登录失败/锁定状态；审计/outbox 同事务）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/users/{id}/deactivate": {
+      "post": {
+        "tags": [
+          "rbac"
+        ],
+        "summary": "停用用户（禁止停用自己/最后一个启用的 admin；吊销全部会话；审计/outbox 同事务）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/users/{id}/reset-password": {
+      "post": {
+        "tags": [
+          "rbac"
+        ],
+        "summary": "重置用户口令（强制下次登录改密；吊销该用户全部现有会话；审计/outbox 同事务）",
         "responses": [
           "200",
           "400",
@@ -7506,6 +7576,59 @@
           "pages"
         ],
         "summary": "SSR 新建招标项目表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/users": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 用户管理页（用户列表 + 创建/重置口令/启停）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 用户创建表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/users/{id}/activate": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 用户启用表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/users/{id}/deactivate": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 用户停用表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/users/{id}/reset-password": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 用户重置口令表单提交",
         "responses": [
           "200"
         ]

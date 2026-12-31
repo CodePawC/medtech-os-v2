@@ -56,7 +56,9 @@ export const PERMISSION_MATRIX: readonly MatrixEndpoint[] = [
   { method: 'DELETE', path: '/api/v2/auth/sessions/:id', permission: PERMISSIONS.AUTH_SESSIONS_REVOKE, requiresSession: true, expected: byPermission(PERMISSIONS.AUTH_SESSIONS_REVOKE) },
   { method: 'GET', path: '/api/v2/users', permission: PERMISSIONS.USERS_READ, requiresSession: true, expected: byPermission(PERMISSIONS.USERS_READ) },
   { method: 'GET', path: '/api/v2/users/:id', permission: PERMISSIONS.USERS_READ, requiresSession: true, expected: byPermission(PERMISSIONS.USERS_READ) },
-  { method: 'PUT', path: '/api/v2/users/:id/roles', permission: PERMISSIONS.USERS_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.USERS_WRITE) },
+  { method: 'GET', path: '/users', permission: PERMISSIONS.USERS_READ, requiresSession: true, expected: byPermission(PERMISSIONS.USERS_READ) },
+  // ---- 用户管理（S2 最小闭环）：角色分配 + 创建/重置口令/启停（写接口仅 admin）----
+  ...eps(PERMISSIONS.USERS_WRITE, true, byPermission(PERMISSIONS.USERS_WRITE), ['PUT /api/v2/users/:id/roles', 'POST /api/v2/users', 'POST /api/v2/users/:id/reset-password', 'POST /api/v2/users/:id/activate', 'POST /api/v2/users/:id/deactivate', 'POST /users', 'POST /users/:id/reset-password', 'POST /users/:id/activate', 'POST /users/:id/deactivate']),
   { method: 'GET', path: '/api/v2/roles', permission: PERMISSIONS.ROLES_READ, requiresSession: true, expected: byPermission(PERMISSIONS.ROLES_READ) },
   { method: 'PUT', path: '/api/v2/roles/:code/permissions', permission: PERMISSIONS.ROLES_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.ROLES_WRITE) },
   { method: 'GET', path: '/api/v2/permissions', permission: PERMISSIONS.ROLES_READ, requiresSession: true, expected: byPermission(PERMISSIONS.ROLES_READ) },

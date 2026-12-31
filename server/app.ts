@@ -12,6 +12,7 @@ import { registerEventsRoutes } from './modules/events/routes.js';
 import { registerAuthRoutes } from './modules/auth/routes.js';
 import { registerRbacRoutes } from './modules/auth/rbac.routes.js';
 import { registerAuthPages } from './modules/auth/pages.js';
+import { registerUsersPages } from './modules/auth/users-pages.js';
 import { registerAuthGuard } from './modules/auth/guard.js';
 import { registerApprovalModule } from './modules/approvals/index.js';
 import { registerMasterDataModule } from './modules/master-data/index.js';
@@ -103,6 +104,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   await registerEventsRoutes(instance, { eventBus, env });
   await registerAuthRoutes(instance, { authService, env });
   await registerRbacRoutes(instance, { rbacService });
+  await registerUsersPages(instance, { rbacService, env });
   await registerAuthPages(instance, { authService });
   const approvalService = await registerApprovalModule(instance, { pool: opts.pool, eventBus });
   await registerMasterDataModule(instance, { pool: opts.pool, eventBus });

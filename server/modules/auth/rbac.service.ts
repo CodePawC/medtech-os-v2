@@ -5,11 +5,15 @@
  * - 角色/权限点变更后会话下一次请求即从 DB 实时读取生效（不缓存整文档）。
  */
 import type pg from 'pg';
+import { randomUUID } from 'node:crypto';
 import { runCommand } from '../../kernel/command.js';
-import { AppError, ERROR_CODES } from '../../shared/errors.js';
+import { AppError, ERROR_CODES, isUniqueViolation } from '../../shared/errors.js';
+import { sha256Hex } from '../../shared/hash.js';
 import { HTTP_STATUS } from '../../config/constants.js';
 import { toUserView, type AuthenticatedPrincipal, type AuthContext } from './auth.types.js';
 import { AUTH_ERROR_CODES, type UserView, type RoleView, type PermissionView } from './schema.js';
+import { validatePasswordStrength } from './password-policy.js';
+import { hashPassword } from './password.js';
 import * as repo from './repository.js';
 import type { UserRow, RoleRow, PermissionRow, AuditRow } from './repository.js';
 
@@ -47,6 +51,155 @@ export class RbacService {
     if (!user) throw new AppError(AUTH_ERROR_CODES.AUTH_USER_NOT_FOUND, HTTP_STATUS.notFound, '用户不存在');
     const [roles, permissions] = await Promise.all([repo.getUserRoles(this.pool, userId), repo.getUserPermissions(this.pool, userId)]);
     return toUserView(user, roles, permissions);
+  }
+
+  /** 建号：口令强度校验 → scrypt 哈希 → 同事务写 users/user_roles/审计/outbox；初始 must_change_password=true。 */
+  async createUser(
+    principal: AuthenticatedPrincipal,
+    input: { username: string; displayName: string; roleCodes: readonly string[]; password: string },
+    ctx: AuthContext = {},
+  ): Promise<UserView> {
+    const username = input.username.trim().toLowerCase();
+    const displayName = input.displayName.trim();
+    const roles = [...new Set(input.roleCodes)].sort();
+    if (roles.length === 0) throw new AppError(ERROR_CODES.VALIDATION_ERROR, HTTP_STATUS.badRequest, '至少需要分配一个角色');
+    const strengthError = validatePasswordStrength(input.password);
+    if (strengthError) throw new AppError(AUTH_ERROR_CODES.AUTH_WEAK_PASSWORD, HTTP_STATUS.badRequest, strengthError);
+    const found = await repo.findRolesByCodes(this.pool, roles);
+    const missing = roles.filter((r) => !found.includes(r));
+    if (missing.length > 0) {
+      throw new AppError(AUTH_ERROR_CODES.AUTH_ROLE_NOT_FOUND, HTTP_STATUS.badRequest, '角色不存在', { roles: missing });
+    }
+    const passwordHash = await hashPassword(input.password);
+    // 确定性口令摘要仅用于幂等请求指纹（scrypt 随机盐哈希每次不同，不能入指纹）；明文口令不进入上下文/审计/outbox；
+    // passwordHash 与新建 id 由 execute 闭包捕获（不进 ctx，不参与幂等指纹）
+    const passwordDigest = sha256Hex(`rbac-password:${input.password}`);
+    try {
+      const result = await runCommand(
+        { pool: this.pool },
+        // 业务载荷（username/displayName/roles/passwordDigest）进入幂等指纹
+        { actor: { id: principal.userId, role: principal.role }, requestId: ctx.requestId, ip: ctx.ip, idempotencyKey: ctx.idempotencyKey, username, displayName, roles, passwordDigest },
+        {
+          name: 'rbac.user.create',
+          async execute(tx, cmd) {
+            // 用户名重复在事务内判定（放在 RESULT 幂等重放之后，保证同 key 重试返回首次结果）
+            const existing = await repo.findUserByUsername(tx.client, cmd.username);
+            if (existing) throw new AppError(ERROR_CODES.CONFLICT, HTTP_STATUS.conflict, '用户名已存在');
+            const userId = `USR-${randomUUID().replace(/-/g, '').slice(0, 20)}`;
+            const row = await repo.insertUser(tx.client, { id: userId, username: cmd.username, displayName: cmd.displayName, passwordHash });
+            for (const code of cmd.roles) await repo.insertUserRole(tx.client, userId, code);
+            await tx.audit({
+              action: 'rbac.user.created',
+              entity: 'user',
+              entityId: userId,
+              entityVersion: row.version,
+              summary: '创建用户',
+              detail: { username: cmd.username, roles: cmd.roles },
+            });
+            await tx.outbox({ eventType: 'rbac.user.created', entity: 'user', entityId: userId, entityVersion: row.version, payload: { username: cmd.username, roles: cmd.roles } });
+            const [roleCodes, permissions] = await Promise.all([repo.getUserRoles(tx.client, userId), repo.getUserPermissions(tx.client, userId)]);
+            return toUserView(row, roleCodes, permissions);
+          },
+        },
+      );
+      return result.result;
+    } catch (err) {
+      if (isUniqueViolation(err)) throw new AppError(ERROR_CODES.CONFLICT, HTTP_STATUS.conflict, '用户名已存在');
+      throw err;
+    }
+  }
+
+  /** 重置口令：强制下次登录改密（must_change_password=true）+ 清失败/锁定 + 吊销该用户全部现有会话（reason=password_reset）。 */
+  async resetUserPassword(principal: AuthenticatedPrincipal, userId: string, newPassword: string, ctx: AuthContext = {}): Promise<UserView> {
+    const strengthError = validatePasswordStrength(newPassword);
+    if (strengthError) throw new AppError(AUTH_ERROR_CODES.AUTH_WEAK_PASSWORD, HTTP_STATUS.badRequest, strengthError);
+    const passwordHash = await hashPassword(newPassword);
+    const passwordDigest = sha256Hex(`rbac-password:${newPassword}`);
+    const result = await runCommand(
+      { pool: this.pool },
+      // 业务载荷（userId/passwordDigest）进入幂等指纹；passwordHash 由 execute 闭包捕获（不进 ctx）；明文口令不进入上下文/审计/outbox
+      { actor: { id: principal.userId, role: principal.role }, requestId: ctx.requestId, ip: ctx.ip, idempotencyKey: ctx.idempotencyKey, userId, passwordDigest },
+      {
+        name: 'rbac.user.reset_password',
+        async execute(tx, cmd) {
+          const locked = await repo.lockUserById(tx.client, cmd.userId);
+          if (!locked) throw new AppError(AUTH_ERROR_CODES.AUTH_USER_NOT_FOUND, HTTP_STATUS.notFound, '用户不存在');
+          const updated = await repo.resetUserPassword(tx.client, cmd.userId, passwordHash);
+          if (!updated) throw new AppError(AUTH_ERROR_CODES.AUTH_USER_NOT_FOUND, HTTP_STATUS.notFound, '用户不存在');
+          const revoked = await repo.revokeUserSessions(tx.client, cmd.userId, 'password_reset');
+          await tx.audit({
+            action: 'rbac.user.password_reset',
+            entity: 'user',
+            entityId: cmd.userId,
+            entityVersion: updated.version,
+            summary: '重置用户口令',
+            detail: { username: updated.username, revokedSessions: revoked },
+          });
+          await tx.outbox({ eventType: 'rbac.user.password_reset', entity: 'user', entityId: cmd.userId, entityVersion: updated.version, payload: { revokedSessions: revoked }, broadcast: false });
+          const [roles, permissions] = await Promise.all([repo.getUserRoles(tx.client, cmd.userId), repo.getUserPermissions(tx.client, cmd.userId)]);
+          return toUserView(updated, roles, permissions);
+        },
+      },
+    );
+    return result.result;
+  }
+
+  /** 启用用户：清失败/锁定计数，version + 1。 */
+  async activateUser(principal: AuthenticatedPrincipal, userId: string, ctx: AuthContext = {}): Promise<UserView> {
+    const result = await runCommand(
+      { pool: this.pool },
+      { actor: { id: principal.userId, role: principal.role }, requestId: ctx.requestId, ip: ctx.ip, idempotencyKey: ctx.idempotencyKey, userId },
+      {
+        name: 'rbac.user.activate',
+        async execute(tx, cmd) {
+          const locked = await repo.lockUserById(tx.client, cmd.userId);
+          if (!locked) throw new AppError(AUTH_ERROR_CODES.AUTH_USER_NOT_FOUND, HTTP_STATUS.notFound, '用户不存在');
+          const updated = await repo.setUserActive(tx.client, cmd.userId, true);
+          if (!updated) throw new AppError(AUTH_ERROR_CODES.AUTH_USER_NOT_FOUND, HTTP_STATUS.notFound, '用户不存在');
+          await tx.audit({ action: 'rbac.user.activated', entity: 'user', entityId: cmd.userId, entityVersion: updated.version, summary: '启用用户', detail: { username: updated.username } });
+          await tx.outbox({ eventType: 'rbac.user.activated', entity: 'user', entityId: cmd.userId, entityVersion: updated.version, payload: { username: updated.username } });
+          const [roles, permissions] = await Promise.all([repo.getUserRoles(tx.client, cmd.userId), repo.getUserPermissions(tx.client, cmd.userId)]);
+          return toUserView(updated, roles, permissions);
+        },
+      },
+    );
+    return result.result;
+  }
+
+  /** 停用用户：禁止停用自己；禁止停用最后一个启用的 admin（锁行防并发）；吊销全部未撤销会话（reason=deactivated）。 */
+  async deactivateUser(principal: AuthenticatedPrincipal, userId: string, ctx: AuthContext = {}): Promise<UserView> {
+    if (principal.userId === userId) throw new AppError(ERROR_CODES.VALIDATION_ERROR, HTTP_STATUS.badRequest, '不能停用当前登录账号');
+    const result = await runCommand(
+      { pool: this.pool },
+      { actor: { id: principal.userId, role: principal.role }, requestId: ctx.requestId, ip: ctx.ip, idempotencyKey: ctx.idempotencyKey, userId },
+      {
+        name: 'rbac.user.deactivate',
+        async execute(tx, cmd) {
+          const activeAdmins = await repo.countActiveAdmins(tx.client, true);
+          const locked = await repo.lockUserById(tx.client, cmd.userId);
+          if (!locked) throw new AppError(AUTH_ERROR_CODES.AUTH_USER_NOT_FOUND, HTTP_STATUS.notFound, '用户不存在');
+          const targetRoles = await repo.getUserRoles(tx.client, cmd.userId);
+          if (locked.is_active && targetRoles.includes('admin') && activeAdmins <= 1) {
+            throw new AppError(ERROR_CODES.CONFLICT, HTTP_STATUS.conflict, '不能停用最后一个启用的管理员');
+          }
+          const updated = await repo.setUserActive(tx.client, cmd.userId, false);
+          if (!updated) throw new AppError(AUTH_ERROR_CODES.AUTH_USER_NOT_FOUND, HTTP_STATUS.notFound, '用户不存在');
+          const revoked = await repo.revokeUserSessions(tx.client, cmd.userId, 'deactivated');
+          await tx.audit({
+            action: 'rbac.user.deactivated',
+            entity: 'user',
+            entityId: cmd.userId,
+            entityVersion: updated.version,
+            summary: '停用用户',
+            detail: { username: updated.username, revokedSessions: revoked },
+          });
+          await tx.outbox({ eventType: 'rbac.user.deactivated', entity: 'user', entityId: cmd.userId, entityVersion: updated.version, payload: { username: updated.username, revokedSessions: revoked }, broadcast: false });
+          const [roles, permissions] = await Promise.all([repo.getUserRoles(tx.client, cmd.userId), repo.getUserPermissions(tx.client, cmd.userId)]);
+          return toUserView(updated, roles, permissions);
+        },
+      },
+    );
+    return result.result;
   }
 
   /** 分配用户角色（整体替换；至少一个角色；角色必须存在）。 */

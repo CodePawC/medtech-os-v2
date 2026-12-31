@@ -53,6 +53,26 @@ export const assignRolesBodySchema = z
   .strict();
 export type AssignRolesBody = z.infer<typeof assignRolesBodySchema>;
 
+/** 用户管理写请求（建号/重置口令）：角色去重与存在性由 service 校验；密码强度由 validatePasswordStrength 校验（弱口令 → 400 AUTH_WEAK_PASSWORD）。 */
+const roleCodeArraySchema = z.array(z.string().min(2).max(32).regex(/^[a-z][a-z0-9_-]+$/)).min(1).max(16);
+
+export const createUserBodySchema = z
+  .object({
+    username: z.string().trim().toLowerCase().min(3).max(64).regex(/^[a-z0-9_.-]+$/),
+    displayName: z.string().trim().min(1).max(100),
+    roleCodes: roleCodeArraySchema,
+    password: z.string().min(1).max(256),
+  })
+  .strict();
+export type CreateUserBody = z.infer<typeof createUserBodySchema>;
+
+export const resetPasswordBodySchema = z
+  .object({
+    newPassword: z.string().min(1).max(256),
+  })
+  .strict();
+export type ResetPasswordBody = z.infer<typeof resetPasswordBodySchema>;
+
 export const setRolePermissionsBodySchema = z
   .object({ permissions: z.array(z.string().min(3).max(64).regex(/^[a-z][a-z0-9_-]*(:[a-z][a-z0-9_-]*)+$/)).max(200) })
   .strict();
@@ -208,6 +228,36 @@ export const loginFormSchema = z
     username: z.string().trim().toLowerCase().min(3).max(64).regex(/^[a-z0-9_.-]+$/),
     password: z.string().min(1).max(256),
     next: z.string().max(512).optional(),
+  })
+  .strict();
+
+/** SSR 用户管理页查询参数：可选 notice（成功提示文案；长度上限防滥用）。 */
+export const usersPageQuerySchema = z
+  .object({
+    notice: z.string().max(200).optional(),
+  })
+  .strict();
+
+export const createUserFormSchema = z
+  .object({
+    username: z.string().trim().toLowerCase().min(3).max(64).regex(/^[a-z0-9_.-]+$/),
+    displayName: z.string().trim().min(1).max(100),
+    password: z.string().min(1).max(256),
+    roleCodes: roleCodeArraySchema,
+    _idempotencyKey: z.string().trim().max(128).optional(),
+  })
+  .strict();
+
+export const resetPasswordFormSchema = z
+  .object({
+    newPassword: z.string().min(1).max(256),
+    _idempotencyKey: z.string().trim().max(128).optional(),
+  })
+  .strict();
+
+export const userActionFormSchema = z
+  .object({
+    _idempotencyKey: z.string().trim().max(128).optional(),
   })
   .strict();
 
