@@ -13,7 +13,7 @@ import { HTTP_STATUS } from '../../config/constants.js';
 import type { RequestPrincipal } from '../../shared/request-auth.js';
 import { hasPermission, PERMISSIONS } from '../../shared/rbac.js';
 import { minioAdapter } from '../../adapters/minio/index.js';
-import { DECISION_QUICK_TEMPLATES } from './definitions/workflow.js';
+import { DECISION_QUICK_TEMPLATES, describeGuardFailure } from './definitions/workflow.js';
 import { URGENCY_OPTIONS } from './definitions/procurement-increase.js';
 import {
   APPROVAL_TYPE_DEFINITIONS,
@@ -28,7 +28,7 @@ import {
 import { LIST_TABS, LIST_TAB_LABELS, type ListTab } from './constants.js';
 import * as repo from './repository.js';
 
-import { buildActions, buildApprovalView, buildFormValues, buildTabViews, canSeeSensitive, toListItemView } from './view-model.js';
+import { buildActions, buildApprovalView, buildFormValues, buildTabViews, buildWorkflowData, canSeeSensitive, toListItemView } from './view-model.js';
 import { ApprovalCommands } from './commands.js';
 import type { AttachOutcome, BroadcastFn, CommandDeps, CommandOutcome, LoadedApproval, RequestCtx } from './types.js';
 import type { ApprovalListItemView, ApprovalView, AttachBody, DecisionBody, ListApprovalsQuery } from './schema.js';
@@ -232,10 +232,23 @@ export class ApprovalService {
   async detailPage(principal: RequestPrincipal, id: string): Promise<Record<string, unknown>> {
     const loaded = await this.load(id);
     const approval = await this.toView(principal, loaded);
+    const isOwnDraft = loaded.app.status === 'draft' && loaded.app.applicant_id === principal.userId;
+    // 草稿因提交守卫不满足而不显示「提交审批」按钮时，给出可操作的暂不可提交原因（模板只展示）。
+    const submitBlockedReason =
+      isOwnDraft && !approval.actions.some((a) => a.action === 'submit')
+        ? describeGuardFailure({
+            type: loaded.app.type,
+            action: 'submit',
+            actorId: principal.userId,
+            applicantId: loaded.app.applicant_id,
+            data: buildWorkflowData(loaded.app, loaded.details),
+          })
+        : null;
     return {
       approval,
       backHref: '/approvals',
-      editHref: loaded.app.status === 'draft' && loaded.app.applicant_id === principal.userId ? `/approvals/${id}/edit` : null,
+      editHref: isOwnDraft ? `/approvals/${id}/edit` : null,
+      submitBlockedReason,
     };
   }
 
@@ -260,6 +273,7 @@ export class ApprovalService {
       fields: def.fields,
       groups: formGroupsFor(t),
       values: { ...def.defaults },
+      submitHint: def.submitHint,
       error: null as string | null,
       idempotencyKey: newSsrKey(),
       expectedVersion: null as number | null,
@@ -284,6 +298,7 @@ export class ApprovalService {
       fields: def.fields,
       groups: formGroupsFor(t),
       values: { ...def.defaults, ...buildFormValues(loaded.app, loaded.details, t) },
+      submitHint: def.submitHint,
       error: null as string | null,
       idempotencyKey: newSsrKey(),
       expectedVersion: loaded.app.version,

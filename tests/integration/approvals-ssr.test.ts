@@ -236,17 +236,67 @@ describe('approvals SSR：错误响应统一 Cache-Control: no-store（400/403/4
     expect(rejectNoComment.headers['cache-control']).toBe('no-store');
     expect(rejectNoComment.body).toContain('form-error');
 
-    // 422：SSR 提交草稿失败（提交守卫：论证过短 → notFoundView）
+    // 422：SSR 提交草稿失败（提交守卫：论证过短 → notFoundView，页面显示业务提示而非「守卫未通过：submit」）
     const shortDraft = await createAs(engineer, { ...validCreate(), details: { ...(validCreate().details as Record<string, unknown>), justification: '太短' }, submit: false });
     const badSubmit = await h.app.inject({ method: 'POST', url: `/approvals/${shortDraft.id}/submit`, headers: formHeaders(engineer), payload: formBody({ expectedVersion: '1', _idempotencyKey: `ssr-it-submit-${Date.now()}` }) });
     expect(badSubmit.statusCode).toBe(422);
     expect(badSubmit.headers['cache-control']).toBe('no-store');
     expect(badSubmit.body).toContain('无法完成操作');
+    expect(badSubmit.body).toContain('论证说明不少于 10 字');
+    expect(badSubmit.body).not.toContain('守卫未通过：submit');
 
     // 决策接口的 422 错误路径（守卫）仍走 JSON API 且 no-store（全局错误处理器）
     const apiReject = await decide(admin, submitted.id, { action: 'reject', comment: '   ', expectedVersion: 2 });
     expect(apiReject.statusCode).toBe(422);
     expect(apiReject.headers['cache-control']).toBe('no-store');
     expect(apiReject.json()).toMatchObject({ success: false, error: { code: ERROR_CODES.STATE_GUARD_FAILED } });
+  });
+
+  it('SSR 采购增配守卫业务提示：4 字论证「保存并提交」→ 422 页面显示可操作文案（非「守卫未通过：submit」）；≥10 字且单价>0 提交成功', async () => {
+    const base = formFields({ intent: 'submit', justification: '论证说明', unitPrice: '12000.00', budgetAmount: '50000.00' });
+    const bad = await h.app.inject({ method: 'POST', url: '/approvals', headers: formHeaders(engineer), payload: formBody(base) });
+    expect(bad.statusCode, bad.body).toBe(422);
+    expect(bad.headers['cache-control']).toBe('no-store');
+    expect(bad.body).toContain('form-error');
+    expect(bad.body).toContain('论证说明不少于 10 字');
+    expect(bad.body).not.toContain('守卫未通过：submit');
+    // 表单底部常驻提交提示（定义驱动 submitHint）
+    const newPage = await h.app.inject({ method: 'GET', url: '/approvals/new?type=procurement_increase', headers: sessionCookie(engineer) });
+    expect(newPage.body).toContain('提交前需单价大于 0 且论证说明不少于 10 字');
+    expect(newPage.body).toContain('data-submit-hint');
+
+    const ok = await h.app.inject({ method: 'POST', url: '/approvals', headers: formHeaders(engineer), payload: formBody({ ...base, justification: '设备老化导致检查排队，需增配以保障临床诊疗需求。', _idempotencyKey: `ssr-it-ok-${Date.now()}` }) });
+    expect(ok.statusCode, ok.body).toBe(302);
+    const id = String(ok.headers.location).split('/').pop() as string;
+    const row = await h.app.inject({ method: 'GET', url: `/api/v2/approvals/${id}`, headers: sessionCookie(engineer) });
+    expect((row.json() as { data: { approval: { status: string; version: number } } }).data.approval).toMatchObject({ status: 'pending_dept', version: 2 });
+  });
+
+  it('SSR 草稿守卫不满足：编辑保存并提交 → 422 业务文案；详情页无提交按钮但展示暂不可提交原因；编辑修正后保存并提交成功', async () => {
+    const created = await createAs(engineer, { ...validCreate(), submit: false, details: { ...(validCreate().details as Record<string, unknown>), justification: '论证说明' } });
+    const id = created.id;
+    const detail = await h.app.inject({ method: 'GET', url: `/approvals/${id}`, headers: sessionCookie(engineer) });
+    expect(detail.statusCode, detail.body).toBe(200);
+    expect(detail.body).not.toContain(`action="/approvals/${id}/submit"`);
+    expect(detail.body).toContain('data-submit-blocked');
+    expect(detail.body).toContain('论证说明不少于 10 字');
+    expect(detail.body).not.toContain('守卫未通过：submit');
+    // 编辑页：渲染 submitHint；保存并提交（4 字论证）→ 422 回显业务文案（使用页面隐藏域版本与幂等键）
+    const edit = await h.app.inject({ method: 'GET', url: `/approvals/${id}/edit`, headers: sessionCookie(engineer) });
+    expect(edit.statusCode, edit.body).toBe(200);
+    expect(edit.body).toContain('提交前需单价大于 0 且论证说明不少于 10 字');
+    const editKey = hidden(edit.body, '_idempotencyKey');
+    const bad = await h.app.inject({ method: 'POST', url: `/approvals/${id}`, headers: formHeaders(engineer), payload: formBody(formFields({ expectedVersion: hidden(edit.body, 'expectedVersion'), _idempotencyKey: editKey, intent: 'submit', justification: '论证说明' })) });
+    expect(bad.statusCode, bad.body).toBe(422);
+    expect(bad.body).toContain('论证说明不少于 10 字');
+    expect(bad.body).not.toContain('守卫未通过：submit');
+    // 修正论证后重新打开编辑页（版本已变）保存并提交 → 302，pending_dept
+    const edit2 = await h.app.inject({ method: 'GET', url: `/approvals/${id}/edit`, headers: sessionCookie(engineer) });
+    expect(edit2.statusCode, edit2.body).toBe(200);
+    const key2 = hidden(edit2.body, '_idempotencyKey');
+    const good = await h.app.inject({ method: 'POST', url: `/approvals/${id}`, headers: formHeaders(engineer), payload: formBody(formFields({ expectedVersion: hidden(edit2.body, 'expectedVersion'), _idempotencyKey: key2, intent: 'submit', justification: '设备老化导致检查排队，需增配以保障临床诊疗需求。' })) });
+    expect(good.statusCode, good.body).toBe(302);
+    const row = await h.app.inject({ method: 'GET', url: `/api/v2/approvals/${id}`, headers: sessionCookie(engineer) });
+    expect((row.json() as { data: { approval: { status: string; version: number } } }).data.approval).toMatchObject({ status: 'pending_dept' });
   });
 });

@@ -204,6 +204,22 @@ describe('approvals 集成：完整审批链路（创建 → 提交 → 科室 �
     expect(afterArchive.json()).toMatchObject({ success: false, error: { code: ERROR_CODES.STATE_INVALID_TRANSITION } });
   });
 
+  it('提交守卫业务文案（API）：采购 4 字论证 → 422 message 含「论证说明不少于 10 字」且非「守卫未通过：submit」；≥10 字且单价>0 → 200 pending_dept', async () => {
+    const body = validCreate();
+    const short = await createAs(engineer, { ...body, submit: false, details: { ...(body.details as Record<string, unknown>), unitPrice: '12000.00', justification: '论证说明' } });
+    const bad = await h.app.inject({ method: 'POST', url: `/api/v2/approvals/${short.id}/submit`, headers: authHeaders(engineer), payload: { expectedVersion: 1 } });
+    expect(bad.statusCode, bad.body).toBe(422);
+    const err = (bad.json() as { error: { code: string; message: string } }).error;
+    expect(err.code).toBe(ERROR_CODES.STATE_GUARD_FAILED);
+    expect(err.message).toContain('论证说明不少于 10 字');
+    expect(err.message).toContain('当前 4 字');
+    expect(err.message).not.toBe('守卫未通过：submit');
+    const ok = await createAs(engineer, { ...body, submit: false, details: { ...(body.details as Record<string, unknown>), unitPrice: '12000.00', justification: '设备老化导致检查排队，需增配以保障临床诊疗需求。' } });
+    const sub = await h.app.inject({ method: 'POST', url: `/api/v2/approvals/${ok.id}/submit`, headers: authHeaders(engineer), payload: { expectedVersion: 1 } });
+    expect(sub.statusCode, sub.body).toBe(200);
+    expect((sub.json() as { data: { approval: { status: string; version: number } } }).data.approval).toMatchObject({ status: 'pending_dept', version: 2 });
+  });
+
   it('提交守卫：单价 0 或论证 < 10 字时草稿可保存但提交被拒 422 STATE_GUARD_FAILED', async () => {
     const body = validCreate();
     const created = await createAs(engineer, {

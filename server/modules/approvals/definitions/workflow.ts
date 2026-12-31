@@ -103,6 +103,57 @@ const hasSubmittableDetails = ({ data }: { data: ApprovalWorkflowData }): boolea
 const rejectCommentRequired = ({ ctx }: { ctx: ApprovalWorkflowCtx }): boolean =>
   (ctx.comment ?? '').trim().length > 0;
 
+/** 提交守卫可操作提示：按审批类型与明细缺失项生成业务文案（不改 kernel 通用错误语义，由 approvals 层转换）。 */
+export interface GuardFailureInput {
+  readonly type: string;
+  readonly action: 'submit' | 'approve' | 'reject' | 'archive';
+  readonly actorId: string;
+  readonly applicantId: string;
+  readonly data: ApprovalWorkflowData;
+  readonly comment?: string;
+}
+
+/** 提交守卫业务提示：与各类型 submitHint / buildGuardData 的 extraOk 条件保持一致。 */
+const SUBMIT_HINT: Record<string, string> = {
+  procurement_increase: '提交前需单价大于 0 且论证说明不少于 10 字',
+  part_replacement: '提交前需预估配件单价大于 0、故障现象不少于 5 字且技术鉴定不少于 10 字',
+  scrap_disposal: '提交前需技术鉴定详述不少于 10 字',
+  loan_extension: '提交前需填写申请延期至日期且延期原因不少于 10 字（不得早于原定归还日期）',
+  overdue_filing: '提交前需填写 72 小时稳定性检验机构、检测报告编号与特许准用截止日期，且稳定性测试结论与电气安全鉴定不少于 10 字',
+  return_factory_repair: '提交前需预估大修总预算大于 0、临床必要性不少于 10 字且风险分析不少于 5 字',
+};
+
+/** 返回守卫失败的业务提示；守卫通过返回 null。 */
+export function describeGuardFailure(input: GuardFailureInput): string | null {
+  const { type, action, actorId, applicantId, data, comment } = input;
+  if (action === 'approve') return actorId === applicantId ? '申请人不得审批本人提交的申请' : null;
+  if (action === 'reject') {
+    if (actorId === applicantId) return '申请人不得审批本人提交的申请';
+    if ((comment ?? '').trim().length === 0) return '驳回必须填写审批意见';
+    return null;
+  }
+  if (action !== 'submit') return null;
+  if (actorId !== applicantId) return '仅申请人可提交本人发起的申请';
+  const issues: string[] = [];
+  const amount = data.amountCents ?? data.unitPriceCents ?? 0;
+  if (!(amount > 0)) {
+    const label: Record<string, string> = {
+      procurement_increase: '单价',
+      part_replacement: '预估配件单价',
+      return_factory_repair: '预估大修总预算',
+    };
+    issues.push(`${label[type] ?? '金额'}需大于 0`);
+  }
+  const textLen = data.justification.trim().length;
+  if (textLen < 10) issues.push(`论证/鉴定说明不少于 10 字（当前 ${textLen} 字）`);
+  if (data.extraOk === false) issues.push('类型附加条件未满足');
+  if (issues.length > 0) {
+    const hint = SUBMIT_HINT[type];
+    return hint ? `${hint}（${issues.join('；')}）` : `提交前需：${issues.join('；')}`;
+  }
+  return null;
+}
+
 const STAFF_ROLES = ['admin', 'engineer'] as const;
 const FINAL_ROLES = ['admin'] as const;
 

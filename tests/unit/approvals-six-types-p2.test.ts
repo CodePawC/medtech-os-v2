@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { APPROVAL_TYPE_DEFINITIONS } from '../../server/modules/approvals/definitions/index.js';
-import { approvalWorkflow, DECISION_QUICK_TEMPLATES, type ApprovalWorkflowData } from '../../server/modules/approvals/definitions/workflow.js';
+import { approvalWorkflow, DECISION_QUICK_TEMPLATES, describeGuardFailure, type ApprovalWorkflowData } from '../../server/modules/approvals/definitions/workflow.js';
 import { canExecute } from '../../server/kernel/state-machine.js';
 import { buildWorkflowData } from '../../server/modules/approvals/view-model.js';
 import type { ApplicationRow } from '../../server/modules/approvals/repository.js';
@@ -69,5 +69,33 @@ describe('S3-c 守卫：buildGuardData 6 类 + 共用状态机 hasSubmittableDet
     const proc = buildWorkflowData({ ...app, type: 'procurement_increase' }, { ...DETAILS.procurement_increase });
     expect(proc.unitPriceCents).toBe(123456);
     expect(proc.amountCents).toBe(123456);
+  });
+
+  it('守卫失败业务提示（describeGuardFailure）：采购 4 字论证给可操作文案；6 类各自缺失项均有明确提示；守卫通过返回 null', () => {
+    const guardOf = (type: SixType, patch: Record<string, unknown> = {}) => {
+      const wf = dataOf(type, patch);
+      return describeGuardFailure({ type, action: 'submit', actorId: 'USR-A', applicantId: 'USR-A', data: wf });
+    };
+    const short = guardOf('procurement_increase', { justification: '论证说明' });
+    expect(short).toContain('论证说明不少于 10 字');
+    expect(short).toContain('当前 4 字');
+    expect(short).not.toBe('守卫未通过：submit');
+    expect(guardOf('procurement_increase', { unitPrice: '0.00' })).toContain('单价需大于 0');
+    expect(guardOf('procurement_increase')).toBeNull();
+    expect(guardOf('part_replacement', { faultSymptoms: '短' })).toContain('故障现象不少于 5 字');
+    expect(guardOf('part_replacement', { technicalAssessment: '短' })).toContain('技术鉴定不少于 10 字');
+    expect(guardOf('part_replacement')).toBeNull();
+    expect(guardOf('scrap_disposal', { technicalEvaluation: '太短' })).toContain('技术鉴定详述不少于 10 字');
+    expect(guardOf('scrap_disposal')).toBeNull();
+    expect(guardOf('loan_extension', { requestedDueDate: '2026-04-01' })).toContain('不得早于原定归还日期');
+    expect(guardOf('loan_extension', { extensionReason: '太短' })).toContain('延期原因不少于 10 字');
+    expect(guardOf('loan_extension')).toBeNull();
+    expect(guardOf('overdue_filing', { stabilityTestAgency: '' })).toContain('72 小时稳定性检验机构');
+    expect(guardOf('overdue_filing')).toBeNull();
+    expect(guardOf('return_factory_repair', { clinicalRiskAnalysis: '短' })).toContain('风险分析不少于 5 字');
+    expect(guardOf('return_factory_repair')).toBeNull();
+    expect(describeGuardFailure({ type: 'procurement_increase', action: 'submit', actorId: 'USR-B', applicantId: 'USR-A', data: dataOf('procurement_increase') })).toContain('仅申请人');
+    expect(describeGuardFailure({ type: 'procurement_increase', action: 'reject', actorId: 'USR-B', applicantId: 'USR-A', data: dataOf('procurement_increase'), comment: ' ' })).toContain('驳回必须填写审批意见');
+    expect(describeGuardFailure({ type: 'procurement_increase', action: 'approve', actorId: 'USR-A', applicantId: 'USR-A', data: dataOf('procurement_increase') })).toContain('申请人不得审批');
   });
 });

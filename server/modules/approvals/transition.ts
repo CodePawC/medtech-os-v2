@@ -6,9 +6,16 @@
  */
 import type pg from 'pg';
 import { executeTransition } from '../../kernel/state-machine.js';
-import { AppError, ERROR_CODES } from '../../shared/errors.js';
+import { AppError, ERROR_CODES, unprocessable } from '../../shared/errors.js';
 import { HTTP_STATUS } from '../../config/constants.js';
-import { approvalWorkflow, nodeOfStatus, APPROVAL_ACTION_LABELS, type ApprovalWorkflowCtx, type ApprovalWorkflowData } from './definitions/workflow.js';
+import {
+  approvalWorkflow,
+  nodeOfStatus,
+  describeGuardFailure,
+  APPROVAL_ACTION_LABELS,
+  type ApprovalWorkflowCtx,
+  type ApprovalWorkflowData,
+} from './definitions/workflow.js';
 import { APPROVAL_ENTITY } from './constants.js';
 import * as repo from './repository.js';
 import type { ApplicationRow, DetailsRow } from './repository.js';
@@ -66,6 +73,20 @@ export async function runTransition(tx: TransitionTx, input: RunTransitionInput)
       });
       newVersion = await tx.updateWithVersion('approval_applications', app.id, expectedVersion, statusSet.setSql, statusSet.params);
     },
+  }).catch((err: unknown): never => {
+    // 仅转换 approvals 的守卫失败文案（kernel 通用语义不变）；API 与 SSR 均经此处，同时生效。
+    if (err instanceof AppError && err.code === ERROR_CODES.STATE_GUARD_FAILED) {
+      const message = describeGuardFailure({
+        type: app.type,
+        action,
+        actorId: actor.id,
+        applicantId: app.applicant_id,
+        data: wfData,
+        comment: ctx.comment,
+      });
+      if (message) throw unprocessable(ERROR_CODES.STATE_GUARD_FAILED, message, err.details);
+    }
+    throw err;
   });
   const comment = (ctx.comment ?? '').trim();
   await repo.insertApprovalAudit(tx.client, {
