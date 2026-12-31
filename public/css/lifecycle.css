@@ -197,7 +197,27 @@
   min-height: var(--touch-min);
 }
 
-/* ---- 移动端单断点（≤768px）：统计卡 2 列、分区导航横向滚动、按钮铺满 ---- */
+/* ---- 宽屏断点（≥1100px）：全生命周期详情 kv 双列舒展 ---- */
+@media (min-width: 1100px) {
+  .lc-detail .kv {
+    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+  }
+}
+
+/* ---- 宽屏与平板断点（≥1360px 宽屏 6 列 / ≤960px 平板 2 列）：6 卡组无孤卡 ---- */
+@media (min-width: 1360px) {
+  .lc-stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .lc-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- 移动端单断点（≤768px）：统计卡 2 列、分区导航换行自动折行不横向溢出、按钮铺满 ---- */
 @media (max-width: 768px) {
   .lc-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -208,13 +228,13 @@
   }
 
   .lc-subnav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap;
+    overflow-x: visible;
   }
 
   .lc-subnav a {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
   .lc-actions .button,

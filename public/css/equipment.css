@@ -68,6 +68,24 @@
   border-top: 1px solid var(--color-border);
 }
 
+/* ---- 宽屏断点（≥1100px）：设备详情/履历列表双列舒展，履历时间线双列 ---- */
+@media (min-width: 1100px) {
+  .equipment-hero ~ .panel .kv {
+    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+  }
+
+  .equipment-hero ~ .panel .timeline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+  }
+
+  .equipment-hero ~ .panel .timeline-item {
+    flex: 1 1 360px;
+    min-width: 0;
+  }
+}
+
 @media (max-width: 768px) {
   .equipment-card .action-bar .button {
     flex: 1 1 auto;

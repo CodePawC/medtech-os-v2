@@ -247,6 +247,31 @@
   color: var(--color-primary-strong);
 }
 
+/* ---- 宽屏断点（≥1100px）：里程碑/投标人/项目卡片多列舒展，周报列表双列，详情 kv 双列 ---- */
+@media (min-width: 1100px) {
+  .milestone-card .edit-details,
+  .bidder-card .edit-details {
+    margin-top: auto;
+  }
+
+  .milestone-card,
+  .bidder-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .project-detail .kv,
+  .tender-detail .kv {
+    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+  }
+
+  .report-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+}
+
 /* ---- 移动端单断点（≤768px）：操作按钮铺满、表单项全宽便于触控 ---- */
 @media (max-width: 768px) {
   .project-meta,

@@ -43,6 +43,13 @@
   border-color: var(--color-primary);
 }
 
+/* ---- 宽屏断点（≥1100px）：基础档案详情 kv 双列舒展 ---- */
+@media (min-width: 1100px) {
+  .master-hero ~ section .master-card .kv {
+    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 768px) {
   .master-card .action-bar .button {
     flex: 1 1 auto;
