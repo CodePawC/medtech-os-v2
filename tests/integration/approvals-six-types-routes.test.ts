@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createHarness, login, authHeaders, sessionCookie, type TestHarness } from './auth-fixture.js';
 import { createAs, decide } from './approvals-fixture.js';
 import { ERROR_CODES } from '../../server/shared/errors.js';
-import { NEW_TYPES, DETAILS, bodyOf, formHeaders } from '../helpers/approvals-six-it-fixtures.js';
+import { NEW_TYPES, DETAILS, bodyOf, formHeaders, type T } from '../helpers/approvals-six-it-fixtures.js';
 
 /**
  * S3-c 审批 6 类集成测试（二）：权限 401/403/404/400、幂等重放/409、并发双决策、列表 type= 筛选（API+SSR）、详情脱敏、6 类 SSR 表单/详情/决策/打印页。
@@ -162,6 +162,27 @@ describe('S3-c 集成：6 类 SSR 表单/详情/决策/打印页', () => {
     const emptyType = await h.app.inject({ method: 'GET', url: '/approvals/new?type=', headers: sessionCookie(engineer) });
     expect(emptyType.statusCode).toBe(200);
     expect(emptyType.body).toContain('发起采购增配申请');
+  });
+
+  it('提交守卫业务文案（API 6 类）：缺关键项 → 422 业务提示（非「守卫未通过：submit」）；合法草稿提交成功 pending_dept', async () => {
+    const draftCases: Array<{ type: T; patch: Record<string, unknown>; expectText: string }> = [
+      { type: 'part_replacement', patch: { partEstimatedCost: '0.00' }, expectText: '预估配件单价需大于 0' },
+    ];
+    // API schema 已拦截的字段（technicalAssessment/technicalEvaluation/延期日期倒序等）无法存成非法草稿；
+    // 可存成非法草稿的守卫场景：采购（单价 0/论证<10）、配件（配件单价 0）。6 类全部文案分支由单测覆盖。
+    for (const c of draftCases) {
+      const draft = await createAs(h, engineer, bodyOf(c.type, { submit: false, details: { ...DETAILS[c.type], ...c.patch } }));
+      const bad = await h.app.inject({ method: 'POST', url: `/api/v2/approvals/${draft.id}/submit`, headers: authHeaders(engineer), payload: { expectedVersion: 1 } });
+      expect(bad.statusCode, `${c.type}: ${bad.body}`).toBe(422);
+      const err = (bad.json() as { error: { code: string; message: string } }).error;
+      expect(err.code).toBe(ERROR_CODES.STATE_GUARD_FAILED);
+      expect(err.message).toContain(c.expectText);
+      expect(err.message).not.toBe('守卫未通过：submit');
+      const ok = await createAs(h, engineer, bodyOf(c.type, { submit: false }));
+      const sub = await h.app.inject({ method: 'POST', url: `/api/v2/approvals/${ok.id}/submit`, headers: authHeaders(engineer), payload: { expectedVersion: 1 } });
+      expect(sub.statusCode, `${c.type}: ${sub.body}`).toBe(200);
+      expect((sub.json() as { data: { approval: { status: string; version: number } } }).data.approval).toMatchObject({ status: 'pending_dept', version: 2 });
+    }
   });
 
   it('SSR 表单提交（含隐藏域 type）：6 类分别 POST /approvals → 302 详情；超期 partsReplacedText 落子表；配件报价 q1_* 落 quotations', async () => {

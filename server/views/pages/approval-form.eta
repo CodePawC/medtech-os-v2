@@ -59,6 +59,7 @@
   </fieldset>
 <% } %>
     <div class="form-actions">
+      <% if (it.submitHint) { %><p class="hint" data-submit-hint><%= it.submitHint %></p><% } %>
       <button type="submit" name="intent" value="draft" class="button button-neutral">保存草稿</button>
       <button type="submit" name="intent" value="submit" class="button button-primary">保存并提交</button>
       <a class="button button-neutral" href="<%= it.cancelHref %>">取消</a>

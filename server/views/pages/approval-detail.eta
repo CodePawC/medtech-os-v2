@@ -22,6 +22,9 @@
   <% } %>
     <a class="button button-neutral" href="/approvals/<%= it.approval.id %>/print">打印</a>
   </div>
+<% if (it.submitBlockedReason) { %>
+  <p class="hint" role="status" data-submit-blocked><%= it.submitBlockedReason %></p>
+<% } %>
 </section>
 
 <section class="panel" aria-labelledby="info-title">
