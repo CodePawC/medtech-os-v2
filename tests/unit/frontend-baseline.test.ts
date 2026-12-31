@@ -307,9 +307,10 @@ describe('S4 布局与模板基线', () => {
 
   it('P4 多断点响应式：宽屏内容区/中间断点紧凑侧栏/矮屏一屏可见/顶栏去重', () => {
     const css = read('public/css/tokens.css');
-    // 默认（1101–1599）内容区 1280；≥1600 放宽到 1440；769–1100 侧栏 200px + 内容区 100%
+    // 默认（1101–1599）内容区 1280；≥1600 铺满内容区（100%，不再固定 1440 留白）；769–1100 侧栏 200px + 内容区 100%
     expect(css).toMatch(/:root\s*\{[^}]*--content-max:\s*1280px/);
-    expect(css).toMatch(/@media \(min-width: 1600px\)\s*\{\s*:root\s*\{[^}]*--content-max:\s*1440px/);
+    expect(css).toMatch(/@media \(min-width: 1600px\)\s*\{\s*:root\s*\{[^}]*--content-max:\s*100%/);
+    expect(css).not.toContain('--content-max: 1440px');
     expect(css).toMatch(/@media \(max-width: 1100px\)\s*\{\s*:root\s*\{[^}]*--sidebar-width:\s*200px[^}]*--content-max:\s*100%/);
     // 769–1100 与矮屏（≤1000 高）侧栏紧凑节奏：导航 gap 2px，分组标题读屏可见
     expect(css).toContain('@media (min-width: 769px) and (max-width: 1100px)');

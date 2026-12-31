@@ -153,11 +153,17 @@ describe('app routes + CSP (integration)', () => {
     expect(anon.statusCode).toBe(200);
     expect(anon.body).toContain('当前未登录');
     expect(anon.body).toContain('<h1 id="home-title">系统状态</h1>');
+    expect(anon.body).toContain('<p class="topbar-title">系统状态</p>');
+    expect(anon.body).toContain('<title>系统状态</title>');
     expect(anon.body).not.toContain('我的待办');
     const token = await login('it_viewer');
     const authed = await app.inject({ method: 'GET', url: '/', headers: { cookie: `${SESSION_COOKIE}=${token}` } });
     expect(authed.statusCode).toBe(200);
     expect(authed.body).toContain('<h1 id="home-title">工作台</h1>');
+    // 顶栏标题与 <title> 同为「工作台」（与 h1 一致；MEDTECH OS v2 仍由侧栏品牌/页脚保留）
+    expect(authed.body).toContain('<p class="topbar-title">工作台</p>');
+    expect(authed.body).toContain('<title>工作台</title>');
+    expect(authed.body).toContain('MEDTECH OS v2');
     expect(authed.body).toContain('已登录');
     expect(authed.body).toContain('it_viewer');
     // 工作台内容：我的待办（viewer 无待办 → 空态）/ 我发起的 / 模块入口 / 折叠系统状态
