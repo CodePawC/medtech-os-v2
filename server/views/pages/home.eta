@@ -74,6 +74,21 @@
 <p class="form-error" role="alert"><%= it.workbench.warning %></p>
 <% } %>
 
+<section class="panel workbench-stats" aria-labelledby="stats-title">
+  <h2 id="stats-title">工作台概览</h2>
+  <ul class="workbench-stat-grid">
+<% for (const stat of it.workbench.stats) { %>
+    <li>
+      <a class="workbench-stat workbench-stat-<%= stat.tone %>" href="<%= stat.href %>">
+        <span class="workbench-stat-label"><%= stat.label %></span>
+        <span class="workbench-stat-figure"><strong class="workbench-stat-value"><%= stat.value %></strong><span class="workbench-stat-unit"><%= stat.unit %></span></span>
+        <span class="workbench-stat-hint"><%= stat.hint %></span>
+      </a>
+    </li>
+<% } %>
+  </ul>
+</section>
+
 <section class="panel" aria-labelledby="pending-title">
   <h2 id="pending-title">我的待办（<%= it.workbench.pending.total %>）</h2>
 <% if (it.workbench.pending.isEmpty) { %>

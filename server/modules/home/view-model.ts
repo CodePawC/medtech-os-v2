@@ -84,6 +84,18 @@ export interface HomeEntry {
   readonly href: string;
 }
 
+/** 工作台顶部统计卡（纯展示；数据全部来自现有 HomeWorkbenchInput，查询失败/无权限降级为 '—'，不误显 0）。 */
+export interface HomeWorkbenchStat {
+  readonly key: 'pending' | 'submitted' | 'unread' | 'workorders';
+  readonly label: string;
+  readonly value: string;
+  readonly unit: string;
+  readonly href: string;
+  readonly tone: 'primary' | 'warn' | 'ok' | 'neutral';
+  readonly available: boolean;
+  readonly hint: string;
+}
+
 export interface HomeWorkbenchView {
   readonly pending: HomeApprovalSection;
   readonly submitted: HomeApprovalSection;
@@ -93,6 +105,7 @@ export interface HomeWorkbenchView {
   readonly warning: string | null;
   readonly notices: { readonly canRead: boolean; readonly unreadCount: number | null; readonly href: string; readonly summary: string };
   readonly workorders: { readonly canRead: boolean; readonly total: number | null; readonly href: string; readonly summary: string };
+  readonly stats: readonly HomeWorkbenchStat[];
 }
 
 export interface HomeWorkbenchInput {
@@ -197,7 +210,39 @@ export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbench
     href: '/workorders',
     summary: workorderTotal !== null && workorderTotal > 0 ? `工单池共 ${workorderTotal} 条` : '暂无工单',
   };
-  return { pending, submitted, allSubmittedHref: '/approvals?tab=my_submitted', entries, canCreate, warning, notices, workorders };
+  const approvalStat = (key: 'pending' | 'submitted', label: string, section: HomeApprovalSection, href: string): HomeWorkbenchStat => {
+    const available = key === 'pending' ? input.pending !== null : input.submitted !== null;
+    return {
+      key,
+      label,
+      value: available ? String(section.total) : '—',
+      unit: '项',
+      href,
+      tone: available && section.total > 0 ? 'primary' : 'neutral',
+      available,
+      hint: available ? (section.total > 0 ? '点击查看列表' : '暂无记录') : '审批数据暂不可用',
+    };
+  };
+  const countStat = (key: 'unread' | 'workorders', label: string, count: number | null, canRead: boolean, href: string, unit: string, toneWhenPositive: 'warn' | 'ok'): HomeWorkbenchStat => {
+    const available = count !== null;
+    return {
+      key,
+      label,
+      value: available ? String(count) : '—',
+      unit,
+      href,
+      tone: available && count > 0 ? toneWhenPositive : 'neutral',
+      available,
+      hint: available ? (count > 0 ? '点击查看' : '暂无记录') : canRead ? '查询暂不可用' : '无权限查看',
+    };
+  };
+  const stats: HomeWorkbenchStat[] = [
+    approvalStat('pending', '我的待办', pending, '/approvals'),
+    approvalStat('submitted', '我发起的', submitted, '/approvals?tab=my_submitted'),
+    countStat('unread', '未读公告', unread, canReadNotices, '/notices', '条', 'warn'),
+    countStat('workorders', '工单池', workorderTotal, canReadWorkorders, '/workorders', '单', 'ok'),
+  ];
+  return { pending, submitted, allSubmittedHref: '/approvals?tab=my_submitted', entries, canCreate, warning, notices, workorders, stats };
 }
 
 export function buildHomeViewModel(

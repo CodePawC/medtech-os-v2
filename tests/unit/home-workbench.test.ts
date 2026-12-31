@@ -271,4 +271,41 @@ describe('首页视图模型：工作台', () => {
     expect(toHomeApprovalItem(approval({ type: 'procurement_increase' })).typeLabel).toBe('采购增配');
     expect(toHomeApprovalItem(approval({ type: 'other_type' })).typeLabel).toBe('other_type');
   });
+
+  it('stats 统计卡：4 张卡顺序固定，数值来自现有输入；查询失败/无权限降级为「—」且不误显 0', () => {
+    const full = buildHomeWorkbenchView({ principal: ENGINEER, pending: list([approval()], 7), submitted: list([approval()], 1), noticeUnread: 3, workorderTotal: 4 });
+    expect(full.stats.map((s) => [s.key, s.label, s.value, s.unit, s.href, s.tone, s.available])).toEqual([
+      ['pending', '我的待办', '7', '项', '/approvals', 'primary', true],
+      ['submitted', '我发起的', '1', '项', '/approvals?tab=my_submitted', 'primary', true],
+      ['unread', '未读公告', '3', '条', '/notices', 'warn', true],
+      ['workorders', '工单池', '4', '单', '/workorders', 'ok', true],
+    ]);
+
+    // 审批查询失败（null）→ value='—'、available=false、hint 为审批数据暂不可用；同时 warning 仍存在
+    const approvalDown = buildHomeWorkbenchView({ principal: ENGINEER, pending: null, submitted: null, noticeUnread: 0, workorderTotal: 0 });
+    expect(approvalDown.warning).toContain('审批数据暂时不可用');
+    expect(approvalDown.stats[0]).toMatchObject({ key: 'pending', value: '—', available: false, hint: '审批数据暂不可用', tone: 'neutral' });
+    expect(approvalDown.stats[1]).toMatchObject({ key: 'submitted', value: '—', available: false, hint: '审批数据暂不可用', tone: 'neutral' });
+    expect(approvalDown.stats[2]).toMatchObject({ key: 'unread', value: '0', available: true, tone: 'neutral', hint: '暂无记录' });
+    expect(approvalDown.stats[3]).toMatchObject({ key: 'workorders', value: '0', available: true, tone: 'neutral', hint: '暂无记录' });
+
+    // 未读公告/工单查询失败（null）→ 有权限但查询失败
+    const countsDown = buildHomeWorkbenchView({ principal: ENGINEER, pending: list([], 0), submitted: list([], 0), noticeUnread: null, workorderTotal: null });
+    expect(countsDown.stats[0]).toMatchObject({ value: '0', available: true, tone: 'neutral', hint: '暂无记录' });
+    expect(countsDown.stats[2]).toMatchObject({ key: 'unread', value: '—', available: false, hint: '查询暂不可用' });
+    expect(countsDown.stats[3]).toMatchObject({ key: 'workorders', value: '—', available: false, hint: '查询暂不可用' });
+
+    // 无 notice:read / workorder:read 权限：即使入参有值也不展示数字，hint 为无权限查看
+    const noPerm = buildHomeWorkbenchView({ principal: { userId: 'USR-X', role: 'viewer', permissions: ['approval:read'] }, pending: list([], 0), submitted: list([], 0), noticeUnread: 5, workorderTotal: 5 });
+    expect(noPerm.stats[2]).toMatchObject({ key: 'unread', value: '—', available: false, hint: '无权限查看' });
+    expect(noPerm.stats[3]).toMatchObject({ key: 'workorders', value: '—', available: false, hint: '无权限查看' });
+
+    // 缺省输入（buildHomeViewModel 无 workbenchInput）→ 4 张卡均降级，不抛错
+    const degraded = buildHomeViewModel(ENV, false, { displayName: '工程师', mustChangePassword: false });
+    expect(degraded.workbench!.stats).toHaveLength(4);
+    for (const s of degraded.workbench!.stats) {
+      expect(s.value).toBe('—');
+      expect(s.available).toBe(false);
+    }
+  });
 });
