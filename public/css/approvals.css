@@ -298,6 +298,13 @@
   margin-bottom: 0;
 }
 
+/* ---- 宽屏与平板断点（961–1200px 中等屏 2 列避免 4 卡挤压；≥1200px 子导航/内容区舒展） ---- */
+@media (max-width: 960px) {
+  .workbench-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* 移动端单断点（与 tokens.css 一致 ≤768px）：统计卡折 2 列，磁贴单列自适应不溢出 */
 @media (max-width: 768px) {
   .workbench-stat-grid {

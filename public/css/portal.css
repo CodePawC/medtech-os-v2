@@ -129,9 +129,14 @@
 /* ---- 统计磁贴（供应商协同工作台：左 4px 青蓝强调条，同 P2 工作台统计卡） ---- */
 .portal-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
   margin: 0 0 var(--space-4);
+}
+
+/* 5 张统计卡在 3 列时末卡跨 2 列填满末行，避免 3+1+空 的孤卡观感 */
+.portal-stat:nth-child(3n + 2):last-child {
+  grid-column: span 2;
 }
 
 .portal-stat {
@@ -244,7 +249,22 @@
   color: var(--color-primary-strong);
 }
 
-/* ---- 移动端单断点（≤768px）：统计磁贴 2 列、按钮铺满、筛选纵向、无横向溢出 ---- */
+/* ---- 宽屏断点（≥1100px）：5 张统计磁贴一行 5 列，与 3 列（3+2）/2 列（末卡通栏）共同避免 4+1 孤卡 ---- */
+@media (min-width: 1100px) {
+  .portal-stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .portal-stat:nth-child(3n + 2):last-child {
+    grid-column: auto;
+  }
+
+  .portal-detail .kv {
+    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+  }
+}
+
+/* ---- 移动端单断点（≤768px）：统计磁贴 2 列（5 卡时末卡通栏）、按钮铺满、筛选纵向、无横向溢出 ---- */
 @media (max-width: 768px) {
   .portal-hero {
     padding: var(--space-4);
@@ -258,6 +278,10 @@
 
   .portal-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .portal-stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .portal-stat {

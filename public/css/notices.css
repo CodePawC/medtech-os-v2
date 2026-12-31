@@ -98,6 +98,13 @@
   background: var(--color-surface-muted);
 }
 
+/* ---- 宽屏断点（≥1100px）：公告详情 kv 双列、正文内边距舒展 ---- */
+@media (min-width: 1100px) {
+  .notice-detail .kv {
+    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 768px) {
   .notice-meta {
     flex-direction: column;
