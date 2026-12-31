@@ -85,9 +85,12 @@ describe('incentive SSR：概览与规则页面/表单', () => {
     for (const href of ['/inspections', '/lifecycle', '/projects', '/negotiations', '/portal/public', '/finance']) {
       expect(res.body).toContain(`href="${href}"`);
     }
-    expect(res.body).toContain('href="/negotiations">阳光议价</a>');
-    expect(res.body).toContain('href="/portal/public">公开门户</a>');
-    expect(res.body).toContain('href="/incentive">报修积分</a>');
+    expect(res.body).toContain('href="/negotiations"');
+    expect(res.body).toContain('<span>阳光议价</span>');
+    expect(res.body).toContain('href="/portal/public"');
+    expect(res.body).toContain('<span>公开门户</span>');
+    expect(res.body).toContain('href="/incentive"');
+    expect(res.body).toContain('<span>报修积分</span>');
     // admin 可见写入口
     const adminRes = await getPageWithHeaders(admin, '/incentive');
     expect(adminRes.statusCode).toBe(200);

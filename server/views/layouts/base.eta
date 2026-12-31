@@ -45,51 +45,84 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
-  <header class="topbar">
-    <div class="brand"><%= it.title %></div>
-    <nav class="nav" aria-label="主导航">
-      <a<% if (it.navKey === 'home') { %> aria-current="page"<% } %> href="/">首页</a>
-      <a<% if (it.navKey === 'approvals') { %> aria-current="page"<% } %> href="/approvals">审批</a>
-      <a<% if (it.navKey === 'equipment') { %> aria-current="page"<% } %> href="/equipment">设备台账</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="侧边栏">
+      <div class="sidebar-inner">
+        <div class="sidebar-brand">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 12h16"/></svg></span>
+          <span>MEDTECH OS v2</span>
+        </div>
+        <nav class="nav" aria-label="主导航">
+          <div class="nav-group">
+            <p class="nav-title">工作台</p>
+            <a<% if (it.navKey === 'home') { %> aria-current="page"<% } %> href="/"><%~ include("../partials/nav-icon", { icon: 'home' }) %><span>首页</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-title">审批</p>
+            <a<% if (it.navKey === 'approvals') { %> aria-current="page"<% } %> href="/approvals"><%~ include("../partials/nav-icon", { icon: 'approvals' }) %><span>审批中心</span></a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-title">设备资产</p>
+            <a<% if (it.navKey === 'equipment') { %> aria-current="page"<% } %> href="/equipment"><%~ include("../partials/nav-icon", { icon: 'equipment' }) %><span>设备台账</span></a>
 <% if (it.showWorkordersNav) { %>
-      <a<% if (it.navKey === 'workorders') { %> aria-current="page"<% } %> href="/workorders">工单</a>
+            <a<% if (it.navKey === 'workorders') { %> aria-current="page"<% } %> href="/workorders"><%~ include("../partials/nav-icon", { icon: 'workorders' }) %><span>工单</span></a>
 <% } %>
 <% if (it.showInspectionsNav) { %>
-      <a<% if (it.navKey === 'inspections') { %> aria-current="page"<% } %> href="/inspections">巡检</a>
+            <a<% if (it.navKey === 'inspections') { %> aria-current="page"<% } %> href="/inspections"><%~ include("../partials/nav-icon", { icon: 'inspections' }) %><span>巡检</span></a>
 <% } %>
 <% if (it.showLifecycleNav) { %>
-      <a<% if (it.navKey === 'lifecycle') { %> aria-current="page"<% } %> href="/lifecycle">全生命周期</a>
+            <a<% if (it.navKey === 'lifecycle') { %> aria-current="page"<% } %> href="/lifecycle"><%~ include("../partials/nav-icon", { icon: 'lifecycle' }) %><span>全生命周期</span></a>
 <% } %>
-      <a<% if (it.navKey === 'master-data') { %> aria-current="page"<% } %> href="/master-data">基础档案</a>
+          </div>
+          <div class="nav-group">
+            <p class="nav-title">基础数据</p>
+            <a<% if (it.navKey === 'master-data') { %> aria-current="page"<% } %> href="/master-data"><%~ include("../partials/nav-icon", { icon: 'master-data' }) %><span>基础档案</span></a>
 <% if (it.showNoticesNav) { %>
-      <a<% if (it.navKey === 'notices') { %> aria-current="page"<% } %> href="/notices">通知公告</a>
+            <a<% if (it.navKey === 'notices') { %> aria-current="page"<% } %> href="/notices"><%~ include("../partials/nav-icon", { icon: 'notices' }) %><span>通知公告</span></a>
 <% } %>
+          </div>
+          <div class="nav-group">
+            <p class="nav-title">业务协同</p>
 <% if (it.showProjectsNav) { %>
-      <a href="/projects">项目</a>
+            <a href="/projects"><%~ include("../partials/nav-icon", { icon: 'projects' }) %><span>项目</span></a>
 <% } %>
 <% if (it.showNegotiationNav) { %>
-      <a<% if (it.navKey === 'negotiations') { %> aria-current="page"<% } %> href="/negotiations">阳光议价</a>
+            <a<% if (it.navKey === 'negotiations') { %> aria-current="page"<% } %> href="/negotiations"><%~ include("../partials/nav-icon", { icon: 'negotiations' }) %><span>阳光议价</span></a>
 <% } %>
 <% if (it.showPortalNav) { %>
-      <a href="/portal/public">公开门户</a>
+            <a href="/portal/public"><%~ include("../partials/nav-icon", { icon: 'portal' }) %><span>公开门户</span></a>
 <% } %>
 <% if (it.showFinanceNav) { %>
-      <a href="/finance">财务</a>
+            <a href="/finance"><%~ include("../partials/nav-icon", { icon: 'finance' }) %><span>财务</span></a>
 <% } %>
 <% if (it.showIncentiveNav) { %>
-      <a href="/incentive">报修积分</a>
+            <a href="/incentive"><%~ include("../partials/nav-icon", { icon: 'incentive' }) %><span>报修积分</span></a>
 <% } %>
-      <a href="/api/health">健康检查</a>
-      <a href="/api/v2/docs">API 文档</a>
-    </nav>
-  </header>
-  <main id="main-content" class="page">
-    <%~ it.body %>
-  </main>
-  <footer class="footer">
-    <span>MEDTECH OS v2 · v<%= it.appVersion %></span>
-    <span>环境：<%= it.environment %></span>
-  </footer>
+          </div>
+          <div class="nav-group">
+            <p class="nav-title">系统</p>
+            <a href="/api/health"><%~ include("../partials/nav-icon", { icon: 'health' }) %><span>健康检查</span></a>
+            <a href="/api/v2/docs"><%~ include("../partials/nav-icon", { icon: 'docs' }) %><span>API 文档</span></a>
+          </div>
+        </nav>
+      </div>
+    </aside>
+    <div class="app-body">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 12h16"/></svg></span>
+          <span>MEDTECH OS v2</span>
+        </div>
+      </header>
+      <main id="main-content" class="page">
+        <%~ it.body %>
+      </main>
+      <footer class="footer">
+        <span>MEDTECH OS v2 · v<%= it.appVersion %></span>
+        <span>环境：<%= it.environment %></span>
+      </footer>
+    </div>
+  </div>
   <nav class="bottom-nav" aria-label="底部导航">
     <a<% if (it.navKey === 'home') { %> aria-current="page"<% } %> href="/">首页</a>
     <a<% if (it.navKey === 'approvals') { %> aria-current="page"<% } %> href="/approvals">审批</a>

@@ -93,9 +93,12 @@ describe('finance SSR：财务概览与合同台账（列表/新建/详情/编�
     for (const href of ['/inspections', '/lifecycle', '/projects', '/negotiations', '/portal/public', '/incentive']) {
       expect(res.body).toContain(`href="${href}"`);
     }
-    expect(res.body).toContain('href="/negotiations">阳光议价</a>');
-    expect(res.body).toContain('href="/portal/public">公开门户</a>');
-    expect(res.body).toContain('href="/incentive">报修积分</a>');
+    expect(res.body).toContain('href="/negotiations"');
+    expect(res.body).toContain('<span>阳光议价</span>');
+    expect(res.body).toContain('href="/portal/public"');
+    expect(res.body).toContain('<span>公开门户</span>');
+    expect(res.body).toContain('href="/incentive"');
+    expect(res.body).toContain('<span>报修积分</span>');
     NO_INLINE(res.body);
     // auditor / viewer：只读，无新建入口
     for (const token of [auditor, viewer]) {

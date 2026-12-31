@@ -243,6 +243,65 @@ describe('S4 布局与模板基线', () => {
     expect(wb.assets).not.toHaveProperty('approvalFormsCss');
   });
 
+  it('现代医疗青蓝 P1：新令牌、侧栏分组导航、内联 SVG 图标、登录卡片与响应式外壳', () => {
+    const css = read('public/css/tokens.css');
+    for (const token of ['--sidebar-width: 232px', '--color-primary-deep', '--shadow-lg', '--topbar-height', '--color-primary-soft', '--color-danger-soft', '--color-warn-soft', '--color-ok-soft']) {
+      expect(css, `缺少新令牌 ${token}`).toContain(token);
+    }
+    for (const sel of ['.app-shell', '.sidebar', '.app-body', '.nav-group', '.nav-title', '.nav a svg', '.login-shell', '.login-card']) {
+      expect(css, `缺少新原语 ${sel}`).toContain(sel);
+    }
+    // 侧栏桌面固定宽、移动端隐藏；登录页隐藏侧栏/底部导航
+    expect(css).toMatch(/\.sidebar\s*\{[^}]*width:\s*var\(--sidebar-width\)/);
+    expect(css).toMatch(/\.nav a svg\s*\{[^}]*width:\s*24px/);
+    expect(css).toMatch(/\.nav a svg\s*\{[^}]*height:\s*24px/);
+    // 登录页用全屏覆盖层（不依赖 :has()，Chrome 109 安全）
+    expect(css).toMatch(/\.login-shell\s*\{[^}]*position:\s*fixed/);
+    expect(css).toMatch(/\.login-shell\s*\{[^}]*inset:\s*0/);
+    expect(css).not.toContain(':has(');
+    // base.eta：侧栏 nav.nav 分组 + 固定品牌 + 全部权限条件 + 每项内联 SVG
+    expect(base).toContain('<aside class="sidebar"');
+    expect(base).toContain('<nav class="nav" aria-label="主导航">');
+    expect(base).toContain('<div class="brand">');
+    expect(base).toContain('<div class="sidebar-brand">');
+    expect(base).not.toContain('<div class="brand"><%= it.title %></div>');
+    expect(base).not.toContain('<div class="sidebar-brand"><%= it.title %></div>');
+    for (const flag of ['showWorkordersNav', 'showNoticesNav', 'showInspectionsNav', 'showLifecycleNav', 'showProjectsNav', 'showNegotiationNav', 'showPortalNav', 'showFinanceNav', 'showIncentiveNav']) {
+      expect(base, `侧栏缺少权限条件 ${flag}`).toContain(`it.${flag}`);
+    }
+    for (const group of ['工作台', '审批', '设备资产', '基础数据', '业务协同', '系统']) {
+      expect(base, `侧栏缺少分组 ${group}`).toContain(`<p class="nav-title">${group}</p>`);
+    }
+    // 每个桌面导航项都带内联 SVG（图标拆在 partials/nav-icon.eta，含全部 15 个图标）
+    const nav = base.slice(base.indexOf('<nav class="nav"'), base.indexOf('</nav>', base.indexOf('<nav class="nav"')));
+    const links = nav.match(/<a\b[\s\S]*?<\/a>/g) ?? [];
+    expect(links.length).toBeGreaterThanOrEqual(15);
+    for (const link of links) {
+      expect(link, `导航项缺少内联 SVG：${link}`).toContain('include("../partials/nav-icon"');
+    }
+    const icon = read('server/views/partials/nav-icon.eta');
+    expect(icon).not.toMatch(/\bswitch\s*\(/);
+    for (const name of ['home', 'approvals', 'equipment', 'workorders', 'inspections', 'lifecycle', 'master-data', 'notices', 'projects', 'negotiations', 'portal', 'finance', 'incentive', 'health', 'docs']) {
+      expect(icon, `nav-icon 缺少 ${name}`).toContain(`it.icon === '${name}'`);
+    }
+    expect((icon.match(/<svg\b/g) ?? []).length).toBe(16);
+    expect(icon).toContain('viewBox="0 0 24 24"');
+    expect(icon).toContain('fill="none"');
+    expect(icon).toContain('stroke="currentColor"');
+    expect(icon).toContain('stroke-width="2"');
+    expect(icon).toContain('aria-hidden="true"');
+    // login.eta：品牌化卡片保留全部表单契约
+    const login = read('server/views/pages/login.eta');
+    expect(login).toContain('class="login-shell"');
+    expect(login).toContain('class="login-card"');
+    expect(login).toContain('<h1 id="login-title">登录 MEDTECH OS v2</h1>');
+    expect(login).toContain('id="username"');
+    expect(login).toContain('id="password"');
+    expect(login).toContain('type="submit"');
+    expect(login).toContain('name="next"');
+    expect(login).toContain('class="form-error" role="alert"');
+  });
+
   it('app.src.js：快捷模板填入 + 打印触发（无 eval / new Function / 内联事件）', () => {
     const src = read('public/js/app.src.js');
     expect(src).toContain('bindQuickTemplates');

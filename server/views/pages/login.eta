@@ -1,17 +1,24 @@
-<section class="panel" aria-labelledby="login-title">
-  <h1 id="login-title">登录 MEDTECH OS v2</h1>
+<section class="login-shell" aria-labelledby="login-title">
+  <div class="login-card">
+    <div class="login-brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 12h16"/></svg></span>
+      <span>MEDTECH OS v2</span>
+    </div>
+    <h1 id="login-title">登录 MEDTECH OS v2</h1>
+    <p class="lead">医院设备与运营管理平台</p>
 <% if (it.error) { %>
-  <p class="form-error" role="alert"><%= it.error %></p>
+    <p class="form-error" role="alert"><%= it.error %></p>
 <% } %>
-  <form method="post" action="/login" class="form">
-    <input type="hidden" name="next" value="<%= it.next %>">
-    <label for="username">用户名</label>
-    <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+    <form method="post" action="/login" class="form">
+      <input type="hidden" name="next" value="<%= it.next %>">
+      <label for="username">用户名</label>
+      <input id="username" name="username" type="text" autocomplete="username" required autofocus>
 
-    <label for="password">密码</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
 
-    <button type="submit" class="button">登录</button>
-  </form>
-  <p class="muted">首次登录后系统会要求修改初始密码。</p>
+      <button type="submit" class="button">登录</button>
+    </form>
+    <p class="muted">首次登录后系统会要求修改初始密码。</p>
+  </div>
 </section>

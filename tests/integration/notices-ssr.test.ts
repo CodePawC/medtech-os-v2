@@ -50,7 +50,8 @@ describe('notices SSR 页面与表单（Eta + CSRF Origin + 重定向 + 错误�
     expect(res.body).toContain('未读（');
     expect(res.body).toContain(pub.title);
     expect(res.body).toContain('/public/css/notices.css');
-    expect(res.body).toContain('href="/notices">通知公告</a>');
+    expect(res.body).toContain('href="/notices"');
+    expect(res.body).toContain('<span>通知公告</span>');
     expect(res.body).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i);
     expect(res.body).not.toMatch(/\son[a-z]+\s*=\s*["']/i);
     expect(res.body).not.toMatch(/\shx-on[a-z:-]*\s*=/i);
@@ -191,10 +192,10 @@ describe('notices SSR 页面与表单（Eta + CSRF Origin + 重定向 + 错误�
     expect(home.statusCode).toBe(200);
     expect(home.body).toContain('通知公告');
     expect(home.body).toContain('href="/notices"');
-    expect(home.body).toContain('href="/notices">通知公告</a>');
+    expect(home.body).toContain('<span>通知公告</span>');
     const anon = await getPage(null, '/');
     expect(anon.statusCode).toBe(200);
     expect(anon.body).not.toContain('href="/notices"');
-    expect(anon.body).not.toContain('href="/notices">通知公告</a>');
+    expect(anon.body).not.toContain('<span>通知公告</span>');
   });
 });
