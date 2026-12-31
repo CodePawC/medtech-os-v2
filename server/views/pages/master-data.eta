@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="master-title">
+<section class="hero master-hero" aria-labelledby="master-title">
   <h1 id="master-title">基础档案</h1>
   <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 当前分区：<strong><%= it.tabLabel %></strong> · 共 <strong><%= it.total %></strong> 条</p>
   <p class="muted">科室 / 人员 / 供应商 / 字典 / 设备分类统一维护：新增、编辑、停用（不物理删除）；编码唯一。</p>

@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="workorders-title">
+<section class="hero wo-hero" aria-labelledby="workorders-title">
   <h1 id="workorders-title">工单池</h1>
   <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条工单</p>
 <% if (it.canWrite) { %>

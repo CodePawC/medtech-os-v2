@@ -3,14 +3,47 @@
 
 .wo-card .action-bar {
   margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+/* 工单页头与面板层级（仅作用于工单模块页：hero 之后的兄弟 panel/section） */
+.wo-hero {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.wo-hero ~ .panel h2 {
+  font-size: 1.125rem;
+}
+
+.wo-hero ~ .empty,
+.wo-hero ~ section .empty {
+  border-color: var(--color-border);
 }
 
 .wo-card h2 {
   overflow-wrap: anywhere;
 }
 
+.wo-card .card-head h2 {
+  font-size: 1.125rem;
+}
+
+.wo-card .kv {
+  margin-top: var(--space-3);
+}
+
 .wo-title-link {
   color: var(--color-primary-strong);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.wo-title-link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
 }
 
 .wo-meta {
@@ -18,6 +51,12 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: var(--space-2) 0 0;
+}
+
+.wo-meta .badge {
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .wo-detail .kv dd {
@@ -44,8 +83,8 @@
   margin: var(--space-3) 0 0;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
 }
 
 .wo-action-form label {
@@ -67,6 +106,12 @@
   overflow-wrap: anywhere;
 }
 
+.wo-action-form textarea:focus-visible,
+.wo-action-form select:focus-visible,
+.wo-action-form input[type="text"]:focus-visible {
+  border-color: var(--color-primary);
+}
+
 .wo-history {
   margin: var(--space-2) 0 0;
   padding: 0;
@@ -74,7 +119,7 @@
 }
 
 .wo-history-item {
-  padding: var(--space-2) 0;
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -87,6 +132,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+
+.wo-history-head .badge {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
 }
 
 .wo-history-comment {

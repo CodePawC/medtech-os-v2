@@ -3,10 +3,35 @@
 
 .notice-card .action-bar {
   margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+/* 公告页头与面板层级（仅作用于公告模块页：hero 之后的兄弟 panel/section） */
+.notice-hero {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.notice-hero ~ .panel h2 {
+  font-size: 1.125rem;
+}
+
+.notice-hero ~ .empty,
+.notice-hero ~ section .empty {
+  border-color: var(--color-border);
 }
 
 .notice-card h2 {
   overflow-wrap: anywhere;
+}
+
+.notice-card .card-head h2 {
+  font-size: 1.125rem;
+}
+
+.notice-card .kv {
+  margin-top: var(--space-3);
 }
 
 .notice-pinned {
@@ -20,6 +45,14 @@
 
 .notice-title-link {
   color: var(--color-primary-strong);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.notice-title-link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
 }
 
 .notice-meta {
@@ -27,6 +60,12 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: var(--space-2) 0 0;
+}
+
+.notice-meta .badge {
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .notice-content {
@@ -53,10 +92,10 @@
 }
 
 .notice-detail .notice-content {
-  padding: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
 }
 
 @media (max-width: 768px) {

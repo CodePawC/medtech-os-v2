@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="notices-title">
+<section class="hero notice-hero" aria-labelledby="notices-title">
   <h1 id="notices-title">通知公告</h1>
   <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条 · 未读 <strong><%= it.unreadCount %></strong> 条</p>
 <% if (it.canWrite) { %>

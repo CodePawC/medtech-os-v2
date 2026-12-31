@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="task-form-title">
+<section class="hero ins-hero" aria-labelledby="task-form-title">
   <p><a href="<%= it.form.cancelHref %>">← 返回</a></p>
   <h1 id="task-form-title"><%= it.form.title %></h1>
   <p class="muted">任务创建后进入待执行（pending）；关联启用中计划将复制巡检项并沿用计划设备；保存经命令处理器（行锁 + 版本 + 幂等 + 审计/outbox 同事务）。</p>

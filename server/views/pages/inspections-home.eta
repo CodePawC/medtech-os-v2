@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="ins-home-title">
+<section class="hero ins-hero" aria-labelledby="ins-home-title">
   <h1 id="ins-home-title">巡检工作台</h1>
   <p class="lead">当前用户：<strong><%= it.principalName %></strong></p>
 </section>
