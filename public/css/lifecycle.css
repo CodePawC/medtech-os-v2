@@ -1,25 +1,46 @@
-/* 设备全生命周期样式（S5-a）：维保/强检/计量/报废/调配/备件；触控热区 ≥44px；Chrome 109 兼容 */
+/* 设备全生命周期样式（S5-a · UI 升级 P3 现代医疗青蓝）：
+ * 公共原语（卡片/面板/按钮/徽标/表单/表格/筛选）已由 tokens.css 提供，本文件仅保留全生命周期特化。
+ * 视觉与 P1/P2 对齐：统计卡 4px 青蓝左强调条、分区导航 pill 化（当前页 aria-current 高亮）、
+ * 详情动作表单统一卡片观感；触控热区 ≥44px；Chrome 109 兼容。 */
+
+/* ---- 标题与卡片 ---- */
 .lc-card .action-bar {
   margin-top: var(--space-3);
 }
 
-.lc-card h2 {
+.lc-card h2,
+.lc-card h3 {
   overflow-wrap: anywhere;
 }
 
 .lc-title-link {
   color: var(--color-primary-strong);
+  text-decoration: none;
+}
+
+.lc-title-link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
 }
 
 .lc-meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
   margin: var(--space-2) 0 0;
 }
 
+.lc-card .kv,
+.lc-detail .kv {
+  margin-top: var(--space-2);
+}
+
 .lc-overdue {
   margin: var(--space-2) 0 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
   color: var(--color-danger);
   font-weight: 600;
 }
@@ -28,6 +49,7 @@
   overflow-wrap: anywhere;
 }
 
+/* ---- 操作条 / 链接条 ---- */
 .lc-actions {
   display: flex;
   flex-wrap: wrap;
@@ -43,6 +65,7 @@
   margin: var(--space-3) 0;
 }
 
+/* ---- 分区导航（pill 标签，与 tabs 观感一致；当前页青蓝填充） ---- */
 .lc-subnav {
   display: flex;
   flex-wrap: wrap;
@@ -50,28 +73,48 @@
   margin: var(--space-3) 0 var(--space-4);
   padding: var(--space-2);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .lc-subnav a {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch-min);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
-  color: var(--color-primary-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
   text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.lc-subnav a:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
 }
 
 .lc-subnav a[aria-current="page"] {
-  background: var(--color-primary-soft);
-  font-weight: 600;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  box-shadow: 0 1px 2px rgb(14 116 144 / 0.25);
 }
 
+.lc-subnav a[aria-current="page"]:hover {
+  border-color: var(--color-primary-strong);
+  background: var(--color-primary-strong);
+  color: var(--color-surface);
+}
+
+/* ---- 概览统计卡（左 4px 青蓝强调条，同工作台统计卡） ---- */
 .lc-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
   margin: 0 0 var(--space-4);
 }
@@ -80,8 +123,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-primary);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
@@ -90,14 +135,18 @@
 .lc-stat-value {
   font-size: 1.5rem;
   font-weight: 700;
+  line-height: 1.2;
   color: var(--color-primary-strong);
+  font-variant-numeric: tabular-nums;
 }
 
 .lc-stat-label {
   color: var(--color-muted);
   font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }
 
+/* ---- 详情页动作表单 ---- */
 .lc-action-form {
   display: flex;
   flex-direction: column;
@@ -105,7 +154,7 @@
   margin: var(--space-3) 0 0;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-bg);
 }
 
@@ -118,13 +167,20 @@
 .lc-action-form textarea {
   width: 100%;
   min-height: var(--touch-min);
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 1rem;
   font-family: inherit;
+}
+
+.lc-action-form input:focus-visible,
+.lc-action-form select:focus-visible,
+.lc-action-form textarea:focus-visible {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgb(14 116 144 / 0.16);
 }
 
 .lc-action-form .form-actions {
@@ -141,18 +197,20 @@
   min-height: var(--touch-min);
 }
 
+/* ---- 移动端单断点（≤768px）：统计卡 2 列、分区导航横向滚动、按钮铺满 ---- */
 @media (max-width: 768px) {
   .lc-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .lc-stat {
-    padding: var(--space-2);
+    padding: var(--space-3);
   }
 
   .lc-subnav {
     flex-wrap: nowrap;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .lc-subnav a {
