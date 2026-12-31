@@ -1,14 +1,75 @@
-/* 设备台账样式（S4）：公共原语已迁入 tokens.css；本文件仅保留设备卡片特化。
- * 触控热区 ≥44px；Chrome 109 兼容。 */
+/* 设备台账样式（S4 · UI 升级 P3 现代医疗青蓝）：
+ * 公共原语（卡片/面板/按钮/徽标/表单/表格/筛选/标签页）已迁入 tokens.css；本文件仅保留设备台账特化。
+ * 视觉与 P1/P2 及同批 P3 模块对齐：页头分隔、面板标题 1.125rem、空态虚线边框走 --color-border、
+ * 卡片纵向弹性布局（动作条贴底分隔）、标题链接青蓝强调；触控热区 ≥44px；Chrome 109 兼容。 */
 
-.equipment-card .action-bar {
-  margin-top: var(--space-3);
+/* ---- 页头与面板层级（仅作用于设备台账页：hero 之后的兄弟 panel/section） ---- */
+.equipment-hero {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.equipment-hero ~ .panel h2 {
+  font-size: 1.125rem;
+}
+
+.equipment-hero ~ .empty,
+.equipment-hero ~ section .empty {
+  border-color: var(--color-border);
+}
+
+/* ---- 设备卡片：纵向弹性布局，动作条贴底 ---- */
+.equipment-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.equipment-card:hover {
+  border-color: var(--color-primary);
+}
+
+.equipment-card .card-head {
+  margin-bottom: 0;
+}
+
+.equipment-card .card-head h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 .equipment-card h2 {
   overflow-wrap: anywhere;
 }
 
+.equipment-title-link {
+  color: var(--color-primary-strong);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.equipment-title-link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.equipment-card .kv {
+  margin-top: var(--space-3);
+}
+
 .equipment-card .kv dd {
   overflow-wrap: anywhere;
+}
+
+.equipment-card .action-bar {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 768px) {
+  .equipment-card .action-bar .button {
+    flex: 1 1 auto;
+  }
 }

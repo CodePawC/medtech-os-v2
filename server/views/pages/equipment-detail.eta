@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="detail-title">
+<section class="hero equipment-hero" aria-labelledby="detail-title">
   <p><a href="<%= it.backHref %>">← 返回设备台账</a></p>
   <h1 id="detail-title"><%= it.equipment.name %></h1>
   <p class="lead">
@@ -42,7 +42,7 @@
 <section class="panel" aria-labelledby="history-title">
   <h2 id="history-title">设备履历（<%= it.history.length %>）</h2>
 <% if (it.history.length === 0) { %>
-  <p class="muted">暂无履历记录。</p>
+  <p class="empty">暂无履历记录。</p>
 <% } else { %>
   <ol class="timeline">
   <% for (const ev of it.history) { %>

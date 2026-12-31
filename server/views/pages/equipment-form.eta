@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="form-title">
+<section class="hero equipment-hero" aria-labelledby="form-title">
   <p><a href="<%= it.form.cancelHref %>">← 返回</a></p>
   <h1 id="form-title"><%= it.form.title %></h1>
   <p class="muted">仅医疗设备（medical）支持新增与编辑；非医疗设备/固定资产为只读视图。保存经命令处理器（行锁 + 版本 + 幂等 + 审计/outbox + 履历同事务）。</p>
@@ -34,8 +34,8 @@
   <% } %>
 <% } %>
     <div class="form-actions">
-      <button type="submit" class="button"><%= it.form.submitLabel %></button>
-      <a class="button button-ghost" href="<%= it.form.cancelHref %>">取消</a>
+      <button type="submit" class="button button-primary"><%= it.form.submitLabel %></button>
+      <a class="button button-neutral" href="<%= it.form.cancelHref %>">取消</a>
     </div>
   </form>
 </section>
