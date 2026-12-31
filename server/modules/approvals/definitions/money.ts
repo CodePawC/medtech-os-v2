@@ -65,6 +65,13 @@ export function optionalNumberSchema(min: number, max: number) {
   return z.union([z.coerce.number().min(min).max(max), z.literal('')]).optional();
 }
 
+/** 可选数字（空串/空白串/null/缺省 → 默认值；显式 0 仍按 min 校验，不落入 default）。 */
+export function blankDefaultNumberSchema(min: number, max: number, fallback: number, integer = true) {
+  let num = z.coerce.number().min(min).max(max);
+  if (integer) num = z.coerce.number().int().min(min).max(max);
+  return z.preprocess((v) => (v === null || v === undefined || (typeof v === 'string' && v.trim() === '') ? undefined : v), num.default(fallback));
+}
+
 export function normOptionalMoney(raw: string, label: string): string | null {
   return raw === '' ? null : formatCents(parseMoneyToCents(raw, label));
 }

@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { parseMoneyToCents, formatCents, MAX_MONEY_CENTS } from './money.js';
 
 export { parseMoneyToCents, formatCents, MAX_MONEY_CENTS };
-export { toCentsSafe, formatMoneyNumber, moneyStringSchema, optionalMoneyStringSchema, dateStringSchema, optionalNumberSchema, normOptionalMoney, normRequiredMoney } from './money.js';
+export { toCentsSafe, formatMoneyNumber, moneyStringSchema, optionalMoneyStringSchema, dateStringSchema, optionalNumberSchema, blankDefaultNumberSchema, normOptionalMoney, normRequiredMoney } from './money.js';
 
 export const APPROVAL_TYPES = [
   'procurement_increase',
