@@ -51,7 +51,16 @@ export class NegotiationCommands {
           const hostId = cmd.hostId;
           const hostName = hostId === principal.userId ? principal.displayName : ((await repo.findActiveUserById(tx.client, hostId))?.name ?? principal.displayName);
           await repo.insertNegotiation(tx.client, { id, title: cmd.title, description: cmd.description, hostId, hostName });
-          await repo.insertParticipant(tx.client, { negotiationId: id, userId: hostId, displayName: hostName, role: 'host', supplierId: null, status: 'admitted' });
+          await repo.insertParticipant(tx.client, {
+            negotiationId: id,
+            userId: hostId,
+            displayName: hostName,
+            role: 'host',
+            supplierId: null,
+            status: 'admitted',
+            admittedBy: hostId,
+            admittedAt: new Date().toISOString(),
+          });
           await repo.insertLog(tx.client, { negotiationId: id, visibility: 'public', action: 'create', actorId: principal.userId, actorName: principal.displayName, message: cmd.title });
           await tx.audit({ action: 'negotiations.create', entity: NEGOTIATION_ENTITY, entityId: id, entityVersion: 1, summary: '创建阳光议价会话', detail: { title: cmd.title, hostId } });
           await tx.outbox({ eventType: 'negotiation.created', entity: NEGOTIATION_ENTITY, entityId: id, entityVersion: 1, payload: { status: 'draft', hostId } });
