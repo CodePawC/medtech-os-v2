@@ -7,7 +7,7 @@
  */
 import { z } from 'zod';
 import type { ApprovalTypeDefinition, FieldMeta, ApprovalGuardData, FormFieldDef } from './shared.js';
-import { COMMON_FIELDS, buildFieldGroups, buildFieldLabels, detailFieldsFromRow, toCentsSafe, formatMoneyNumber, parseMoneyToCents, formatCents, MAX_MONEY_CENTS } from './shared.js';
+import { COMMON_FIELDS, buildFieldGroups, buildFieldLabels, detailFieldsFromRow, toCentsSafe, formatMoneyNumber, parseMoneyToCents, formatCents, MAX_MONEY_CENTS, blankDefaultNumberSchema } from './shared.js';
 
 export const URGENCY_VALUES = ['normal', 'urgent', 'critical'] as const;
 export type Urgency = (typeof URGENCY_VALUES)[number];
@@ -83,7 +83,7 @@ const detailsShape = {
   // ---- S3-c v1 论证扩展字段（可选；对应 0006 采购表扩展列） ----
   targetEquipmentName: z.string().trim().max(120).default(''),
   targetModel: z.string().trim().max(120).default(''),
-  targetCount: z.coerce.number().int().min(1).max(10000).default(1),
+  targetCount: blankDefaultNumberSchema(1, 10000, 1),
   estimatedBudget: optionalMoneyStringSchema.default(''),
   clinicalNecessityReason: z.string().trim().max(4000).default(''),
   borrowingHistorySummary: z.string().trim().max(4000).default(''),
@@ -94,7 +94,7 @@ const detailsShape = {
   budgetAvailableSnapshot: optionalMoneyStringSchema.default(''),
   sameCategoryStockCount: z.union([z.coerce.number().int().min(0).max(100000), z.literal('')]).optional(),
   sameCategoryAvgUtilization: z.union([z.coerce.number().min(0).max(100), z.literal('')]).optional(),
-  expectedMonthlyExams: z.coerce.number().int().min(0).max(10000000).default(180),
+  expectedMonthlyExams: blankDefaultNumberSchema(0, 10000000, 180),
   expectedUnitFee: optionalMoneyStringSchema.default('180.00'),
   estimatedPaybackMonths: z.union([z.coerce.number().min(0).max(99999), z.literal('')]).optional(),
   sitePreparationStatus: z.string().trim().max(2000).default(''),

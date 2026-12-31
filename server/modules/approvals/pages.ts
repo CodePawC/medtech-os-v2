@@ -13,6 +13,7 @@
  * 写请求由全局守卫强制 CSRF（Origin 严格匹配 / X-Requested-With）。
  */
 import type { AppInstance } from '../../shared/types.js';
+import type { z } from 'zod';
 import { PERMISSIONS } from '../../shared/rbac.js';
 import { getPrincipal } from '../../shared/request-auth.js';
 import type { AppEnv } from '../../config/env.js';
@@ -27,6 +28,7 @@ import {
 } from './schema.js';
 import { formSchemaFor, getApprovalDefinition, type ApprovalType } from './definitions/index.js';
 import { APPROVAL_ERROR_CODES } from './constants.js';
+import { formatFormError } from './form-errors.js';
 
 export interface ApprovalPagesDeps {
   readonly approvalService: ApprovalService;
@@ -82,8 +84,6 @@ function baseVm(env: Pick<AppEnv, 'APP_ENV'> | undefined, title: string): Record
 
 const FORM_QUERY = { querystring: emptyQuerySchema } as const;
 const NO_STORE = 'no-store';
-const FORM_ERROR_TEXT = '请检查必填项与格式（金额最多两位小数，数量/比价家数为正整数）';
-
 /** 表单回显：把已提交的扁平字段安全转成字符串（仅用于错误回显，不信任为业务值）。 */
 function flattenForm(body: unknown): Record<string, string> {
   const out: Record<string, string> = {};
@@ -94,7 +94,6 @@ function flattenForm(body: unknown): Record<string, string> {
   }
   return out;
 }
-
 /** 解析表单的审批类型：优先显式 type 字段，其次当前上下文类型；非法值回退采购增配（由 schema 兜底校验）。 */
 function typeOfForm(body: unknown, fallback: ApprovalType): ApprovalType {
   if (body && typeof body === 'object') {
@@ -103,7 +102,6 @@ function typeOfForm(body: unknown, fallback: ApprovalType): ApprovalType {
   }
   return fallback;
 }
-
 /** 表单模板附带隐藏域 type（渲染时已知类型，校验 schema 不含该字段）；重试时仅剔除 type，保留 intent/expectedVersion/_idempotencyKey。 */
 function stripFormMeta(body: unknown): unknown {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return body ?? {};
@@ -111,13 +109,12 @@ function stripFormMeta(body: unknown): unknown {
   delete out.type;
   return out;
 }
-
-function parseForm(type: ApprovalType, body: unknown): { success: true; data: Record<string, unknown> } | { success: false } {
+function parseForm(type: ApprovalType, body: unknown): { success: true; data: Record<string, unknown> } | { success: false; issues: readonly z.core.$ZodIssue[] } {
   const schema = formSchemaFor(type);
   const parsed = schema.safeParse(body ?? {});
   if (!parsed.success) {
     const retry = schema.safeParse(stripFormMeta(body));
-    if (!retry.success) return { success: false };
+    if (!retry.success) return { success: false, issues: retry.error.issues };
     return { success: true, data: retry.data as Record<string, unknown> };
   }
   return { success: true, data: parsed.data as Record<string, unknown> };
@@ -189,7 +186,7 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
       const parsed = parseForm(type, r.body);
       if (!parsed.success) {
         const vm = svc.newPage(type);
-        return renderError(reply, 400, 'pages/approval-form', { ...baseVm(env, '发起申请 · MEDTECH OS v2'), ...vm, values: { ...(vm.values as Record<string, string>), ...flattenForm(r.body) }, error: FORM_ERROR_TEXT });
+        return renderError(reply, 400, 'pages/approval-form', { ...baseVm(env, '发起申请 · MEDTECH OS v2'), ...vm, values: { ...(vm.values as Record<string, string>), ...flattenForm(r.body) }, error: formatFormError(type, parsed.issues) });
       }
       try {
         const out = await svc.saveForm(principal, type, parsed.data, {}, reqCtx(r));
@@ -264,7 +261,7 @@ export async function registerApprovalPages(app: AppInstance, deps: ApprovalPage
       const formVm = async (): Promise<Record<string, unknown>> => ({ ...(await svc.editPage(principal, id).catch(() => svc.newPage(type))) });
       if (!parsed.success) {
         const vm = await formVm();
-        return renderError(reply, 400, 'pages/approval-form', { ...baseVm(env, '编辑草稿 · MEDTECH OS v2'), ...vm, values: { ...((vm.values as Record<string, string>) ?? {}), ...flattenForm(r.body) }, error: FORM_ERROR_TEXT });
+        return renderError(reply, 400, 'pages/approval-form', { ...baseVm(env, '编辑草稿 · MEDTECH OS v2'), ...vm, values: { ...((vm.values as Record<string, string>) ?? {}), ...flattenForm(r.body) }, error: formatFormError(type, parsed.issues) });
       }
       const expectedVersion = parsed.data.expectedVersion as number | undefined;
       try {
