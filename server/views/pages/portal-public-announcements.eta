@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="portal-pub-ann-title">
+<section class="hero portal-hero" aria-labelledby="portal-pub-ann-title">
   <p><a href="<%= it.backHref %>">← 返回公开门户</a></p>
   <h1 id="portal-pub-ann-title">公开公告</h1>
   <p class="lead">共 <strong><%= it.total %></strong> 条公开公告（仅展示已发布且在有效窗口内的公开公告）。</p>

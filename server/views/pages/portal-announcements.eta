@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="portal-ann-title">
+<section class="hero portal-hero" aria-labelledby="portal-ann-title">
   <h1 id="portal-ann-title">门户公告管理</h1>
   <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条门户公告</p>
   <p class="muted">受众 public 展示在公开门户；supplier 仅供应商协同工作台可见；草稿仅具备 portal:write 的院内管理员可见。</p>

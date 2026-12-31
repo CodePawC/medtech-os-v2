@@ -1,8 +1,40 @@
-/* 项目台账 / 重点项目监控 / 招标项目样式（S5-b）：卡片/详情/里程碑/周报/投标人/行内编辑表单；触控热区 ≥44px；Chrome 109 兼容 */
+/* 项目台账 / 重点项目监控 / 招标项目样式（S5-b · UI 升级 P3 现代医疗青蓝）：
+ * 公共原语（卡片/面板/按钮/徽标/表单/筛选/标签页/空态）已由 tokens.css 提供，本文件仅保留项目模块特化
+ * （.edit-details / .inline-edit-form 同时被财务/积分等详情页复用，保持自包含定义）。
+ * 视觉与 P1/P2 对齐：卡片操作条分隔线、标题链接青蓝悬停、里程碑/周报/投标人卡片化、44px 热区；Chrome 109 兼容。 */
+
+/* ---- 页头与面板层级（仅作用于项目模块页：hero 之后的兄弟 panel/section） ---- */
+.project-hero,
+.project-detail,
+.tender-detail {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.project-hero ~ .panel h2,
+.project-detail ~ .panel h2,
+.tender-detail ~ .panel h2 {
+  font-size: 1.125rem;
+}
+
+.project-hero ~ .empty,
+.project-hero ~ section .empty,
+.project-detail ~ .empty,
+.project-detail ~ section .empty,
+.project-detail ~ .panel .empty,
+.tender-detail ~ .empty,
+.tender-detail ~ section .empty,
+.tender-detail ~ .panel .empty {
+  border-color: var(--color-border);
+}
+
+/* ---- 卡片列表 ---- */
 .project-card .action-bar,
 .key-project-card .action-bar,
 .tender-card .action-bar {
   margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
 }
 
 .project-card h2,
@@ -11,16 +43,57 @@
   overflow-wrap: anywhere;
 }
 
+.project-card .card-head h2,
+.key-project-card .card-head h2,
+.tender-card .card-head h2 {
+  font-size: 1.125rem;
+}
+
+.project-card:hover,
+.key-project-card:hover,
+.tender-card:hover,
+.milestone-card:hover,
+.bidder-card:hover {
+  border-color: var(--color-primary);
+}
+
 .project-title-link,
 .tender-title-link {
   color: var(--color-primary-strong);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.project-title-link:hover,
+.tender-title-link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
 }
 
 .project-meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
   margin: var(--space-2) 0 0;
+}
+
+.project-meta .badge,
+.report-head .badge {
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.project-card .kv,
+.key-project-card .kv,
+.tender-card .kv,
+.project-detail .kv,
+.tender-detail .kv,
+.milestone-card .kv,
+.bidder-card .kv {
+  margin-top: var(--space-3);
 }
 
 .project-detail .kv dd,
@@ -43,6 +116,10 @@
   margin: 0;
 }
 
+.project-actions .button {
+  min-height: var(--touch-min);
+}
+
 .project-description,
 .milestone-note,
 .report-text {
@@ -51,26 +128,26 @@
   overflow-wrap: anywhere;
 }
 
+/* ---- 里程碑 / 投标人卡片 ---- */
+.milestone-card .card-head,
+.bidder-card .card-head {
+  align-items: center;
+  margin-bottom: 0;
+}
+
 .milestone-card h3,
 .bidder-card h3 {
   margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
-.readonly-notice {
-  margin: var(--space-2) 0;
-  padding: var(--space-3);
-  border: 1px solid var(--color-warn);
-  border-radius: var(--radius-sm);
-  background: var(--color-warn-soft);
-  color: var(--color-warn);
-  font-weight: 600;
-}
-
+/* ---- 行内编辑 / 变更表单（.edit-details 折叠块，自包含定义） ---- */
 .edit-details {
   margin: var(--space-3) 0 0;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-bg);
 }
 
@@ -79,6 +156,7 @@
   align-items: center;
   min-height: var(--touch-min);
   padding: 0 var(--space-3);
+  color: var(--color-primary-strong);
   font-weight: 600;
   cursor: pointer;
 }
@@ -90,6 +168,14 @@
   margin: 0;
   padding: var(--space-3);
   border-top: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--color-surface);
+}
+
+.panel > .inline-edit-form {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
 }
 
 .inline-edit-form label {
@@ -102,8 +188,8 @@
 .inline-edit-form input[type="number"],
 .inline-edit-form input[type="date"] {
   width: 100%;
-  min-height: 44px;
-  padding: var(--space-2);
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
@@ -111,21 +197,41 @@
   font: inherit;
   font-size: 1rem;
   overflow-wrap: anywhere;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+.inline-edit-form textarea:focus-visible,
+.inline-edit-form select:focus-visible,
+.inline-edit-form input:focus-visible {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgb(14 116 144 / 0.16);
+}
+
+.inline-edit-form .button {
+  align-self: flex-start;
+}
+
+/* ---- 重点项目周报列表 ---- */
 .report-list {
   list-style: none;
-  margin: var(--space-2) 0 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .report-item {
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.report-item:last-child {
-  border-bottom: 0;
+.report-item:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .report-head {
@@ -135,31 +241,13 @@
   gap: var(--space-2);
 }
 
-.badge-ok {
-  background: var(--color-ok-soft);
-  color: var(--color-ok);
-}
-
-.badge-warn {
-  background: var(--color-warn-soft);
-  color: var(--color-warn);
-}
-
-.badge-danger {
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-}
-
+/* 公共徽标（tokens.css 未定义 info 语义，仅补此一项） */
 .badge-info {
   background: var(--color-primary-soft);
   color: var(--color-primary-strong);
 }
 
-.badge-muted {
-  background: var(--color-bg);
-  color: var(--color-muted);
-}
-
+/* ---- 移动端单断点（≤768px）：操作按钮铺满、表单项全宽便于触控 ---- */
 @media (max-width: 768px) {
   .project-meta,
   .report-head {
@@ -168,11 +256,25 @@
     gap: var(--space-1);
   }
 
-  .project-actions .button {
-    flex: 1 1 auto;
+  .project-actions .button,
+  .project-actions .inline-form,
+  .project-actions .inline-form .button,
+  .project-card .action-bar .button,
+  .key-project-card .action-bar .button,
+  .tender-card .action-bar .button,
+  .inline-edit-form .button {
+    flex: 1 1 100%;
+  }
+
+  .project-actions .inline-form .button,
+  .project-card .action-bar .button,
+  .key-project-card .action-bar .button,
+  .tender-card .action-bar .button,
+  .inline-edit-form .button {
+    width: 100%;
   }
 
   .inline-edit-form .button {
-    width: 100%;
+    align-self: stretch;
   }
 }

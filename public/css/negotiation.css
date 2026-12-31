@@ -1,22 +1,79 @@
-/* 阳光议价样式（S5-c）：列表/详情/表单/房间；触控热区 ≥44px；≤768px 卡片化；Chrome 109 兼容（无 color-mix/嵌套/dvh） */
+/* 阳光议价样式（S5-c · UI 升级 P3 现代医疗青蓝）：
+ * 公共原语（卡片/面板/按钮/徽标/表单/筛选/空态）已由 tokens.css 提供，本文件仅保留议价模块特化：
+ * 会话卡片、议价详情/房间/状态提示、报价与会签列表、动作表单。
+ * 视觉与 P1/P2 对齐：卡片操作条分隔线、标题链接青蓝悬停、状态色软底徽标、44px 热区；≤768px 按钮铺满；Chrome 109 兼容。 */
+
+/* ---- 页头与面板层级（仅作用于议价模块页：hero 之后的兄弟 panel/section） ---- */
+.neg-hero,
+.neg-detail,
+.neg-room {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.neg-hero ~ .panel h2,
+.neg-detail ~ .panel h2,
+.neg-room-root .panel h2 {
+  font-size: 1.125rem;
+}
+
+.neg-hero ~ .empty,
+.neg-hero ~ section .empty,
+.neg-detail ~ .empty,
+.neg-detail ~ section .empty,
+.neg-detail ~ .panel .empty {
+  border-color: var(--color-border);
+}
+
+/* ---- 会话列表卡片 ---- */
 .neg-card h2 {
   overflow-wrap: anywhere;
 }
 
+.neg-card .card-head h2 {
+  font-size: 1.125rem;
+}
+
+.neg-card:hover {
+  border-color: var(--color-primary);
+}
+
+.neg-card .action-bar {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
 .neg-title-link {
   color: var(--color-primary-strong);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.neg-title-link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
 }
 
 .neg-meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
   margin: var(--space-2) 0 0;
   color: var(--color-muted);
   font-size: 0.9rem;
 }
 
+/* ---- 详情 / 房间文本与提示 ---- */
+.neg-detail .kv,
+.neg-room-root .kv {
+  margin-top: var(--space-2);
+}
+
 .neg-detail .kv dd,
+.neg-room-root .kv dd,
 .neg-description,
 .neg-note {
   overflow-wrap: anywhere;
@@ -32,11 +89,12 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-left: 4px solid var(--color-warn);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-warn-soft);
   color: var(--color-text);
 }
 
+/* ---- 操作条 ---- */
 .neg-actions {
   display: flex;
   flex-wrap: wrap;
@@ -50,6 +108,11 @@
   margin: 0;
 }
 
+.neg-actions .button {
+  min-height: var(--touch-min);
+}
+
+/* ---- 动作表单（报名/报价/退回/会签/快速报价） ---- */
 .neg-action-form {
   display: flex;
   flex-direction: column;
@@ -57,8 +120,8 @@
   margin: var(--space-3) 0 0;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
 }
 
 .neg-action-form label {
@@ -70,13 +133,14 @@
 .neg-action-form textarea {
   width: 100%;
   min-height: var(--touch-min);
-  padding: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   font: inherit;
   font-size: 1rem;
   background: var(--color-surface);
   color: var(--color-text);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .neg-action-form textarea {
@@ -84,6 +148,18 @@
   resize: vertical;
 }
 
+.neg-action-form input:focus-visible,
+.neg-action-form select:focus-visible,
+.neg-action-form textarea:focus-visible {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgb(14 116 144 / 0.16);
+}
+
+.neg-action-form .button {
+  align-self: flex-start;
+}
+
+/* ---- 轮次 / 报价 / 会签 / 参会者 / 录制列表 ---- */
 .neg-list,
 .neg-logs {
   list-style: none;
@@ -101,9 +177,20 @@
   gap: var(--space-1);
   padding: var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   overflow-wrap: anywhere;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.neg-list-item:hover,
+.neg-log-item:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.neg-list-item .neg-action-form {
+  background: var(--color-bg);
 }
 
 .neg-quote-head {
@@ -116,6 +203,7 @@
 .neg-amount {
   font-family: var(--font-mono);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--color-primary-strong);
 }
 
@@ -125,56 +213,71 @@
   gap: var(--space-2);
 }
 
+/* 徽标允许换行，避免长角色/状态在窄屏溢出 */
+.neg-detail .badge,
+.neg-card .badge,
+.neg-list-item .badge {
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* 公共徽标（tokens.css 未定义 info 语义，议价页加载的 approvals/workorders 也未定义，仅补此一项） */
+.badge-info {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+/* ---- 议价房间连接状态（data-state 由 room 脚本设置） ---- */
 .neg-room-root .neg-conn-status {
   margin: var(--space-2) 0 0;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-md);
   background: var(--color-primary-soft);
-  color: var(--color-text);
+  color: var(--color-primary-strong);
+  font-weight: 600;
 }
 
 .neg-room-root .neg-conn-status[data-state="polling"] {
+  border-left-color: var(--color-warn);
   background: var(--color-warn-soft);
+  color: var(--color-warn);
 }
 
 .neg-room-root .neg-conn-status[data-state="live"] {
+  border-left-color: var(--color-ok);
   background: var(--color-ok-soft);
+  color: var(--color-ok);
 }
 
 .neg-room-root .neg-conn-status[data-state="error"] {
+  border-left-color: var(--color-danger);
   background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
-.neg-detail .badge,
-.neg-card .badge {
-  white-space: nowrap;
-}
-
-.button-danger {
-  background: var(--color-danger);
-  border-color: var(--color-danger);
-  color: #fff;
-}
-
-.button-danger:hover {
-  background: #8a1f24;
-  border-color: #8a1f24;
-}
-
+/* ---- 移动端单断点（≤768px）：操作按钮/表单铺满便于触控 ---- */
 @media (max-width: 768px) {
+  .neg-meta {
+    gap: var(--space-1);
+  }
+
   .neg-actions .button,
   .neg-actions .inline-form,
   .neg-actions .inline-form .button,
-  .neg-action-form .button,
-  .neg-action-form input,
-  .neg-action-form select {
-    min-height: var(--touch-min);
+  .neg-action-form .button {
+    flex: 1 1 100%;
   }
 
-  .neg-actions .inline-form,
   .neg-actions .inline-form .button,
-  .neg-actions .button {
+  .neg-action-form .button {
     width: 100%;
+  }
+
+  .neg-action-form .button {
+    align-self: stretch;
   }
 
   .neg-list-item,
