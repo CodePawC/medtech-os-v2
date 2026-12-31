@@ -155,7 +155,7 @@ describe('S4 布局与模板基线', () => {
     const dir = 'server/views/pages';
     const pages = readdirSync(dir).filter((f) => f.endsWith('.eta'));
     expect(pages.length).toBeGreaterThanOrEqual(19);
-    for (const f of [...pages.map((p) => join(dir, p)), 'server/views/layouts/base.eta', 'server/views/partials/form-error.eta', 'server/views/partials/pagination.eta', 'server/views/partials/tabs.eta', 'server/views/partials/filter-field.eta', 'server/views/partials/filter-select.eta', 'server/views/partials/empty-state.eta']) {
+    for (const f of [...pages.map((p) => join(dir, p)), 'server/views/layouts/base.eta', 'server/views/layouts/auth.eta', 'server/views/partials/form-error.eta', 'server/views/partials/pagination.eta', 'server/views/partials/tabs.eta', 'server/views/partials/filter-field.eta', 'server/views/partials/filter-select.eta', 'server/views/partials/empty-state.eta', 'server/views/partials/brand-logo.eta']) {
       const src = read(f);
       expect(src, `${f}: 内联 script`).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i);
       expect(src, `${f}: 内联 style 块`).not.toMatch(/<style\b/i);
@@ -255,9 +255,12 @@ describe('S4 布局与模板基线', () => {
     expect(css).toMatch(/\.sidebar\s*\{[^}]*width:\s*var\(--sidebar-width\)/);
     expect(css).toMatch(/\.nav a svg\s*\{[^}]*width:\s*24px/);
     expect(css).toMatch(/\.nav a svg\s*\{[^}]*height:\s*24px/);
-    // 登录页用全屏覆盖层（不依赖 :has()，Chrome 109 安全）
-    expect(css).toMatch(/\.login-shell\s*\{[^}]*position:\s*fixed/);
-    expect(css).toMatch(/\.login-shell\s*\{[^}]*inset:\s*0/);
+    // 登录页由 layouts/auth.eta 独立渲染（无应用外壳），.login-shell 为正常文档流全视口 flex 居中（不再用 fixed 覆盖层）
+    expect(css).toMatch(/\.login-shell\s*\{[^}]*display:\s*flex/);
+    expect(css).toMatch(/\.login-shell\s*\{[^}]*min-height:\s*100vh/);
+    expect(css).not.toMatch(/\.login-shell\s*\{[^}]*position:\s*fixed/);
+    expect(css).not.toMatch(/\.login-shell\s*\{[^}]*inset:\s*0/);
+    expect(css).toMatch(/\.login-card\s*\{[^}]*margin:\s*auto/);
     expect(css).not.toContain(':has(');
     // base.eta：侧栏 nav.nav 分组 + 固定品牌 + 全部权限条件 + 每项内联 SVG
     expect(base).toContain('<aside class="sidebar"');
@@ -300,6 +303,82 @@ describe('S4 布局与模板基线', () => {
     expect(login).toContain('type="submit"');
     expect(login).toContain('name="next"');
     expect(login).toContain('class="form-error" role="alert"');
+  });
+
+  it('P4 多断点响应式：宽屏内容区/中间断点紧凑侧栏/矮屏一屏可见/顶栏去重', () => {
+    const css = read('public/css/tokens.css');
+    // 默认（1101–1599）内容区 1280；≥1600 放宽到 1440；769–1100 侧栏 200px + 内容区 100%
+    expect(css).toMatch(/:root\s*\{[^}]*--content-max:\s*1280px/);
+    expect(css).toMatch(/@media \(min-width: 1600px\)\s*\{\s*:root\s*\{[^}]*--content-max:\s*1440px/);
+    expect(css).toMatch(/@media \(max-width: 1100px\)\s*\{\s*:root\s*\{[^}]*--sidebar-width:\s*200px[^}]*--content-max:\s*100%/);
+    // 769–1100 与矮屏（≤800 高）侧栏紧凑节奏：导航 gap 2px，分组标题读屏可见
+    expect(css).toContain('@media (min-width: 769px) and (max-width: 1100px)');
+    expect(css).toContain('@media (min-width: 769px) and (max-height: 900px)');
+    expect(css).toMatch(/@media \(min-width: 769px\) and \(max-width: 1100px\)\s*\{[\s\S]*?\.nav\s*\{[^}]*gap:\s*2px/);
+    expect(css).toMatch(/@media \(min-width: 769px\) and \(max-height: 900px\)\s*\{[\s\S]*?\.nav-title\s*\{[^}]*position:\s*absolute/);
+    // 侧栏垂直节奏收紧且触控 ≥44px 不变
+    expect(css).toMatch(/\.sidebar-inner\s*\{[^}]*padding:\s*var\(--space-3\) var\(--space-2\)/);
+    expect(css).toMatch(/\.nav\s*\{[^}]*gap:\s*var\(--space-3\)/);
+    expect(css).toMatch(/\.nav a\s*\{[^}]*min-height:\s*var\(--touch-min\)/);
+    // 顶栏：桌面隐藏重复的 .brand、显示页面标题；≤768 恢复 .brand 并隐藏标题
+    expect(css).toMatch(/\.topbar \.brand\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/\.topbar-title\s*\{[^}]*font-size:\s*0\.9375rem/);
+    expect(css).toMatch(/@media \(max-width: 768px\)\s*\{[\s\S]*?\.topbar \.brand\s*\{[^}]*display:\s*inline-flex/);
+    expect(css).toMatch(/@media \(max-width: 768px\)\s*\{[\s\S]*?\.topbar-title\s*\{[^}]*display:\s*none/);
+    // ≤768 语义仍在：底部导航/隐藏侧栏/body padding-bottom
+    expect(css).toMatch(/@media \(max-width: 768px\)\s*\{[\s\S]*?\.sidebar\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/@media \(max-width: 768px\)\s*\{[\s\S]*?\.bottom-nav\s*\{[^}]*display:\s*flex/);
+    expect(css).toMatch(/@media \(max-width: 768px\)\s*\{[\s\S]*?body\s*\{[^}]*padding-bottom:\s*calc\(var\(--bottom-nav-height\)/);
+    // base.eta：顶栏含页面标题 + 唯一 .brand（MEDTECH OS v2 文案保留）
+    expect(base).toContain('<p class="topbar-title"><%= it.title %></p>');
+    expect(base.split('class="brand"').length - 1).toBe(1);
+    expect(base).toContain('MEDTECH OS v2');
+  });
+
+  it('P4 跟进：登录/改密页独立 auth 布局（无侧栏/顶栏/底部导航）+ v1 logo 品牌替换', () => {
+    const css = read('public/css/tokens.css');
+    const auth = read('server/views/layouts/auth.eta');
+    const pages = read('server/modules/auth/pages.ts');
+    const login = read('server/views/pages/login.eta');
+    // auth.eta 为完整独立文档：doctype/lang/viewport/icon/tokens.css/3 个 defer 脚本，仅输出 body 片段；不含任何应用外壳元素
+    for (const s of ['<!DOCTYPE html>', '<html lang="zh-CN">', '<meta name="viewport" content="width=device-width, initial-scale=1">', '<title><%= it.title %></title>', '<link rel="icon" type="image/svg+xml" href="/public/favicon.svg">', 'href="<%= it.assets.css %>"', '<main class="auth-main">', '<%~ it.body %>', 'assets.htmx', 'assets.htmxInit', 'assets.appJs']) {
+      expect(auth, `auth.eta 缺少 ${s}`).toContain(s);
+    }
+    expect(auth.split(/<script\b/i).length - 1).toBe(3);
+    for (const shell of ['<aside class="sidebar"', '<header class="topbar"', '<nav class="nav"', '<nav class="bottom-nav"', '<div class="app-shell"', 'skip-link']) {
+      expect(auth, `auth.eta 不应包含外壳元素 ${shell}`).not.toContain(shell);
+    }
+    // auth/pages.ts：login 与 change-password 全部改用 layouts/auth（不再套 layouts/base 应用外壳）
+    expect(pages).not.toContain("layout: 'layouts/base'");
+    expect(pages).toContain("layout: 'layouts/auth'");
+    expect(pages.split('AUTH_VIEW)').length - 1).toBeGreaterThanOrEqual(7);
+    // 登录页 min-height 100vh + flex 居中；卡片宽屏/移动端均水平垂直居中，不再 fixed 覆盖
+    expect(css).toMatch(/\.login-shell\s*\{[^}]*min-height:\s*100vh/);
+    expect(css).toMatch(/\.login-card\s*\{[^}]*width:\s*min\(420px,\s*100%\)/);
+    expect(css).toMatch(/\.login-card\s*\{[^}]*margin:\s*auto/);
+    expect(css).toMatch(/\.login-shell\s*\{[^}]*padding:\s*var\(--space-5\) var\(--space-4\)/);
+    expect(css).not.toMatch(/\.login-shell\s*\{[^}]*z-index/);
+    // v1 logo：public/favicon.svg 为 100×100 viewBox 的深色圆角 + 十字 + 渐变（≤1.2KB）
+    const favicon = read('public/favicon.svg');
+    for (const s of ["viewBox='0 0 100 100'", '#1d2432', '#090d16', '#0071e3', '#5ac8fa']) {
+      expect(favicon, `favicon 缺少 ${s}`).toContain(s);
+    }
+    expect(Buffer.byteLength(favicon, 'utf8')).toBeLessThanOrEqual(1200);
+    expect(favicon).not.toContain('<script');
+    // 品牌 partial：img 指向 /public/favicon.svg，aria-hidden，宽高 32；base.eta 侧栏/顶栏与 login.eta 复用且保留 .brand-mark
+    expect(read('server/views/partials/brand-logo.eta')).toContain('<img src="/public/favicon.svg" alt="" width="32" height="32" aria-hidden="true">');
+    expect(base.split('include("../partials/brand-logo")').length - 1).toBe(2);
+    expect(login).toContain('include("../partials/brand-logo")');
+    expect(login).toContain('class="brand-mark" aria-hidden="true"');
+    expect(base).not.toContain('<path d="M12 4v16"/>');
+    expect(login).not.toContain('<path d="M12 4v16"/>');
+    // CSS：.brand-mark 透明底 + img 填满；侧栏去掉白色半透明底；登录页 36px、≤768 为 32px
+    for (const re of [/\.brand-mark\s*\{[^}]*width:\s*32px[^}]*height:\s*32px/, /\.brand-mark\s*\{[^}]*background:\s*transparent/, /\.brand-mark img\s*\{[^}]*width:\s*100%[^}]*height:\s*100%/, /\.sidebar \.brand-mark\s*\{[^}]*background:\s*transparent/, /\.login-brand \.brand-mark\s*\{[^}]*width:\s*36px[^}]*height:\s*36px/, /@media \(max-width: 768px\)\s*\{[\s\S]*?\.login-brand \.brand-mark\s*\{[^}]*width:\s*32px[^}]*height:\s*32px/]) {
+      expect(css).toMatch(re);
+    }
+    expect(css).not.toContain('background: rgb(255 255 255 / 0.16)');
+    // ≤768 登录/改密页无底部导航，不预留底部导航高度（body padding-bottom 仍保留给应用页）
+    expect(css).toMatch(/@media \(max-width: 768px\)\s*\{[\s\S]*?\.auth-body\s*\{[^}]*padding-bottom:\s*0/);
   });
 
   it('app.src.js：快捷模板填入 + 打印触发（无 eval / new Function / 内联事件）', () => {

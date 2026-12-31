@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= it.title %></title>
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
+  <link rel="stylesheet" href="<%= it.assets.css %>">
+</head>
+<body class="auth-body">
+  <main class="auth-main">
+    <%~ it.body %>
+  </main>
+  <script src="<%= it.assets.htmx %>" defer></script>
+  <script src="<%= it.assets.htmxInit %>" defer></script>
+  <script src="<%= it.assets.appJs %>" defer></script>
+</body>
+</html>

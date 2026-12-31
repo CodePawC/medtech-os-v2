@@ -52,6 +52,9 @@ function baseVm(env: Pick<AppEnv, 'APP_ENV'> | undefined, title: string): Record
   };
 }
 
+/** 登录/改密页使用独立 layouts/auth.eta（无侧栏/顶栏/页脚/底部导航，仅 tokens.css + 3 个 defer 脚本）。 */
+const AUTH_VIEW = { layout: 'layouts/auth' } as const;
+
 function loginVm(env: Pick<AppEnv, 'APP_ENV'> | undefined, error: string | null, next: unknown = ''): Record<string, unknown> {
   return { ...baseVm(env, '登录 · MEDTECH OS v2'), error, next: nextForVm(next) };
 }
@@ -120,7 +123,7 @@ export async function registerAuthPages(app: AppInstance, deps: AuthPagesDeps): 
     const principal = getPrincipal(req);
     if (principal && !principal.mustChangePassword) return reply.redirect('/');
     const next = (req.query as { next?: string } | undefined)?.next;
-    return reply.header('Cache-Control', 'no-store').view('pages/login', loginVm(env, null, next), { layout: 'layouts/base' });
+    return reply.header('Cache-Control', 'no-store').view('pages/login', loginVm(env, null, next), AUTH_VIEW);
   });
 
   app.post('/login', { config: { permission: PUBLIC_PERMISSION, csrf: false }, schema: { tags: ['pages'], summary: 'SSR 登录表单提交', querystring: FORM_QUERY.querystring } } as never, async (req, reply) => {
@@ -130,7 +133,7 @@ export async function registerAuthPages(app: AppInstance, deps: AuthPagesDeps): 
     }
     const form = parseForm<{ username: string; password: string; next?: string }>(r, loginFormSchema);
     if (!form) {
-      return reply.status(400).header('Cache-Control', 'no-store').view('pages/login', loginVm(env, '请输入有效的用户名和密码', rawFormNext(r)), { layout: 'layouts/base' });
+      return reply.status(400).header('Cache-Control', 'no-store').view('pages/login', loginVm(env, '请输入有效的用户名和密码', rawFormNext(r)), AUTH_VIEW);
     }
     try {
       const result = await auth.login(form, requestMeta(r));
@@ -139,7 +142,7 @@ export async function registerAuthPages(app: AppInstance, deps: AuthPagesDeps): 
       const target = result.user.mustChangePassword ? '/change-password' : safeNextPath(form.next);
       return reply.header('Cache-Control', 'no-store').redirect(target);
     } catch (err) {
-      return reply.status(statusOf(err, 401)).header('Cache-Control', 'no-store').view('pages/login', loginVm(env, messageOf(err, '登录失败'), form.next), { layout: 'layouts/base' });
+      return reply.status(statusOf(err, 401)).header('Cache-Control', 'no-store').view('pages/login', loginVm(env, messageOf(err, '登录失败'), form.next), AUTH_VIEW);
     }
   });
 
@@ -149,7 +152,7 @@ export async function registerAuthPages(app: AppInstance, deps: AuthPagesDeps): 
     async (req, reply) => {
       const principal = getPrincipal(req);
       if (!principal) return reply.redirect('/login');
-      return reply.header('Cache-Control', 'no-store').view('pages/change-password', changePasswordVm(env, principal, null), { layout: 'layouts/base' });
+      return reply.header('Cache-Control', 'no-store').view('pages/change-password', changePasswordVm(env, principal, null), AUTH_VIEW);
     },
   );
 
@@ -165,10 +168,10 @@ export async function registerAuthPages(app: AppInstance, deps: AuthPagesDeps): 
       }
       const form = parseForm<{ currentPassword: string; newPassword: string; confirmPassword: string }>(r, changePasswordFormSchema);
       if (!form) {
-        return reply.status(400).view('pages/change-password', changePasswordVm(env, principal, '请填写完整：当前密码、新密码（至少 12 位）与确认密码'), { layout: 'layouts/base' });
+        return reply.status(400).view('pages/change-password', changePasswordVm(env, principal, '请填写完整：当前密码、新密码（至少 12 位）与确认密码'), AUTH_VIEW);
       }
       if (form.newPassword !== form.confirmPassword) {
-        return reply.status(400).view('pages/change-password', changePasswordVm(env, principal, '两次输入的新密码不一致'), { layout: 'layouts/base' });
+        return reply.status(400).view('pages/change-password', changePasswordVm(env, principal, '两次输入的新密码不一致'), AUTH_VIEW);
       }
       try {
         const result = await auth.changePassword(principal, { currentPassword: form.currentPassword, newPassword: form.newPassword }, requestMeta(r));
@@ -176,7 +179,7 @@ export async function registerAuthPages(app: AppInstance, deps: AuthPagesDeps): 
         reply.setCookie(SESSION_COOKIE_NAME, result.token, sessionCookieOptions(app.env, maxAge));
         return reply.redirect('/');
       } catch (err) {
-        return reply.status(statusOf(err, 422)).view('pages/change-password', changePasswordVm(env, principal, messageOf(err, '修改失败')), { layout: 'layouts/base' });
+        return reply.status(statusOf(err, 422)).view('pages/change-password', changePasswordVm(env, principal, messageOf(err, '修改失败')), AUTH_VIEW);
       }
     },
   );

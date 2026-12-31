@@ -49,7 +49,7 @@
     <aside class="sidebar" aria-label="侧边栏">
       <div class="sidebar-inner">
         <div class="sidebar-brand">
-          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 12h16"/></svg></span>
+          <span class="brand-mark" aria-hidden="true"><%~ include("../partials/brand-logo") %></span>
           <span>MEDTECH OS v2</span>
         </div>
         <nav class="nav" aria-label="主导航">
@@ -109,8 +109,9 @@
     </aside>
     <div class="app-body">
       <header class="topbar">
+        <p class="topbar-title"><%= it.title %></p>
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 12h16"/></svg></span>
+          <span class="brand-mark" aria-hidden="true"><%~ include("../partials/brand-logo") %></span>
           <span>MEDTECH OS v2</span>
         </div>
       </header>
