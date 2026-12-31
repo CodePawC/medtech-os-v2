@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="negotiations-title">
+<section class="hero neg-hero" aria-labelledby="negotiations-title">
   <h1 id="negotiations-title">阳光议价</h1>
   <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 场议价</p>
 <% if (it.canCreate) { %>

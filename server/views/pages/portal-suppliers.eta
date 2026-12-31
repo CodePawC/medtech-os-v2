@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="portal-sup-list-title">
+<section class="hero portal-hero" aria-labelledby="portal-sup-list-title">
   <h1 id="portal-sup-list-title">供应商协同档案</h1>
   <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个供应商协同档案</p>
   <p class="muted">供应商协同档案与主数据供应商一对一；供应商自助账号绑定后仅能访问本企业数据（服务端按登录身份隔离，跨供应商 404）。</p>

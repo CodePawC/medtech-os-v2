@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="portal-contents-title">
+<section class="hero portal-hero" aria-labelledby="portal-contents-title">
   <h1 id="portal-contents-title">门户内容管理</h1>
   <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条公开门户内容</p>
   <p class="muted">草稿仅具备 portal:write 的院内管理员可见；发布后在公开门户展示。</p>

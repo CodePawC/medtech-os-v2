@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="key-title">
+<section class="hero project-hero" aria-labelledby="key-title">
   <h1 id="key-title">重点项目监控</h1>
   <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 重点项目 <strong><%= it.total %></strong> 个 · 需关注 <strong><%= it.warningCount %></strong> 个</p>
 </section>

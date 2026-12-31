@@ -1,121 +1,301 @@
-/* 门户与供应商协同样式（S5 P1 portal）：公开门户 / 院内管理 / 供应商自助；触控热区 ≥44px；Chrome 109 兼容（无 color-mix/oklch/CSS 嵌套/动态视口单位） */
+/* 门户与供应商协同样式（S5 P1 portal · UI 升级 P3 现代医疗青蓝）：
+ * 公共原语（卡片/面板/按钮/徽标/表单/筛选/标签页/空态）已由 tokens.css 提供，本文件仅保留门户与供应商协同特化。
+ * 公开门户（匿名只读）与院内管理/供应商自助共用同一套卡片语言：门户页头卡片、门户卡片/置顶、统计磁贴（左 4px 青蓝强调条）、
+ * 回复/账号列表卡片化、触控热区 ≥44px；Chrome 109 兼容（无 color-mix/oklch/CSS 嵌套/动态视口单位）。 */
 
-/* ---- 标签与子导航 ---- */
-.tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
-.portal-subnav { margin-top: 0; }
-
-.tab {
-  display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0 var(--space-4);
-  border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface);
-  color: var(--color-text); text-decoration: none; font-weight: 600;
-}
-.tab:hover { border-color: var(--color-primary); }
-.tab-active { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
-
-/* ---- 筛选与表单 ---- */
-.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
-.filters .field { display: flex; flex: 1 1 180px; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.filters label { font-weight: 600; }
-
-.filters input, .filters select, .form select, .form textarea {
-  width: 100%; min-height: var(--touch-min); padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border); border-radius: var(--radius-sm);
-  background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 1rem;
+/* ---- 门户子导航（portal-admin-nav / portal-supplier-nav：pill 标签放在卡片容器内） ---- */
+.portal-subnav {
+  margin: var(--space-3) 0 var(--space-4);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
-.filters input:focus-visible, .filters select:focus-visible, .form select:focus-visible, .form textarea:focus-visible {
-  outline: 2px solid var(--color-primary); outline-offset: 2px; border-color: var(--color-primary);
-}
-.form textarea { resize: vertical; }
-.form-wide { max-width: 720px; }
-.form-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
-.form .form-actions .button { align-self: auto; margin-top: 0; }
-.hint { margin: 0; color: var(--color-muted); font-size: 0.875rem; }
-
-/* ---- 按钮扩展（tokens.css 仅定义 .button 基类） ---- */
-.button-secondary { background: var(--color-surface); border-color: var(--color-primary); color: var(--color-primary); }
-.button-secondary:hover { background: var(--color-primary-soft); border-color: var(--color-primary-strong); color: var(--color-primary-strong); }
-.button-ghost { background: transparent; border-color: var(--color-border); color: var(--color-text); }
-.button-ghost:hover { background: var(--color-bg); border-color: var(--color-muted); }
-.button-danger { background: var(--color-danger); border-color: var(--color-danger); color: #fff; }
-.button-danger:hover { background: #7f1d22; border-color: #7f1d22; }
-
-/* ---- 操作条与卡片头 ---- */
-.action-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
-.action-bar .inline-form, .inline-form { display: inline-flex; margin: 0; }
-.card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
-.card-head h2, .card-head h3 { margin: 0; font-size: 1.0625rem; overflow-wrap: anywhere; }
-
-/* ---- 徽标 ---- */
-.badge {
-  display: inline-flex; align-items: center; padding: 2px var(--space-2); border-radius: 999px;
-  font-size: 0.8125rem; font-weight: 600; white-space: nowrap; background: var(--color-bg); color: var(--color-muted);
-}
-.badge-ok { background: var(--color-ok-soft); color: var(--color-ok); }
-.badge-warn { background: var(--color-warn-soft); color: var(--color-warn); }
-.badge-danger { background: var(--color-danger-soft); color: var(--color-danger); }
-.badge-muted { background: var(--color-bg); color: var(--color-muted); }
-.badge-info { background: var(--color-primary-soft); color: var(--color-primary-strong); }
-
-/* ---- 分页与空状态 ---- */
-.pagination { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-4) 0; }
-.empty { padding: var(--space-5); border: 1px dashed var(--color-border); border-radius: var(--radius-md); color: var(--color-muted); text-align: center; }
-
-.readonly-notice {
-  margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary);
-  border-radius: var(--radius-sm); background: var(--color-primary-soft); color: var(--color-text);
+/* ---- 页头层级（门户页头卡片 / 详情页头底部分隔线；hero 之后的兄弟 panel） ---- */
+.portal-hero {
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
-/* ---- 公开门户与门户卡片 ---- */
-.portal-hero { padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-sm); }
-.portal-card h2, .portal-card h3 { overflow-wrap: anywhere; }
-.portal-card .kv { margin-top: var(--space-2); }
-.portal-pinned { border-color: var(--color-primary); background: var(--color-primary-soft); }
-.portal-title-link { color: var(--color-primary-strong); }
-.portal-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; }
-.portal-summary { margin: var(--space-2) 0; overflow-wrap: anywhere; }
-.portal-content { margin: var(--space-3) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.portal-detail .kv dd { overflow-wrap: anywhere; }
+.portal-hero .action-bar {
+  margin-top: var(--space-4);
+}
 
-/* ---- 统计网格（工作台/详情页） ---- */
-.portal-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-4); }
+.portal-detail {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.portal-hero ~ .panel h2,
+.portal-detail ~ .panel h2 {
+  font-size: 1.125rem;
+}
+
+/* 空态虚线统一使用 --color-border（tokens 默认虚线色偏深；portal.css 仅门户页加载） */
+.empty {
+  border-color: var(--color-border);
+}
+
+/* ---- 门户卡片（公开内容 / 公告 / 供应商 / 联系渠道 / 资质 / 订单 / 合同 / 发票 / 留言） ---- */
+.portal-card h2,
+.portal-card h3 {
+  overflow-wrap: anywhere;
+}
+
+.portal-card .card-head h2,
+.portal-card .card-head h3 {
+  font-size: 1.125rem;
+}
+
+.portal-card > h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.125rem;
+}
+
+.portal-card:hover {
+  border-color: var(--color-primary);
+}
+
+.portal-card .kv {
+  margin-top: var(--space-3);
+}
+
+.portal-card .action-bar {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.portal-pinned {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.portal-pinned:hover {
+  border-color: var(--color-primary-strong);
+}
+
+.portal-title-link {
+  color: var(--color-primary-strong);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.portal-title-link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.portal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+.portal-meta .badge {
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.portal-summary {
+  margin: var(--space-2) 0;
+  overflow-wrap: anywhere;
+}
+
+.portal-content {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.portal-detail .kv dd {
+  overflow-wrap: anywhere;
+}
+
+/* ---- 统计磁贴（供应商协同工作台：左 4px 青蓝强调条，同 P2 工作台统计卡） ---- */
+.portal-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
 
 .portal-stat {
-  display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);
-  color: var(--color-text); text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--touch-min);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.portal-stat:hover { border-color: var(--color-primary); }
-.portal-stat-value { font-size: 1.5rem; font-weight: 700; color: var(--color-primary-strong); }
-.portal-stat-label { color: var(--color-muted); font-size: 0.875rem; }
 
-/* ---- 供应商协同：分组面板与卡片动作 ---- */
-.portal-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
-.portal-card-actions .inline-form { display: inline-flex; }
-.portal-form-inline { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
-.portal-form-inline .form { max-width: 100%; }
-.portal-message { margin: var(--space-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.portal-stat:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text);
+}
+
+.portal-stat-value {
+  color: var(--color-primary-strong);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.portal-stat-label {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+/* ---- 供应商协同：卡片内嵌动作表单 / 回复 / 账号列表 ---- */
+.portal-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.portal-card-actions .inline-form {
+  display: inline-flex;
+}
+
+.portal-form-inline {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.portal-form-inline .form {
+  max-width: 100%;
+}
+
+.portal-message {
+  margin: var(--space-2) 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
 .portal-reply {
-  margin-top: var(--space-3); padding: var(--space-3);
-  border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.portal-reply .kv { margin-bottom: var(--space-2); }
-.portal-account-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+
+.portal-reply:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-md);
+}
+
+.portal-reply .card-head h3 {
+  font-size: 1.125rem;
+}
+
+.portal-reply .kv {
+  margin-bottom: var(--space-2);
+}
+
+.portal-account-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
 
 .portal-account-list li {
-  padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm); overflow-wrap: anywhere;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
 }
 
-/* ---- 移动端适配（360/390：无横向溢出，触控热区 ≥44px） ---- */
+/* 公共徽标（tokens.css 未定义 info 语义，仅补此一项） */
+.badge-info {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+/* ---- 移动端单断点（≤768px）：统计磁贴 2 列、按钮铺满、筛选纵向、无横向溢出 ---- */
 @media (max-width: 768px) {
-  .portal-hero { padding: var(--space-4); }
-  .portal-meta { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
-  .action-bar .button { flex: 1 1 auto; }
-  .filters { flex-direction: column; align-items: stretch; }
-  .filters .field { flex: 1 1 auto; }
-  .form-wide { max-width: 100%; }
-  .portal-stat { min-width: 0; }
+  .portal-hero {
+    padding: var(--space-4);
+  }
+
+  .portal-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+
+  .portal-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .portal-stat {
+    padding: var(--space-3);
+  }
+
+  .portal-stat-value {
+    font-size: 1.25rem;
+  }
+
+  .portal-hero .action-bar .button,
+  .portal-hero .action-bar .inline-form,
+  .portal-hero .action-bar .inline-form .button,
+  .portal-card .action-bar .button,
+  .portal-card .action-bar .inline-form,
+  .portal-card .action-bar .inline-form .button {
+    flex: 1 1 100%;
+  }
+
+  .portal-hero .action-bar .inline-form .button,
+  .portal-card .action-bar .inline-form .button {
+    width: 100%;
+  }
+
+  .portal-form-inline .form .button {
+    align-self: stretch;
+  }
+
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filters .field {
+    flex: 1 1 auto;
+  }
+
+  .form-wide {
+    max-width: 100%;
+  }
 }

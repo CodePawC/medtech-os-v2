@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="projects-title">
+<section class="hero project-hero" aria-labelledby="projects-title">
   <h1 id="projects-title">项目台账</h1>
   <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个项目</p>
 <% if (it.canWrite) { %>

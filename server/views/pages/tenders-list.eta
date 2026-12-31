@@ -1,4 +1,4 @@
-<section class="hero" aria-labelledby="tenders-title">
+<section class="hero project-hero" aria-labelledby="tenders-title">
   <h1 id="tenders-title">招标项目</h1>
   <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个招标项目</p>
 <% if (it.canWrite) { %>
