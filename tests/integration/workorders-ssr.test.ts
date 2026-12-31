@@ -373,12 +373,12 @@ describe('workorders SSR 详情/编辑/流转表单', () => {
     expect(eng.body).toContain('href="/workorders"');
     expect(eng.body).toContain('href="/workorders/new"');
     expect(eng.body).toMatch(/工单池共 \d+ 条/);
-    expect(eng.body).toContain('>工单</a>');
+    expect(eng.body).toContain('<span>工单</span>');
     const viewerHome = await getPage(viewer, '/');
     expect(viewerHome.statusCode).toBe(200);
     expect(viewerHome.body).toContain('href="/workorders"');
     expect(viewerHome.body).not.toContain('href="/workorders/new"');
-    expect(viewerHome.body).toContain('>工单</a>');
+    expect(viewerHome.body).toContain('<span>工单</span>');
     // 匿名首页不显示工单导航
     const anon = await h.app.inject({ method: 'GET', url: '/' });
     expect(anon.statusCode).toBe(200);

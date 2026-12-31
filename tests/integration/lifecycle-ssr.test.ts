@@ -59,13 +59,20 @@ describe('lifecycle SSR：工作台与维保页面', () => {
     expect(res.body).toContain('备件库存');
     expect(res.body).toContain('href="/lifecycle/maintenance/new"');
     expect(res.body).toContain('href="/lifecycle/maintenance/records/new"');
-    expect(res.body).toContain('href="/inspections">巡检</a>');
-    expect(res.body).toContain('href="/lifecycle">全生命周期</a>');
-    expect(res.body).toContain('href="/projects">项目</a>');
-    expect(res.body).toContain('href="/negotiations">阳光议价</a>');
-    expect(res.body).toContain('href="/portal/public">公开门户</a>');
-    expect(res.body).toContain('href="/finance">财务</a>');
-    expect(res.body).toContain('href="/incentive">报修积分</a>');
+    expect(res.body).toContain('href="/inspections"');
+    expect(res.body).toContain('<span>巡检</span>');
+    expect(res.body).toContain('href="/lifecycle"');
+    expect(res.body).toContain('<span>全生命周期</span>');
+    expect(res.body).toContain('href="/projects"');
+    expect(res.body).toContain('<span>项目</span>');
+    expect(res.body).toContain('href="/negotiations"');
+    expect(res.body).toContain('<span>阳光议价</span>');
+    expect(res.body).toContain('href="/portal/public"');
+    expect(res.body).toContain('<span>公开门户</span>');
+    expect(res.body).toContain('href="/finance"');
+    expect(res.body).toContain('<span>财务</span>');
+    expect(res.body).toContain('href="/incentive"');
+    expect(res.body).toContain('<span>报修积分</span>');
     expectCleanHtml(res.body);
 
     const viewerRes = await getPage(viewer, '/lifecycle');

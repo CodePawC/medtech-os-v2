@@ -72,18 +72,18 @@ describe('首页工作台（集成）', () => {
     expect(html).toContain('href="/workorders"');
     expect(html).toContain('href="/workorders/new"');
     expect(html).toContain('工单池');
-    expect(html).toContain('>工单</a>');
+    expect(html).toContain('<span>工单</span>');
     // S5 模块入口与顶部导航（engineer 有各模块 read 权限）
     for (const href of ['/inspections', '/lifecycle', '/projects', '/finance', '/negotiations', '/portal/public', '/incentive']) {
       expect(html).toContain(`href="${href}"`);
     }
-    expect(html).toContain('>巡检</a>');
-    expect(html).toContain('>全生命周期</a>');
-    expect(html).toContain('>项目</a>');
-    expect(html).toContain('>阳光议价</a>');
-    expect(html).toContain('>公开门户</a>');
-    expect(html).toContain('>财务</a>');
-    expect(html).toContain('>报修积分</a>');
+    expect(html).toContain('<span>巡检</span>');
+    expect(html).toContain('<span>全生命周期</span>');
+    expect(html).toContain('<span>项目</span>');
+    expect(html).toContain('<span>阳光议价</span>');
+    expect(html).toContain('<span>公开门户</span>');
+    expect(html).toContain('<span>财务</span>');
+    expect(html).toContain('<span>报修积分</span>');
     expect(html).toMatch(/<details[^>]*>[\s\S]*<summary>系统状态<\/summary>[\s\S]*运行正常/);
     expect(html).not.toContain('审批数据暂时不可用');
     // P2 工作台统计卡：4 张卡渲染，数值来自现有工作台数据
