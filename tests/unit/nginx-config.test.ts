@@ -92,6 +92,22 @@ describe('nginx 配置（$http_host + 安全头继承）', () => {
     }
   });
 
+  it('静态缓存策略：/public/ 无指纹资源为 no-cache（禁止 max-age=3600），/public/htmx/ 为一年 immutable', () => {
+    const blocks: Record<string, string[]> = {};
+    const lines = clean.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i += 1) {
+      const open = /^\s*location\s+(.+?)\s*\{\s*$/.exec(lines[i]);
+      if (!open?.[1]) continue;
+      const body: string[] = [];
+      for (let j = i + 1; j < lines.length && !/^\s*\}\s*$/.test(lines[j]); j += 1) body.push(lines[j]);
+      const m = body.join('\n').match(/add_header\s+Cache-Control\s+("[^"]*")\s+always\s*;/);
+      (blocks[open[1].trim()] ??= []).push(m?.[1] ?? '');
+    }
+    expect(blocks['/public/']).toEqual(['"no-cache"', '"no-cache"']);
+    expect(blocks['/public/htmx/']).toEqual(['"public, max-age=31536000, immutable"', '"public, max-age=31536000, immutable"']);
+    expect(clean).not.toMatch(/Cache-Control\s+"public,\s*max-age=3600"/);
+  });
+
   it('scripts/check-nginx.mjs 门禁脚本通过', () => {
     const res = spawnSync(process.execPath, ['scripts/check-nginx.mjs'], { encoding: 'utf8' });
     expect(res.status, `${res.stdout}\n${res.stderr}`).toBe(0);

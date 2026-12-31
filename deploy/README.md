@@ -33,6 +33,7 @@ transport.proxyProtocolVersion = "v2"
   - 所有反代 `proxy_set_header X-Forwarded-For $remote_addr;`（不信任客户端自带 XFF，防伪造）；应用 `APP_TRUST_PROXY=true` 下日志 `remoteAddress` 为真实客户端 IP；
   - 8443 内网入口保持不变。
 - **重启顺序**：修改 frpc / nginx 配置后先重启 frpc，再 reload/recreate v2 nginx（`frpc → nginx`）；变更前用 `nginx -t` 校验配置。
+- **单文件 bind mount 注意**：`deploy/nginx/medtech-os-v2.conf` 以单文件 bind mount 挂进 nginx 容器；宿主机改文件后 `reload` 可能仍读旧 inode，需 `docker restart medtech-v2-nginx` 才生效（2027-01-01 热修 `/public/` 缓存 no-cache 时已实测）。
 
 ## 证书与 SAN 要求
 
