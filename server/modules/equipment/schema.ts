@@ -2,6 +2,7 @@
  * equipment API 契约（zod .strict()）与 SSR 页面/表单 schema。
  * 0016 起医械台账独立为 medical_equipment：本模块只管理医械台账（EQ-），不再有 asset_kind 字段；
  * 非医设备/终端/固定资产各自独立台账与模块。
+ * 入库批次（medical_equipment_intake_batches，MEB-）契约见 schema-batch.ts。
  */
 import { z } from 'zod';
 import { EQUIPMENT_STATUSES } from './constants.js';
@@ -37,16 +38,16 @@ export function itemEnvelope<T extends z.ZodType>(item: T) {
   return okEnvelope(z.object({ item }));
 }
 
-// ---- 通用字段规则 ----
-const statusSchema = z.enum(EQUIPMENT_STATUSES);
-const idRefSchema = (prefix: string) => z.string().trim().regex(new RegExp(`^${prefix}-[A-Za-z0-9_-]{6,64}$`), '关联编号格式不正确');
-const categoryIdSchema = z.string().trim().regex(/^[a-z][a-z0-9_]{1,48}$/, '设备分类编码格式不正确');
-const assetCodeSchema = z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$/, '资产编码格式不正确（2–64 位字母/数字/_.-）');
-const moneySchema = z.string().trim().regex(/^\d{1,12}(\.\d{1,2})?$/, '金额格式不正确（最多两位小数）');
-const dateSchema = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, '日期格式应为 YYYY-MM-DD');
-const optionalRef = (prefix: string) => z.union([idRefSchema(prefix), z.literal(''), z.null()]).optional();
-const optionalMoney = z.union([moneySchema, z.literal(''), z.null()]).optional();
-const optionalDate = z.union([dateSchema, z.literal(''), z.null()]).optional();
+// ---- 通用字段规则（供 schema-batch.ts 复用） ----
+export const statusSchema = z.enum(EQUIPMENT_STATUSES);
+export const idRefSchema = (prefix: string) => z.string().trim().regex(new RegExp(`^${prefix}-[A-Za-z0-9_-]{6,64}$`), '关联编号格式不正确');
+export const categoryIdSchema = z.string().trim().regex(/^[a-z][a-z0-9_]{1,48}$/, '设备分类编码格式不正确');
+export const assetCodeSchema = z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$/, '资产编码格式不正确（2–64 位字母/数字/_.-）');
+export const moneySchema = z.string().trim().regex(/^\d{1,12}(\.\d{1,2})?$/, '金额格式不正确（最多两位小数）');
+export const dateSchema = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, '日期格式应为 YYYY-MM-DD');
+export const optionalRef = (prefix: string) => z.union([idRefSchema(prefix), z.literal(''), z.null()]).optional();
+export const optionalMoney = z.union([moneySchema, z.literal(''), z.null()]).optional();
+export const optionalDate = z.union([dateSchema, z.literal(''), z.null()]).optional();
 
 // ---- 视图（API 输出） ----
 export const equipmentViewSchema = z.object({
@@ -70,6 +71,8 @@ export const equipmentViewSchema = z.object({
   purchaseAmount: z.string().nullable(),
   purchasedAt: z.string().nullable(),
   warrantyUntil: z.string().nullable(),
+  intakeBatchId: z.string().nullable(),
+  intakeBatchNo: z.string().nullable(),
   remark: z.string(),
   version: z.number(),
   createdAt: z.string(),
@@ -105,6 +108,7 @@ export const listEquipmentQuerySchema = z
     categoryId: categoryIdSchema.optional(),
     departmentId: idRefSchema('DEP').optional(),
     status: statusSchema.optional(),
+    intakeBatchId: idRefSchema('MEB').optional(),
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(20),
   })
@@ -129,6 +133,7 @@ export const createEquipmentBodySchema = z
     purchaseAmount: optionalMoney,
     purchasedAt: optionalDate,
     warrantyUntil: optionalDate,
+    intakeBatchId: optionalRef('MEB'),
     remark: z.string().trim().max(2000).default(''),
   })
   .strict();
@@ -150,6 +155,8 @@ export const updateEquipmentBodySchema = z
     purchaseAmount: optionalMoney,
     purchasedAt: optionalDate,
     warrantyUntil: optionalDate,
+    /** undefined = 保留现有批次；''/null = 解绑；非空 = 校验批次存在且为 draft（等于当前批次时跳过 draft 校验）。 */
+    intakeBatchId: optionalRef('MEB'),
     remark: z.string().trim().max(2000).default(''),
     comment: z.string().trim().max(2000).default(''),
   })
@@ -176,6 +183,7 @@ export const equipmentListPageQuerySchema = z.preprocess(
       categoryId: categoryIdSchema.optional(),
       departmentId: idRefSchema('DEP').optional(),
       status: statusSchema.optional(),
+      intakeBatchId: idRefSchema('MEB').optional(),
       page: z.coerce.number().int().min(1).default(1),
       pageSize: z.coerce.number().int().min(1).max(100).default(20),
     })
@@ -199,6 +207,7 @@ export const equipmentFormSchema = z
     purchaseAmount: z.union([moneySchema, z.literal('')]).default(''),
     purchasedAt: z.union([dateSchema, z.literal('')]).default(''),
     warrantyUntil: z.union([dateSchema, z.literal('')]).default(''),
+    intakeBatchId: z.union([idRefSchema('MEB'), z.literal('')]).default(''),
     remark: z.string().trim().max(2000).default(''),
     comment: z.string().trim().max(2000).default(''),
     expectedVersion: z.coerce.number().int().min(1).optional(),

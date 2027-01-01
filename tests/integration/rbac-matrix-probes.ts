@@ -5,6 +5,7 @@ import { portalConcretePath, portalPayloadFor } from './portal-matrix-probe.js';
 import { incentiveConcretePath, incentivePayloadFor } from './incentive-matrix-probe.js';
 import { terminalsConcretePath, terminalsPayloadFor } from './terminals-matrix-probe.js';
 import { nonMedicalConcretePath, nonMedicalPayloadFor } from './non-medical-matrix-probe.js';
+import { equipmentBatchConcretePath, equipmentBatchPayloadFor } from './equipment-batch-matrix-probe.js';
 
 export const ROLE_USER: Record<string, string> = {
   admin: 'it_admin',
@@ -26,6 +27,9 @@ export function concretePath(path: string, role: string | null): string {
   if (path === '/api/v2/users/:id/roles') return `/api/v2/users/${role ? ROLE_ID[role] : 'USR-0001'}/roles`;
   if (path === '/api/v2/roles/:code/permissions') return '/api/v2/roles/viewer/permissions';
   if (path === '/api/v2/auth/sessions/:id') return '/api/v2/auth/sessions/SES-00000000-0000-0000-0000-000000000000';
+  // 医械入库批次（P6）：具体前缀优先于设备台账通用 :id
+  const batchPath = equipmentBatchConcretePath(path);
+  if (batchPath) return batchPath;
   // 设备台账（S3-a）：具体前缀优先，避免通用 :id 误伤
   if (path.startsWith('/api/v2/equipment/:id') || path.startsWith('/equipment/:id')) {
     return path
@@ -136,6 +140,9 @@ export function payloadFor(method: string, path: string, role: string | null): u
   if (path === '/api/v2/equipment/:id') {
     return { expectedVersion: 1, name: '权限矩阵探针设备', status: 'in_stock', _idempotencyKey: `matrix-${role ?? 'anon'}` };
   }
+  // 医械入库批次（P6）：合法形状探针载荷；ID 不存在 → 404/422，不写库
+  const batchPayload = equipmentBatchPayloadFor(path, role);
+  if (batchPayload) return batchPayload;
   // 基础档案（S3-a）：API 与 SSR 表单均给合法形状的探针载荷
   if (path === '/api/v2/master-data/departments' || path === '/master-data/:tab') {
     return { code: `MD-${role ?? 'anon'}`, name: '权限矩阵探针科室', _idempotencyKey: `matrix-${role ?? 'anon'}` };
@@ -368,7 +375,9 @@ export function headersFor(method: string, path: string, token: string | null): 
   const base: Record<string, string> = {};
   if (token) base.cookie = `${SESSION_COOKIE}=${token}`;
   if (method !== 'GET') {
-    if (path === '/login' || path === '/change-password') base['content-type'] = 'application/x-www-form-urlencoded';
+    if (path === '/login' || path === '/change-password' || (path.startsWith('/equipment/intake-batches') && !path.startsWith('/api/'))) {
+      base['content-type'] = 'application/x-www-form-urlencoded';
+    }
     base['x-requested-with'] = 'XMLHttpRequest';
     base.origin = 'http://localhost:80';
   }

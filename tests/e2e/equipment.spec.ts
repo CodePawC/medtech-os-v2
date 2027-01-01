@@ -6,9 +6,10 @@ import { hashPassword } from '../../server/modules/auth/password.js';
  * S3-a 基础档案 + 医械台账 e2e（门禁 9，现代 Chromium）：
  * 1) engineer 登录 → /equipment 列表（h1 设备台账）→ 新增医疗设备 → 详情/履历时间线（v1 新增入库）→ 编辑（状态变更）→ 履历 v2；
  * 2) admin 登录 → /master-data?tab=departments 新增科室 → 列表可见 → /master-data?tab=suppliers 新增供应商；
+ * 2b) admin 登录 → /equipment/intake-batches/new 新建批次（带设备清单）→ 详情页批量入库 → 详情/设备台账/设备详情显示批次与设备；390/1366 响应式；
  * 3) 360px / 390px 视口：设备列表/新建/详情/编辑、基础档案各分区无横向滚动，主要按钮/输入/标签热区 ≥44px；
  * 4) 无内联脚本、无 hx-on、无 hx-vals="js:"、无内联 style，CSP 无 unsafe-inline/unsafe-eval，控制台零错误；
- * 5) 测试前后清理夹具用户/设备/履历/科室/供应商/审计/outbox/幂等键，保留种子分类与字典。
+ * 5) 测试前后清理夹具用户/设备/履历/入库批次/科室/供应商/审计/outbox/幂等键，保留种子分类与字典。
  */
 
 const { Pool } = pg;
@@ -21,25 +22,31 @@ const DEPT_CODE = 'E2EDEPT';
 const SUP_CODE = 'E2ESUP';
 const ASSET_CODE = 'E2E-EQ-0001';
 const ASSET_NAME = 'E2E 影像科 DR 主机';
+const BATCH_NO = 'MEB-E2E-0001';
+const BULK1_CODE = 'E2E-EQ-BULK-0001';
+const BULK1_NAME = 'E2E 批量入库彩超';
+const BULK2_CODE = 'E2E-EQ-BULK-0002';
+const BULK2_NAME = 'E2E 详情入库监护仪';
 const SEED_CATEGORIES = `('imaging','life_support','lab','treatment','other','nm_hvac','nm_power','nm_elevator','nm_water','nm_office','nm_other','term_desktop','term_laptop','term_printer','term_pda','term_network','term_other')`;
 const SEED_DICTIONS = `('imaging','life_support','lab','treatment','other')`;
 
 async function cleanup(pool: pg.Pool): Promise<void> {
   await pool.query(`DELETE FROM medical_equipment_history WHERE medical_equipment_id IN (SELECT id FROM medical_equipment)`);
   await pool.query('DELETE FROM medical_equipment');
+  await pool.query('DELETE FROM medical_equipment_intake_batches');
   await pool.query('DELETE FROM staff');
   await pool.query(`DELETE FROM suppliers WHERE code = $1`, [SUP_CODE]);
   await pool.query(`DELETE FROM departments WHERE code = $1`, [DEPT_CODE]);
   await pool.query(`DELETE FROM asset_categories WHERE id NOT IN ${SEED_CATEGORIES}`);
   await pool.query(`DELETE FROM dictionaries WHERE NOT (category = 'device_category' AND code IN ${SEED_DICTIONS})`);
   await pool.query(
-    `DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity = 'equipment' OR entity IN ('department','staff','supplier','dictionary','equipment_category')`,
+    `DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity IN ('equipment','medical_equipment_batch','department','staff','supplier','dictionary','equipment_category')`,
     [IDS],
   );
   await pool.query(
-    `DELETE FROM outbox_events WHERE entity = 'equipment' OR entity IN ('department','staff','supplier','dictionary','equipment_category')`,
+    `DELETE FROM outbox_events WHERE entity IN ('equipment','medical_equipment_batch','department','staff','supplier','dictionary','equipment_category')`,
   );
-  await pool.query(`DELETE FROM idempotency_keys WHERE command LIKE 'master.%' OR command LIKE 'equipment.%'`);
+  await pool.query(`DELETE FROM idempotency_keys WHERE command LIKE 'master.%' OR command LIKE 'equipment.%' OR command LIKE 'medical_equipment_batch.%'`);
   await pool.query('DELETE FROM auth_sessions WHERE user_id = ANY($1::text[])', [IDS]);
   await pool.query('DELETE FROM user_roles WHERE user_id = ANY($1::text[])', [IDS]);
   await pool.query('DELETE FROM users WHERE id = ANY($1::text[])', [IDS]);
@@ -251,6 +258,87 @@ test.describe('S3-a 医械台账 + 基础档案（engineer 新增设备 → 详�
     // 设备列表出现刚新增的设备（返回医械台账）
     await page.goto('/equipment');
     await expect(page.locator(`article.equipment-card:has(a[href="/equipment/${equipmentId}"])`)).toContainText(ASSET_NAME);
+
+    // ---- admin：入库批次 → 新建批次（带设备清单）→ 详情 → 详情页继续批量入库 → 详情显示设备 ----
+    const batchListRes = await page.goto('/equipment/intake-batches');
+    expect(batchListRes?.status()).toBe(200);
+    assertCsp(batchListRes, '/equipment/intake-batches');
+    await expect(page.locator('h1')).toHaveText('入库批次');
+    await expect(page.locator('a.button[href="/equipment/intake-batches/new"]')).toBeVisible();
+    await assertCleanHtml(page, '/equipment/intake-batches');
+    await page.click('a.button[href="/equipment/intake-batches/new"]');
+    await expect(page.locator('h1')).toHaveText('新建入库批次');
+    await assertCleanHtml(page, '/equipment/intake-batches/new');
+    await page.fill('#e-batchNo', BATCH_NO);
+    await page.fill('#e-intakeDate', '2026-01-02');
+    await page.fill('#e-remark', 'E2E 入库批次');
+    await page.fill('#e-rowsText', `${BULK1_CODE}，${BULK1_NAME}，imaging，C-200，5000.25`);
+    await Promise.all([page.waitForURL(/\/equipment\/intake-batches\/MEB-/), page.click('button[type="submit"]')]);
+    const batchUrl = page.url();
+    const batchId = /\/equipment\/intake-batches\/(MEB-[A-Za-z0-9_-]+)/.exec(batchUrl)?.[1] ?? '';
+    expect(batchId).not.toBe('');
+    await expect(page.locator('h1')).toHaveText(BATCH_NO);
+    await expect(page.locator('main')).toContainText('草稿');
+    await expect(page.locator('main')).toContainText('1 台');
+    await expect(page.locator('main')).toContainText('¥5000.25');
+    await expect(page.locator('main')).toContainText(BULK1_NAME);
+    await expect(page.locator('main')).toContainText(BULK1_CODE);
+    await assertCleanHtml(page, '/equipment/intake-batches/:id');
+
+    // 详情页批量入库表单：追加一台设备（英文逗号 + 金额）
+    await page.fill('#batch-rowsText', `${BULK2_CODE}, ${BULK2_NAME}, imaging, M-300, 300.10`);
+    await Promise.all([page.waitForURL(new RegExp(`/equipment/intake-batches/${batchId}$`)), page.click('.batch-intake-form button[type="submit"]')]);
+    await expect(page.locator('main')).toContainText('2 台');
+    await expect(page.locator('main')).toContainText('¥5300.35');
+    await expect(page.locator('main')).toContainText(BULK2_NAME);
+    await expect(page.locator('main')).toContainText(BULK2_CODE);
+
+    // 设备编辑表单：把先前新增的设备关联到该草稿批次
+    await page.goto(`${detailUrl}/edit`);
+    await page.selectOption('#e-intakeBatchId', batchId);
+    await Promise.all([page.waitForURL(new RegExp(`/equipment/${equipmentId}$`)), page.click('button[type="submit"]')]);
+    await expect(page.locator('main')).toContainText(BATCH_NO);
+    await expect(page.locator(`a[href="/equipment/intake-batches/${batchId}"]`)).toBeVisible();
+
+    // 完成批次：按关联设备重算数量与合计（3 台 = 120000.50 + 5000.25 + 300.10）
+    await page.goto(batchUrl);
+    await Promise.all([
+      page.waitForURL(new RegExp(`/equipment/intake-batches/${batchId}$`)),
+      page.click(`form[action="/equipment/intake-batches/${batchId}/complete"] button[type="submit"]`),
+    ]);
+    await expect(page.locator('.badge').first()).toContainText('已完成');
+    await expect(page.locator('main')).toContainText('3 台');
+    await expect(page.locator('main')).toContainText('¥125300.85');
+    await expect(page.locator('main')).toContainText(ASSET_NAME);
+    await expect(page.locator(`form[action="/equipment/intake-batches/${batchId}/intake"]`)).toHaveCount(0);
+
+    // 设备台账：入库批次入口 + 按批次筛选
+    await page.goto(`/equipment?intakeBatchId=${batchId}`);
+    await expect(page.locator('a.button[href="/equipment/intake-batches"]')).toBeVisible();
+    await expect(page.locator('#eq-batch')).toHaveValue(batchId);
+    await expect(page.locator('main')).toContainText(BULK1_NAME);
+    await expect(page.locator('main')).toContainText(BULK2_NAME);
+    await expect(page.locator('article.equipment-card', { hasText: ASSET_NAME })).toBeVisible();
+
+    // 设备详情显示入库批次链接
+    await page.goto(`/equipment/${equipmentId}`);
+    await expect(page.locator('main')).toContainText(BATCH_NO);
+    await expect(page.locator(`a[href="/equipment/intake-batches/${batchId}"]`)).toBeVisible();
+
+    // 入库批次列表/新建/详情响应式（390/1366 无横向溢出、热区 ≥44px）
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/equipment/intake-batches');
+      await assertNoHorizontalOverflow(page, `入库批次列表 ${width}px`);
+      await assertTouchTargets(page, `入库批次列表 ${width}px`);
+      await page.goto('/equipment/intake-batches/new');
+      await assertNoHorizontalOverflow(page, `新建入库批次 ${width}px`);
+      await assertTouchTargets(page, `新建入库批次 ${width}px`);
+      await page.goto(batchUrl);
+      await assertNoHorizontalOverflow(page, `入库批次详情 ${width}px`);
+      await assertTouchTargets(page, `入库批次详情 ${width}px`);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
 
     expect(consoleErrors).toEqual([]);
   });

@@ -20,6 +20,21 @@ export const LEDGER_MATRIX: readonly MatrixEndpoint[] = [
   { method: 'GET', path: '/equipment/:id', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
   { method: 'GET', path: '/equipment/:id/edit', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
   { method: 'POST', path: '/equipment/:id', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  // ---- 医械入库批次（P6）：API ----
+  { method: 'GET', path: '/api/v2/equipment/intake-batches', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
+  { method: 'POST', path: '/api/v2/equipment/intake-batches', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  { method: 'GET', path: '/api/v2/equipment/intake-batches/:id', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
+  { method: 'POST', path: '/api/v2/equipment/intake-batches/:id/complete', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  { method: 'POST', path: '/api/v2/equipment/intake-batches/:id/cancel', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  { method: 'POST', path: '/api/v2/equipment/intake-batches/:id/intake', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  // ---- 医械入库批次（P6）：SSR 页面 ----
+  { method: 'GET', path: '/equipment/intake-batches', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
+  { method: 'GET', path: '/equipment/intake-batches/new', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  { method: 'POST', path: '/equipment/intake-batches', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  { method: 'GET', path: '/equipment/intake-batches/:id', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
+  { method: 'POST', path: '/equipment/intake-batches/:id/complete', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  { method: 'POST', path: '/equipment/intake-batches/:id/cancel', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  { method: 'POST', path: '/equipment/intake-batches/:id/intake', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
   // ---- 终端台账（0016 terminal_devices 等 7 表）：API 24 + SSR 28 = 52 ----
   ...TERMINALS_MATRIX,
 

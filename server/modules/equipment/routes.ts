@@ -25,6 +25,7 @@ import {
   updateEquipmentBodySchema,
 } from './schema.js';
 import type { EquipmentService, RequestCtx } from './service.js';
+import { registerEquipmentBatchRoutes } from './routes-batch.js';
 
 export interface EquipmentRouteDeps {
   readonly equipmentService: EquipmentService;
@@ -45,6 +46,9 @@ const TAGS = ['equipment'];
 export async function registerEquipmentRoutes(app: AppServer, deps: EquipmentRouteDeps): Promise<void> {
   const typed = app.withTypeProvider<ZodTypeProvider>();
   const svc = deps.equipmentService;
+
+  // 入库批次路由先注册，避免 /equipment/:id 抢占 /equipment/intake-batches*。
+  await registerEquipmentBatchRoutes(app, deps);
 
   typed.get(
     `${API_PREFIX}/equipment`,

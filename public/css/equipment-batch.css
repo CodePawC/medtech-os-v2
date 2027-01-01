@@ -1,0 +1,155 @@
+/* 医械入库批次页面特化样式（列表 / 新建 / 详情）：
+ * 公共原语（卡片/面板/按钮/徽标/表单/筛选/分页/空态）与 .equipment-hero 作用域规则由 tokens.css + equipment.css 提供；
+ * 本文件只补充批次页面差异：草稿徽标、详情栈布局、批次信息 kv 双列、关联设备清单、批量入库文本域。
+ * 颜色只用 var(--color-*)；触控热区 ≥44px；Chrome 109 兼容（无 :has/嵌套/color-mix/dvh 等）。 */
+
+/* ---- 草稿状态徽标（badge-info 在 equipment 模块中未定义，此处按批次页单独声明） ---- */
+.badge-info {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+/* ---- 详情页纵向栈：面板等距，消除默认 margin-bottom 叠加 ---- */
+.detail-stack {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.detail-stack > .panel {
+  margin-bottom: 0;
+}
+
+/* ---- 批次信息 kv：宽屏双列舒展（窄屏沿用 tokens.css 单列） ---- */
+.batch-kv {
+  gap: var(--space-2) var(--space-4);
+  font-size: 0.9375rem;
+}
+
+.batch-kv dd {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1100px) {
+  .detail-stack > .panel > .batch-kv {
+    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+  }
+}
+
+/* ---- 关联设备面板头部：标题 + 台账链接 ---- */
+.batch-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.batch-panel-head h2 {
+  margin: 0;
+}
+
+/* ---- 关联设备清单：自适应卡片网格 ---- */
+.batch-equipment-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.batch-equipment-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.batch-equipment-item .card-head {
+  margin-bottom: 0;
+}
+
+.batch-equipment-item h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.batch-equipment-item .kv {
+  gap: var(--space-1) var(--space-3);
+  margin-top: 0;
+  font-size: 0.875rem;
+}
+
+.batch-equipment-item .kv dd {
+  overflow-wrap: anywhere;
+}
+
+.batch-equipment-item .action-bar {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.batch-equipment-item .action-bar .button {
+  min-width: 112px;
+}
+
+/* ---- 批量入库表单：文本域等宽、行高适中 ---- */
+.batch-intake-form {
+  max-width: 920px;
+}
+
+.equipment-hero ~ .panel .batch-intake-form .form-field > label {
+  margin-top: 0;
+}
+
+.batch-intake-form textarea {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.batch-column-hint {
+  white-space: pre-line;
+}
+
+/* ---- 批次表单页：宽文本域占满整行 ---- */
+.equipment-form-panel .form-field-wide textarea {
+  min-height: 140px;
+}
+
+/* ---- 批次列表卡片：与设备卡片一致的最小宽度，窄屏单列 ---- */
+.batch-card {
+  min-width: 0;
+}
+
+.batch-card .kv dd {
+  overflow-wrap: anywhere;
+}
+
+/* ---- 移动端（≤768px）：单列、按钮铺满 ---- */
+@media (max-width: 768px) {
+  .batch-panel-head .button {
+    flex: 1 1 auto;
+  }
+
+  .batch-equipment-list {
+    grid-template-columns: 1fr;
+  }
+
+  .batch-equipment-item .action-bar .button {
+    flex: 1 1 auto;
+  }
+
+  .batch-intake-form .form-actions .button {
+    flex: 1 1 auto;
+  }
+}

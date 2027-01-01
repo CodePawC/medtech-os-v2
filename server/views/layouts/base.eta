@@ -15,6 +15,9 @@
 <% if (it.assets.equipmentCss) { %>
   <link rel="stylesheet" href="<%= it.assets.equipmentCss %>">
 <% } %>
+<% if (it.assets.equipmentBatchCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.equipmentBatchCss %>">
+<% } %>
 <% if (it.assets.nonMedicalCss) { %>
   <link rel="stylesheet" href="<%= it.assets.nonMedicalCss %>">
 <% } %>

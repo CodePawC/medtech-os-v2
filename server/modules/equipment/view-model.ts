@@ -3,12 +3,15 @@
  * 模板只展示预计算值（蓝图 §3.6）。
  */
 import {
+  BATCH_STATUS_LABELS,
   EQUIPMENT_STATUS_LABELS,
   HISTORY_ACTION_LABELS,
   type EquipmentStatus,
   type HistoryAction,
 } from './constants.js';
 import type { EquipmentHistoryRow, EquipmentRow } from './repository.js';
+import type { BatchRow } from './repository-batch.js';
+import type { BatchView } from './schema-batch.js';
 import type { EquipmentHistoryItemView, EquipmentView } from './schema.js';
 
 const SHANGHAI_OFFSET_MS = 8 * 60 * 60 * 1000;
@@ -44,6 +47,18 @@ export function historyActionLabel(action: string): string {
   return (HISTORY_ACTION_LABELS as Record<string, string>)[action] ?? action;
 }
 
+export function batchStatusLabel(status: string): string {
+  return (BATCH_STATUS_LABELS as Record<string, string>)[status] ?? status;
+}
+
+export type BatchStatusTone = 'info' | 'ok' | 'muted';
+
+export function batchStatusTone(status: string): BatchStatusTone {
+  if (status === 'draft') return 'info';
+  if (status === 'completed') return 'ok';
+  return 'muted';
+}
+
 export function toEquipmentView(r: EquipmentRow): EquipmentView {
   return {
     id: r.id,
@@ -66,6 +81,8 @@ export function toEquipmentView(r: EquipmentRow): EquipmentView {
     purchaseAmount: r.purchase_amount,
     purchasedAt: r.purchased_at ? formatDate(r.purchased_at) : null,
     warrantyUntil: r.warranty_until ? formatDate(r.warranty_until) : null,
+    intakeBatchId: r.intake_batch_id ?? null,
+    intakeBatchNo: r.intake_batch_no ?? null,
     remark: r.remark,
     version: r.version,
     createdAt: formatDateTime(r.created_at),
@@ -88,6 +105,28 @@ export function toHistoryView(h: EquipmentHistoryRow): EquipmentHistoryItemView 
     operatorName: h.operator_name,
     comment: h.comment,
     decidedAt: formatDateTime(h.decided_at),
+  };
+}
+
+export function toBatchView(r: BatchRow): BatchView {
+  return {
+    id: r.id,
+    batchNo: r.batch_no,
+    intakeDate: typeof r.intake_date === 'string' ? r.intake_date.slice(0, 10) : formatDate(r.intake_date),
+    supplierId: r.supplier_id,
+    supplierName: r.supplier_name ?? null,
+    departmentId: r.department_id,
+    departmentName: r.department_name ?? null,
+    itemCount: Number(r.item_count),
+    totalAmount: String(r.total_amount ?? '0'),
+    status: r.status,
+    statusLabel: batchStatusLabel(r.status),
+    remark: r.remark,
+    createdBy: r.created_by,
+    createdByName: r.created_by_name ?? '',
+    version: r.version,
+    createdAt: formatDateTime(r.created_at),
+    updatedAt: formatDateTime(r.updated_at),
   };
 }
 

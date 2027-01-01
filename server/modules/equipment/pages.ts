@@ -21,6 +21,7 @@ import {
 } from './schema.js';
 import type { EquipmentService, RequestCtx } from './service.js';
 import type { EquipmentFormVm } from './page-model.js';
+import { registerEquipmentBatchPages } from './pages-batch.js';
 
 export interface EquipmentPagesDeps {
   readonly equipmentService: EquipmentService;
@@ -115,6 +116,9 @@ export async function registerEquipmentPages(app: AppInstance, deps: EquipmentPa
   };
   const notFoundView = (reply: PageReply, code: number, title: string, message: string, backHref: string): unknown =>
     viewPage(reply, 'pages/not-found', { ...baseVm(env, title), message, backHref }, code);
+
+  // 入库批次页面先注册，避免 /equipment/:id 抢占 /equipment/intake-batches*。
+  await registerEquipmentBatchPages(app, deps);
 
   app.get(
     '/equipment',

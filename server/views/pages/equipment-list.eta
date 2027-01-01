@@ -4,9 +4,12 @@
     <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条</p>
     <p class="muted">医械台账（医疗设备）：可新增/编辑/状态变更，每次变更同事务写入设备履历。</p>
   </div>
+  <div class="hero-actions">
+    <a class="button button-secondary" href="/equipment/intake-batches">入库批次</a>
 <% if (it.canWrite) { %>
-  <div class="hero-actions"><a class="button" href="/equipment/new">新增医疗设备</a></div>
+    <a class="button" href="/equipment/new">新增医疗设备</a>
 <% } %>
+  </div>
 </section>
 
 <section class="panel filter-panel" aria-labelledby="filter-title">
@@ -16,6 +19,7 @@
     <%~ include("../partials/filter-select", { field: { id: "eq-category", label: "分类", name: "categoryId", options: it.selects.categoryOptions } }) %>
     <%~ include("../partials/filter-select", { field: { id: "eq-dept", label: "科室", name: "departmentId", options: it.selects.departmentOptions } }) %>
     <%~ include("../partials/filter-select", { field: { id: "eq-status", label: "状态", name: "status", options: it.selects.statusOptions } }) %>
+    <%~ include("../partials/filter-select", { field: { id: "eq-batch", label: "入库批次", name: "intakeBatchId", options: it.selects.batchOptions } }) %>
     <div class="filter-actions">
       <button type="submit" class="button">应用筛选</button>
     </div>
