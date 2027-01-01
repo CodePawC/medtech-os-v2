@@ -18,7 +18,7 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     expect(declared).toContain('GET /api/health');
     expect(declared).toContain('GET /');
     expect(declared).toContain('GET /api/v2/events');
-    expect(declared).toHaveLength(605);
+    expect(declared).toHaveLength(657);
   });
 
   it('每个路由源码声明的 permission 与矩阵一致', () => {
@@ -47,8 +47,8 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     }
   });
 
-  it('矩阵规模：605 条路由 × 5 主体（匿名 + 4 角色）；角色权限边界符合蓝图', () => {
-    expect(PERMISSION_MATRIX).toHaveLength(605);
+  it('矩阵规模：657 条路由 × 5 主体（匿名 + 4 角色）；角色权限边界符合蓝图', () => {
+    expect(PERMISSION_MATRIX).toHaveLength(657);
     const find = (method: string, path: string) => PERMISSION_MATRIX.find((e) => e.method === method && e.path === path)!;
     expect(find('GET', '/api/v2/users').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'deny', viewer: 'deny' });
     expect(find('PUT', '/api/v2/users/:id/roles').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
@@ -73,6 +73,14 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     expect(find('PUT', '/api/v2/equipment/:id').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
     expect(find('GET', '/api/v2/equipment/:id/history').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
     expect(find('GET', '/equipment/:id/edit').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    // P3：非医设备台账（non_medical_equipment:write 仅 admin/engineer；non_medical_equipment:read 四角色均可）
+    expect(find('POST', '/api/v2/non-medical-equipment').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('PUT', '/api/v2/non-medical-equipment/:id').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('POST', '/api/v2/non-medical-equipment/inventories/:id/start').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('GET', '/api/v2/non-medical-equipment').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/api/v2/non-medical-equipment/:id/history').expected).toMatchObject({ admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/non-medical-equipment').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/non-medical-equipment/new').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
     // S3-d：notice:write 仅 admin；notice:read 四角色均可（含标记已读）
     expect(find('POST', '/api/v2/notices').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
     expect(find('PUT', '/api/v2/notices/:id').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });

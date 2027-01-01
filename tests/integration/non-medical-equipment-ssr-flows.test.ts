@@ -1,0 +1,284 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { createHarness, login, type TestHarness } from './auth-fixture.js';
+import {
+  createEquipment,
+  getJson,
+  nextCode,
+  setupMasterData,
+  type EquipmentItem,
+  type NmeTestContext,
+} from './non-medical-equipment-fixture.js';
+import { API_BASE } from './non-medical-equipment-fixture.js';
+
+/**
+ * non-medical-equipment SSR 流程集成测试（批次 / 变动单 / 盘点单）：
+ * 1) 入库批次：新建表单 302 → 详情 200 → 完成 302（重算数量/金额）；已挂设备取消 422 提示页；校验失败 400 回填；
+ * 2) 变动单：新建表单 302 → 详情 200 → 批准 302（设备同事务改科室+版本+履历 change）；已决策再批准 422 提示页；驳回 302；
+ * 3) 盘点单：新建表单 302 → 详情 200 → 开始 302（生成明细表单）→ 明细登记 302 → 完成 302；完成后登记/完成 422 提示页；
+ * 4) 所有写页面 viewer 403；列表页显示新建记录。
+ */
+
+let h: TestHarness;
+let ctx: NmeTestContext;
+
+beforeAll(async () => {
+  h = await createHarness();
+  const admin = await login(h.app, 'it_admin');
+  const auditor = await login(h.app, 'it_auditor');
+  const engineer = await login(h.app, 'it_engineer');
+  const viewer = await login(h.app, 'it_viewer');
+  ctx = await setupMasterData(h, { admin, auditor, engineer, viewer });
+});
+
+afterAll(async () => {
+  await h.close();
+});
+
+const ORIGIN = 'http://localhost:80';
+const BASE = '/non-medical-equipment';
+const BATCHES = `${BASE}/intake-batches`;
+const CHANGES = `${BASE}/changes`;
+const INVS = `${BASE}/inventories`;
+
+function htmlHeaders(token: string): Record<string, string> {
+  return { cookie: `session=${token}`, accept: 'text/html,application/xhtml+xml' };
+}
+
+async function getPage(url: string, token: string) {
+  return h.app.inject({ method: 'GET', url, headers: htmlHeaders(token) });
+}
+
+async function postForm(url: string, token: string, fields: Record<string, string>) {
+  return h.app.inject({
+    method: 'POST',
+    url,
+    headers: { cookie: `session=${token}`, origin: ORIGIN, 'content-type': 'application/x-www-form-urlencoded', accept: 'text/html' },
+    payload: new URLSearchParams(fields).toString(),
+  });
+}
+
+function idFrom(res: { statusCode: number; headers: Record<string, unknown>; body: string }, prefix: string): string {
+  expect(res.statusCode, res.body).toBe(302);
+  const loc = String(res.headers.location ?? '');
+  expect(loc.startsWith(prefix), loc).toBe(true);
+  return loc.slice(loc.lastIndexOf('/') + 1);
+}
+
+describe('non-medical-equipment SSR：入库批次流程', () => {
+  it('新建批次 302 → 详情 → 挂设备后 complete 302 重算数量/金额；非草稿 complete 422；viewer 403；校验失败 400 回填', async () => {
+    const batchNo = nextCode('NEB');
+    const created = await postForm(BATCHES, ctx.engineer, {
+      batchNo,
+      supplierId: ctx.supId,
+      departmentId: ctx.depId,
+      intakeDate: '2027-01-10',
+      remark: 'SSR 批次备注',
+      _idempotencyKey: '',
+    });
+    const id = idFrom(created, `${BATCHES}/NEB-`);
+    const detailUrl = `${BATCHES}/${id}`;
+
+    const detail = await getPage(detailUrl, ctx.engineer);
+    expect(detail.statusCode, detail.body).toBe(200);
+    expect(detail.body).toContain(batchNo);
+    expect(detail.body).toContain('草稿');
+    expect(detail.body).toContain('完成批次');
+    expect(detail.body).toContain('取消批次');
+    expect(detail.body).toContain(`action="${detailUrl}/complete"`);
+
+    // viewer 详情只读：无完成/取消表单
+    const viewerDetail = await getPage(detailUrl, ctx.viewer);
+    expect(viewerDetail.statusCode).toBe(200);
+    expect(viewerDetail.body).not.toContain(`action="${detailUrl}/complete"`);
+
+    // 挂两台设备（API 创建），complete 重算 2 台 / 金额合计
+    const e1 = await createEquipment(ctx, { intakeBatchId: id, purchaseAmount: '10000.00' });
+    const e2 = await createEquipment(ctx, { intakeBatchId: id, purchaseAmount: '2500.50' });
+    expect(e1.intakeBatchId).toBe(id);
+
+    const withItems = await getPage(detailUrl, ctx.engineer);
+    expect(withItems.body).toContain(e1.assetCode);
+    expect(withItems.body).toContain(e2.assetCode);
+
+    // 已挂设备取消 → 422 提示页
+    const badCancel = await postForm(`${detailUrl}/cancel`, ctx.engineer, { expectedVersion: '1', comment: '', _idempotencyKey: '' });
+    expect(badCancel.statusCode, badCancel.body).toBe(422);
+    expect(badCancel.headers['content-type']).toContain('text/html');
+
+    const done = await postForm(`${detailUrl}/complete`, ctx.engineer, { expectedVersion: '1', comment: 'SSR 验收完成', _idempotencyKey: '' });
+    expect(done.statusCode, done.body).toBe(302);
+    expect(done.headers.location).toBe(detailUrl);
+    const after = await getPage(detailUrl, ctx.engineer);
+    expect(after.body).toContain('已完成');
+    expect(after.body).toContain('版本 v2');
+    expect(after.body).not.toContain(`action="${detailUrl}/complete"`);
+
+    const list = await getPage(`${BATCHES}?q=${encodeURIComponent(batchNo)}&status=completed`, ctx.viewer);
+    expect(list.statusCode).toBe(200);
+    expect(list.body).toContain(batchNo);
+    expect(list.body).toContain('已完成');
+
+    // 非草稿再完成 422；viewer 写 403；校验失败 400 同页回填
+    const again = await postForm(`${detailUrl}/complete`, ctx.engineer, { expectedVersion: '2', comment: '', _idempotencyKey: '' });
+    expect(again.statusCode, again.body).toBe(422);
+    expect((await postForm(BATCHES, ctx.viewer, { batchNo: nextCode('NEB'), supplierId: '', departmentId: '', intakeDate: '2027-01-10', remark: '', _idempotencyKey: '' })).statusCode).toBe(403);
+    const badForm = await postForm(BATCHES, ctx.engineer, { batchNo: '', supplierId: '', departmentId: '', intakeDate: 'bad-date', remark: '', _idempotencyKey: '' });
+    expect(badForm.statusCode, badForm.body).toBe(400);
+    expect(badForm.body).toContain('form-error');
+    expect(badForm.body).toContain('新建入库批次');
+  });
+});
+
+describe('non-medical-equipment SSR：变动单流程', () => {
+  it('新建变动单 302 → 详情 → 批准 302 同事务改设备并写履历；已审批再决策 422；驳回 302；viewer 403', async () => {
+    const eq = await createEquipment(ctx, { departmentId: ctx.depId });
+    const created = await postForm(CHANGES, ctx.engineer, {
+      equipmentId: eq.id,
+      changeType: 'transfer',
+      toDepartmentId: ctx.depId2,
+      toStaffId: '',
+      reason: 'SSR 科室调拨',
+      _idempotencyKey: '',
+    });
+    const id = idFrom(created, `${CHANGES}/NEC-`);
+    const detailUrl = `${CHANGES}/${id}`;
+
+    const detail = await getPage(detailUrl, ctx.engineer);
+    expect(detail.statusCode, detail.body).toBe(200);
+    expect(detail.body).toContain('待审批');
+    expect(detail.body).toContain('SSR 科室调拨');
+    expect(detail.body).toContain(`action="${detailUrl}/approve"`);
+    expect(detail.body).toContain(`action="${detailUrl}/reject"`);
+    expect(detail.body).toContain(`action="${detailUrl}/cancel"`);
+
+    const viewerDetail = await getPage(detailUrl, ctx.viewer);
+    expect(viewerDetail.statusCode).toBe(200);
+    expect(viewerDetail.body).not.toContain(`action="${detailUrl}/approve"`);
+
+    const approved = await postForm(`${detailUrl}/approve`, ctx.engineer, { expectedVersion: '1', decisionComment: 'SSR 同意', _idempotencyKey: '' });
+    expect(approved.statusCode, approved.body).toBe(302);
+    expect(approved.headers.location).toBe(detailUrl);
+    const after = await getPage(detailUrl, ctx.engineer);
+    expect(after.body).toContain('已批准');
+    expect(after.body).toContain('SSR 同意');
+    expect(after.body).toContain('非医测试科室B');
+    expect(after.body).not.toContain(`action="${detailUrl}/approve"`);
+
+    // 设备同事务更新 + 履历 change
+    const eqAfter = (await getJson(h, `${API_BASE}/${eq.id}`, ctx.viewer)).json() as { data: { item: EquipmentItem } };
+    expect(eqAfter.data.item).toMatchObject({ version: 2, departmentId: ctx.depId2 });
+    const eqDetailPage = await getPage(`${BASE}/${eq.id}`, ctx.engineer);
+    expect(eqDetailPage.body).toContain('设备履历（2）');
+    expect(eqDetailPage.body).toContain(`变动单 ${id} 审批通过：SSR 同意`);
+
+    // 已决策再批准/驳回 → 422 提示页
+    const again = await postForm(`${detailUrl}/approve`, ctx.engineer, { expectedVersion: '2', decisionComment: '', _idempotencyKey: '' });
+    expect(again.statusCode, again.body).toBe(422);
+    expect(again.headers['content-type']).toContain('text/html');
+
+    // 第二张变动单驳回
+    const eq2 = await createEquipment(ctx, { departmentId: ctx.depId });
+    const c2 = await postForm(CHANGES, ctx.engineer, { equipmentId: eq2.id, changeType: 'repair', toDepartmentId: '', toStaffId: '', reason: 'SSR 送修', _idempotencyKey: '' });
+    const id2 = idFrom(c2, `${CHANGES}/NEC-`);
+    const rejected = await postForm(`${CHANGES}/${id2}/reject`, ctx.engineer, { expectedVersion: '1', decisionComment: 'SSR 驳回理由', _idempotencyKey: '' });
+    expect(rejected.statusCode, rejected.body).toBe(302);
+    const rejPage = await getPage(`${CHANGES}/${id2}`, ctx.engineer);
+    expect(rejPage.body).toContain('已驳回');
+    expect(rejPage.body).toContain('SSR 驳回理由');
+    // 设备未被改动
+    expect(((await getJson(h, `${API_BASE}/${eq2.id}`, ctx.viewer)).json() as { data: { item: EquipmentItem } }).data.item.version).toBe(1);
+
+    // viewer 写 403；校验失败 400 回填
+    const viewerPost = await postForm(CHANGES, ctx.viewer, { equipmentId: eq2.id, changeType: 'repair', toDepartmentId: '', toStaffId: '', reason: 'x', _idempotencyKey: '' });
+    expect(viewerPost.statusCode).toBe(403);
+    const badForm = await postForm(CHANGES, ctx.engineer, { equipmentId: eq2.id, changeType: 'transfer', toDepartmentId: '', toStaffId: '', reason: '', _idempotencyKey: '' });
+    expect(badForm.statusCode, badForm.body).toBe(400);
+    expect(badForm.body).toContain('form-error');
+
+    const list = await getPage(`${CHANGES}?equipmentId=${eq.id}`, ctx.viewer);
+    expect(list.statusCode).toBe(200);
+    expect(list.body).toContain('科室调拨');
+  });
+});
+
+describe('non-medical-equipment SSR：盘点单流程', () => {
+  it('新建盘点 302 → 详情 → 开始 302 生成明细表单 → 明细登记 302 → 完成 302；完成后登记/完成 422；viewer 403', async () => {
+    // 独立科室避免同文件前面用例设备进入快照
+    const depRes = await h.app.inject({ method: 'POST', url: '/api/v2/master-data/departments', headers: { cookie: `session=${ctx.admin}`, 'x-requested-with': 'XMLHttpRequest', 'content-type': 'application/json' }, payload: { code: nextCode('SSD'), name: 'SSR 盘点科室' } });
+    expect(depRes.statusCode, depRes.body).toBe(200);
+    const dep = (depRes.json() as { data: { item: { id: string } } }).data.item.id;
+    const eq = await createEquipment(ctx, { departmentId: dep, name: 'SSR 盘点设备' });
+
+    const created = await postForm(INVS, ctx.engineer, { title: 'SSR 一季度盘点', departmentId: dep, remark: 'SSR 盘点备注', _idempotencyKey: '' });
+    const id = idFrom(created, `${INVS}/NEI-`);
+    const detailUrl = `${INVS}/${id}`;
+
+    const draftDetail = await getPage(detailUrl, ctx.engineer);
+    expect(draftDetail.statusCode, draftDetail.body).toBe(200);
+    expect(draftDetail.body).toContain('SSR 一季度盘点');
+    expect(draftDetail.body).toContain('草稿');
+    expect(draftDetail.body).toContain('开始盘点');
+    expect(draftDetail.body).toContain(`action="${detailUrl}/start"`);
+    expect(draftDetail.body).not.toContain('明细登记');
+
+    // viewer 只读：无开始表单
+    const viewerDetail = await getPage(detailUrl, ctx.viewer);
+    expect(viewerDetail.statusCode).toBe(200);
+    expect(viewerDetail.body).not.toContain(`action="${detailUrl}/start"`);
+
+    // 开始盘点 → 302
+    const started = await postForm(`${detailUrl}/start`, ctx.engineer, { expectedVersion: '1', comment: '', _idempotencyKey: '' });
+    expect(started.statusCode, started.body).toBe(302);
+    expect(started.headers.location).toBe(detailUrl);
+    const prog = await getPage(detailUrl, ctx.engineer);
+    expect(prog.body).toContain('盘点中');
+    expect(prog.body).toContain('版本 v2');
+    expect(prog.body).toContain('SSR 盘点设备');
+    expect(prog.body).toContain('明细登记');
+    const itemMatch = prog.body.match(new RegExp(`action="${detailUrl}/items/(\\d+)"`));
+    expect(itemMatch, prog.body).not.toBeNull();
+    const itemId = itemMatch![1]!;
+
+    // 明细登记（相符）→ 302
+    const checked = await postForm(`${detailUrl}/items/${itemId}`, ctx.engineer, { result: 'matched', actualLocation: 'SSR 位置', remark: 'SSR 相符', _idempotencyKey: '' });
+    expect(checked.statusCode, checked.body).toBe(302);
+    expect(checked.headers.location).toBe(detailUrl);
+    const afterCheck = await getPage(detailUrl, ctx.engineer);
+    expect(afterCheck.body).toContain('相符');
+    expect(afterCheck.body).toContain('SSR 位置');
+    expect(afterCheck.body).toContain('完成盘点');
+
+    // 完成盘点 → 302；完成后无登记/完成/取消表单，有只读提示
+    const completed = await postForm(`${detailUrl}/complete`, ctx.engineer, { expectedVersion: '2', comment: 'SSR 完成', _idempotencyKey: '' });
+    expect(completed.statusCode, completed.body).toBe(302);
+    const done = await getPage(detailUrl, ctx.engineer);
+    expect(done.body).toContain('已完成');
+    expect(done.body).toContain('版本 v3');
+    expect(done.body).toContain('盘点单已结束，仅可查看明细。');
+    expect(done.body).not.toContain('明细登记');
+    expect(done.body).not.toContain(`action="${detailUrl}/complete"`);
+
+    // 完成后：登记明细 422 提示页；再完成 422；取消 422
+    const badCheck = await postForm(`${detailUrl}/items/${itemId}`, ctx.engineer, { result: 'missing', actualLocation: '', remark: '', _idempotencyKey: '' });
+    expect(badCheck.statusCode, badCheck.body).toBe(422);
+    expect(badCheck.headers['content-type']).toContain('text/html');
+    const badComplete = await postForm(`${detailUrl}/complete`, ctx.engineer, { expectedVersion: '3', comment: '', _idempotencyKey: '' });
+    expect(badComplete.statusCode, badComplete.body).toBe(422);
+    const badCancel = await postForm(`${detailUrl}/cancel`, ctx.engineer, { expectedVersion: '3', comment: '', _idempotencyKey: '' });
+    expect(badCancel.statusCode, badCancel.body).toBe(422);
+
+    // 设备台账未被盘点自动改动
+    const eqAfter = ((await getJson(h, `${API_BASE}/${eq.id}`, ctx.viewer)).json() as { data: { item: EquipmentItem } }).data.item;
+    expect(eqAfter).toMatchObject({ version: 1, departmentId: dep });
+
+    // viewer 写 403；标题空 400 回填
+    expect((await postForm(INVS, ctx.viewer, { title: 'x', departmentId: '', remark: '', _idempotencyKey: '' })).statusCode).toBe(403);
+    const badForm = await postForm(INVS, ctx.engineer, { title: '', departmentId: '', remark: '', _idempotencyKey: '' });
+    expect(badForm.statusCode, badForm.body).toBe(400);
+    expect(badForm.body).toContain('form-error');
+
+    const list = await getPage(`${INVS}?q=${encodeURIComponent('SSR 一季度盘点')}`, ctx.viewer);
+    expect(list.statusCode).toBe(200);
+    expect(list.body).toContain('SSR 一季度盘点');
+  });
+});

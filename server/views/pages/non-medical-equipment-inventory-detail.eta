@@ -1,0 +1,127 @@
+<section class="hero nme-hero" aria-labelledby="detail-title">
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回盘点</a></p>
+    <h1 id="detail-title"><%= it.inventory.title %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.inventory.statusLabel %></span>
+      <span class="badge badge-muted"><%= it.inventory.departmentName ? it.inventory.departmentName : '全部未处置设备' %></span>
+      <span class="muted">盘点单号 <%= it.inventory.id %> · 版本 v<%= it.inventory.version %></span>
+    </p>
+<% if (it.readOnlyNotice) { %>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  </div>
+<% if (it.canWrite) { %>
+  <div class="hero-actions">
+  <% if (it.canStart) { %>
+    <form method="post" action="/non-medical-equipment/inventories/<%= it.inventory.id %>/start" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.inventory.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.startKey %>">
+      <button type="submit" class="button">开始盘点</button>
+    </form>
+  <% } %>
+  <% if (it.canComplete) { %>
+    <form method="post" action="/non-medical-equipment/inventories/<%= it.inventory.id %>/complete" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.inventory.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.completeKey %>">
+      <button type="submit" class="button">完成盘点</button>
+    </form>
+  <% } %>
+  <% if (it.canCancel) { %>
+    <form method="post" action="/non-medical-equipment/inventories/<%= it.inventory.id %>/cancel" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.inventory.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.cancelKey %>">
+      <button type="submit" class="button button-secondary">取消盘点</button>
+    </form>
+  <% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="tabs" aria-label="非医设备台账导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<div class="detail-stack">
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">盘点单信息</h2>
+  <dl class="kv">
+    <dt>盘点单号</dt><dd><%= it.inventory.id %></dd>
+    <dt>盘点标题</dt><dd><%= it.inventory.title %></dd>
+    <dt>盘点科室</dt><dd><%= it.inventory.departmentName ? it.inventory.departmentName : '全部未处置设备' %></dd>
+    <dt>状态</dt><dd><%= it.inventory.statusLabel %></dd>
+    <dt>发起人</dt><dd><%= it.inventory.startedByName ? it.inventory.startedByName : it.inventory.startedBy %></dd>
+    <dt>明细总数</dt><dd><%= it.inventory.itemCount %></dd>
+    <dt>待盘</dt><dd><%= it.inventory.pendingCount %></dd>
+    <dt>相符</dt><dd><%= it.inventory.matchedCount %></dd>
+    <dt>位置不符</dt><dd><%= it.inventory.mismatchCount %></dd>
+    <dt>盘亏</dt><dd><%= it.inventory.missingCount %></dd>
+    <dt>盘盈</dt><dd><%= it.inventory.surplusCount %></dd>
+    <dt>差异合计</dt><dd><%= it.diffCount %></dd>
+    <dt>完成人</dt><dd><%= it.inventory.completedByName ? it.inventory.completedByName : '—' %></dd>
+    <dt>完成时间</dt><dd><%= it.inventory.completedAt ? it.inventory.completedAt : '—' %></dd>
+    <dt>备注</dt><dd><%= it.inventory.remark ? it.inventory.remark : '—' %></dd>
+    <dt>更新时间</dt><dd><%= it.inventory.updatedAt %></dd>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="items-title">
+  <h2 id="items-title">盘点明细（<%= it.inventory.itemCount %>）</h2>
+<% if (it.items.length === 0) { %>
+  <p class="empty">尚未生成盘点明细：开始盘点后按盘点科室（或全部未处置设备）快照生成。</p>
+<% } else { %>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>设备</th><th>期望科室</th><th>实际位置</th><th>结果</th><th>登记人</th><th>登记时间</th><th>备注</th></tr>
+      </thead>
+      <tbody>
+      <% for (const row of it.items) { %>
+        <tr>
+          <td><a href="<%= row.equipmentHref %>"><%= row.equipmentLabel %></a></td>
+          <td><%= row.expectedDepartmentName %></td>
+          <td><%= row.actualLocation %></td>
+          <td><span class="badge badge-<%= row.resultTone %>"><%= row.resultLabel %></span></td>
+          <td><%= row.checkedByName %></td>
+          <td><%= row.checkedAt %></td>
+          <td><%= row.remark %></td>
+        </tr>
+      <% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+</section>
+
+<% if (it.canCheck) { %>
+<section class="panel" aria-labelledby="check-title">
+  <h2 id="check-title">明细登记</h2>
+  <p class="muted">仅进行中（in_progress）盘点可登记：逐项选择结果（相符/位置不符/盘亏/盘盈），可选填实际位置与备注。</p>
+<% for (const form of it.itemForms) { %>
+  <details class="edit-details nme-check-item">
+    <summary>登记明细 #<%= form.itemId %></summary>
+    <form method="post" action="<%= form.action %>" class="inline-edit-form">
+      <input type="hidden" name="_idempotencyKey" value="<%= form.idempotencyKey %>">
+  <% for (const field of form.fields) { %>
+    <% if (field.type === 'select') { %>
+      <label for="nme-it-<%= form.itemId %>-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <select id="nme-it-<%= form.itemId %>-<%= field.name %>" name="<%= field.name %>"<% if (field.required) { %> required<% } %>>
+      <% for (const opt of field.options) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+      <% } %>
+      </select>
+    <% } else { %>
+      <label for="nme-it-<%= form.itemId %>-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <input id="nme-it-<%= form.itemId %>-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %>>
+    <% } %>
+    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+  <% } %>
+      <button type="submit" class="button"><%= form.submitLabel %></button>
+    </form>
+  </details>
+<% } %>
+</section>
+<% } %>
+</div>

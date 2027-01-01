@@ -1,0 +1,79 @@
+<section class="hero nme-hero" aria-labelledby="detail-title">
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回入库批次</a></p>
+    <h1 id="detail-title">入库批次 <%= it.batch.batchNo %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.batch.statusLabel %></span>
+      <span class="badge badge-muted">入库批次</span>
+      <span class="muted">版本 v<%= it.batch.version %></span>
+    </p>
+<% if (it.readOnlyNotice) { %>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  </div>
+<% if (it.canComplete) { %>
+  <div class="hero-actions">
+    <form method="post" action="/non-medical-equipment/intake-batches/<%= it.batch.id %>/complete" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.batch.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.completeKey %>">
+      <button type="submit" class="button">完成批次</button>
+    </form>
+    <form method="post" action="/non-medical-equipment/intake-batches/<%= it.batch.id %>/cancel" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.batch.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.cancelKey %>">
+      <button type="submit" class="button button-secondary">取消批次</button>
+    </form>
+  </div>
+<% } %>
+</section>
+
+<nav class="tabs" aria-label="非医设备台账导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<div class="detail-stack">
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">批次信息</h2>
+  <dl class="kv">
+    <dt>批次编号</dt><dd><%= it.batch.batchNo %></dd>
+    <dt>供应商</dt><dd><%= it.batch.supplierName ? it.batch.supplierName : '—' %></dd>
+    <dt>接收科室</dt><dd><%= it.batch.departmentName ? it.batch.departmentName : '—' %></dd>
+    <dt>验收日期</dt><dd><%= it.batch.intakeDate %></dd>
+    <dt>设备数量</dt><dd><%= it.batch.itemCount %></dd>
+    <dt>采购金额合计</dt><dd><%= it.totalAmountLabel %></dd>
+    <dt>创建人</dt><dd><%= it.batch.createdByName ? it.batch.createdByName : it.batch.createdBy %></dd>
+    <dt>状态</dt><dd><%= it.batch.statusLabel %></dd>
+    <dt>备注</dt><dd><%= it.batch.remark ? it.batch.remark : '—' %></dd>
+    <dt>更新时间</dt><dd><%= it.batch.updatedAt %></dd>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="items-title">
+  <h2 id="items-title">已挂设备（<%= it.itemRows.length %>）</h2>
+<% if (it.itemRows.length === 0) { %>
+  <p class="empty">该批次尚未挂接设备。</p>
+<% } else { %>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>资产编码</th><th>设备名称</th><th>分类</th><th>科室</th><th>状态</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+      <% for (const row of it.itemRows) { %>
+        <tr>
+          <td><%= row.assetCode %></td>
+          <td><a href="<%= row.detailHref %>"><%= row.name %></a></td>
+          <td><%= row.categoryName %></td>
+          <td><%= row.departmentName %></td>
+          <td><span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span></td>
+          <td><a href="<%= row.detailHref %>">查看详情</a></td>
+        </tr>
+      <% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+</section>
+</div>

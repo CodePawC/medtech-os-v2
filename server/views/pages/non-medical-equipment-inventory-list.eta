@@ -1,0 +1,59 @@
+<section class="hero nme-hero" aria-labelledby="inventory-title">
+  <div class="hero-main">
+    <h1 id="inventory-title">非医设备盘点</h1>
+    <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个盘点单</p>
+    <p class="muted">盘点单：开始盘点时按科室（或全部未处置设备）快照明细；明细逐项登记结果；完成后不自动改设备台账。</p>
+  </div>
+<% if (it.canWrite) { %>
+  <div class="hero-actions"><a class="button" href="/non-medical-equipment/inventories/new">新建盘点单</a></div>
+<% } %>
+</section>
+
+<nav class="tabs" aria-label="非医设备台账导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel filter-panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">筛选</h2>
+  <form method="get" action="/non-medical-equipment/inventories" class="filters">
+    <%~ include("../partials/filter-field", { field: { id: "nme-i-q", label: "搜索", name: "q", type: "search", value: it.filters.q, maxLength: 100, placeholder: "盘点单号 / 标题 / 备注" } }) %>
+    <%~ include("../partials/filter-select", { field: { id: "nme-i-status", label: "状态", name: "status", options: it.selects.statusOptions } }) %>
+    <%~ include("../partials/filter-select", { field: { id: "nme-i-dept", label: "盘点科室", name: "departmentId", options: it.selects.departmentOptions } }) %>
+    <div class="filter-actions">
+      <button type="submit" class="button">应用筛选</button>
+    </div>
+  </form>
+</section>
+
+<section aria-label="盘点单列表">
+<% if (it.rows.length === 0) { %>
+  <%~ include("../partials/empty-state", { empty: { text: "暂无符合条件的盘点单。", href: "", linkLabel: "" } }) %>
+<% } else { %>
+  <div class="cards cards-list">
+<% for (const row of it.rows) { %>
+    <article class="card nme-card">
+      <div class="card-head">
+        <h2><a class="nme-title-link" href="<%= row.detailHref %>"><%= row.title %></a></h2>
+        <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>盘点单号</dt><dd><%= row.id %></dd>
+        <dt>盘点科室</dt><dd><%= row.departmentName %></dd>
+        <dt>明细数</dt><dd><%= row.itemCount %></dd>
+        <dt>待盘</dt><dd><%= row.pendingCount %></dd>
+        <dt>差异</dt><dd><%= row.diffCount %></dd>
+        <dt>发起人</dt><dd><%= row.startedByName %></dd>
+        <dt>更新时间</dt><dd><%= row.updatedAt %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button" href="<%= row.detailHref %>">查看详情</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<%~ include("../partials/pagination", { pagination: it.pagination }) %>
