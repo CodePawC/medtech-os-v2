@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.13.0"
+    "version": "0.14.0"
   },
   "paths": {
     "/": {
@@ -4474,6 +4474,428 @@
         ]
       }
     },
+    "/api/v2/terminals": {
+      "get": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "终端台账列表（q 搜索 + 类型/分类/科室/状态筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "新增终端设备（分类须为终端台账分类；同事务写履历 + 审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/{id}": {
+      "get": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "终端设备详情（含分类/科室/供应商/责任人/入库批次名称）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "更新终端设备（expectedVersion 乐观锁；asset_code 不可改；同事务写履历）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/{id}/history": {
+      "get": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "终端设备履历时间线（按时间正序；每版本一条）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/{id}/status": {
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "终端设备状态变更（expectedVersion 乐观锁；同事务写 status_change 履历）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/changes": {
+      "get": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "终端变动单列表（q 搜索 + 类型/状态/设备筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "发起终端变动单（transfer/assign/return/repair/scrap/dispose；pending）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/changes/{id}": {
+      "get": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "终端变动单详情（含原/目标科室与责任人、审批信息）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/changes/{id}/approve": {
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "批准变动单（pending→approved；同事务执行设备变更并写设备履历 action=change）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/changes/{id}/cancel": {
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "取消变动单（pending→cancelled；设备不变更）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/changes/{id}/reject": {
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "驳回变动单（pending→rejected；设备不变更）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/intake-batches": {
+      "get": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "终端验收入库批次列表（q 搜索 + 状态筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "新建终端验收入库批次（batch_no 唯一；草稿状态可挂设备）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/intake-batches/{id}": {
+      "get": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "终端验收入库批次详情",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/intake-batches/{id}/cancel": {
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "取消入库批次（仅 draft 且未挂设备；已挂设备 422 LEDGER_INVALID_STATE）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/intake-batches/{id}/complete": {
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "完成入库批次（仅 draft；重算 item_count/total_amount）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/inventories": {
+      "get": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "终端盘点单列表（q 搜索 + 状态/科室筛选 + 分页；含盘点统计）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "新建终端盘点单（departmentId 为空=全部未处置设备；draft）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/inventories/{id}": {
+      "get": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "终端盘点单详情（含明细列表与账实统计）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/inventories/{id}/cancel": {
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "取消盘点（draft/in_progress→cancelled；已完成不可取消）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/inventories/{id}/complete": {
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "完成盘点（in_progress→completed；写 completed_by/completed_at）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/inventories/{id}/items/{itemId}": {
+      "put": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "登记盘点明细（result / actualLocation / remark；仅 in_progress 盘点单）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/inventories/{id}/start": {
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "开始盘点（draft→in_progress；生成明细：未处置设备，已有明细跳过）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/api/v2/users": {
       "get": {
         "tags": [
@@ -7576,6 +7998,304 @@
           "pages"
         ],
         "summary": "SSR 新建招标项目表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 终端台账列表（筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新增终端设备表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 终端设备详情（含履历 + 状态变更动作）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存终端设备修改（expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑终端设备表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/{id}/status": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 终端设备状态变更（expectedVersion 乐观锁；同事务写履历）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/changes": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 变动单列表",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 创建变动单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/changes/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 变动单详情",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/changes/{id}/approve": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 批准变动单（同事务执行设备变更）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/changes/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 取消变动单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/changes/{id}/reject": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 驳回变动单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/changes/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 发起变动单表单（支持 ?deviceId= 预选设备）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/intake-batches": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 验收入库批次列表",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 创建验收入库批次",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/intake-batches/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 验收入库批次详情（含关联设备与动作）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/intake-batches/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 取消验收入库批次",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/intake-batches/{id}/complete": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 完成验收入库批次",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/intake-batches/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建验收入库批次表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/inventories": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 盘点单列表",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 创建盘点单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/inventories/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 盘点单详情（含明细）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/inventories/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 取消盘点",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/inventories/{id}/complete": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 完成盘点",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/inventories/{id}/items/{itemId}": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登记盘点明细",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/inventories/{id}/start": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 开始盘点",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/inventories/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建盘点单表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新增终端设备表单",
         "responses": [
           "200"
         ]

@@ -3,6 +3,7 @@ import { ROLE_PERMISSION_SEED } from '../../server/shared/rbac.js';
 import { SESSION_COOKIE } from '../../server/modules/auth/constants.js';
 import { portalConcretePath, portalPayloadFor } from './portal-matrix-probe.js';
 import { incentiveConcretePath, incentivePayloadFor } from './incentive-matrix-probe.js';
+import { terminalsConcretePath, terminalsPayloadFor } from './terminals-matrix-probe.js';
 
 export const ROLE_USER: Record<string, string> = {
   admin: 'it_admin',
@@ -103,6 +104,9 @@ export function concretePath(path: string, role: string | null): string {
   // 报修积分（S5 P1 repair-incentive）：合法格式但不存在于库中的 ID（鉴权先于业务 404，避免 allow 循环改动真实数据）
   const incentivePath = incentiveConcretePath(path);
   if (incentivePath) return incentivePath;
+  // 终端台账（P4 terminal-devices-ledger）：合法格式但不存在于库中的 ID（鉴权先于业务 404/422）
+  const terminalsPath = terminalsConcretePath(path);
+  if (terminalsPath) return terminalsPath;
   // 审批（S2-b）：路径参数使用合法格式但不存在于库中的 ID（鉴权先于业务 404，避免 allow 循环改动真实数据）
   return path
     .replace(':attachmentId', 'ATT-00000000000000000000')
@@ -336,6 +340,9 @@ export function payloadFor(method: string, path: string, role: string | null): u
   // 报修积分（S5 P1 repair-incentive）：合法形状探针载荷（鉴权先于业务 400/404；不写库）
   const incentivePayload = incentivePayloadFor(path, role);
   if (incentivePayload) return incentivePayload;
+  // 终端台账（P4 terminal-devices-ledger）：合法形状探针载荷（不存在 ID / 非法外键 → 404/422，<500，不写库）
+  const terminalsPayload = terminalsPayloadFor(method, path, role);
+  if (terminalsPayload) return terminalsPayload;
   return {};
 }
 
