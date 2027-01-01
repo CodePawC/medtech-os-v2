@@ -1,7 +1,9 @@
 <section class="hero master-hero" aria-labelledby="master-title">
-  <h1 id="master-title">基础档案</h1>
-  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 当前分区：<strong><%= it.tabLabel %></strong> · 共 <strong><%= it.total %></strong> 条</p>
-  <p class="muted">科室 / 人员 / 供应商 / 字典 / 设备分类统一维护：新增、编辑、停用（不物理删除）；编码唯一。</p>
+  <div class="hero-main">
+    <h1 id="master-title">基础档案</h1>
+    <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 当前分区：<strong><%= it.tabLabel %></strong> · 共 <strong><%= it.total %></strong> 条</p>
+    <p class="muted">科室 / 人员 / 供应商 / 字典 / 设备分类统一维护：新增、编辑、停用（不物理删除）；编码唯一。</p>
+  </div>
 </section>
 
 <nav class="tabs" aria-label="基础档案分区">
@@ -10,12 +12,14 @@
 <% } %>
 </nav>
 
-<section class="panel" aria-labelledby="filter-title">
+<section class="panel filter-panel" aria-labelledby="filter-title">
   <h2 id="filter-title">搜索</h2>
   <form method="get" action="/master-data" class="filters">
     <input type="hidden" name="tab" value="<%= it.tab %>">
     <%~ include("../partials/filter-field", { field: { id: "master-q", label: "关键词", name: "q", type: "search", value: it.filters.q, maxLength: 100, placeholder: "编码 / 名称 / 联系人" } }) %>
-    <button type="submit" class="button">搜索</button>
+    <div class="filter-actions">
+      <button type="submit" class="button">搜索</button>
+    </div>
   </form>
 </section>
 
@@ -30,26 +34,36 @@
 <% if (it.form.expectedVersion !== null) { %>
     <input type="hidden" name="expectedVersion" value="<%= it.form.expectedVersion %>">
 <% } %>
+    <div class="form-cols">
 <% for (const field of it.form.fields) { %>
   <% if (field.type === 'textarea') { %>
+    <div class="form-field form-field-wide">
     <label for="m-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
     <textarea id="m-<%= field.name %>" name="<%= field.name %>" rows="2"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.required) { %> required<% } %>><%= field.value %></textarea>
     <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+    </div>
   <% } else if (field.type === 'select') { %>
+    <div class="form-field">
     <label for="m-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
     <select id="m-<%= field.name %>" name="<%= field.name %>"<% if (field.required) { %> required<% } %>>
     <% for (const opt of field.options) { %>
       <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
     <% } %>
     </select>
+    </div>
   <% } else if (field.type === 'checkbox') { %>
+    <div class="form-field form-field-wide">
     <label class="check-line" for="m-<%= field.name %>"><input id="m-<%= field.name %>" name="<%= field.name %>" type="checkbox" value="true"<%= field.checked ? ' checked' : '' %>> <%= field.label %></label>
+    </div>
   <% } else { %>
+    <div class="form-field">
     <label for="m-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
     <input id="m-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><% if (field.readOnly) { %> readonly<% } %><% if (field.required) { %> required<% } %>>
     <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+    </div>
   <% } %>
 <% } %>
+    </div>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.form.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.form.cancelHref %>">取消</a>
@@ -62,7 +76,7 @@
 <% if (it.rows.length === 0) { %>
   <%~ include("../partials/empty-state", { empty: { text: "暂无符合条件的记录。", href: "", linkLabel: "" } }) %>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const row of it.rows) { %>
     <article class="card master-card">
       <div class="card-head">

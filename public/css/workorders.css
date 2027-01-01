@@ -1,184 +1,114 @@
-/* 工单样式（S4）：公共原语已迁入 tokens.css；本文件仅保留工单卡片/流转动作/历史时间线特化。
- * 触控热区 ≥44px；Chrome 109 兼容。 */
+/* 工单样式（S4 + UI 2.0「临床数据台」）：
+ * 公共原语由 tokens.css 提供；本文件自带 UI 2.0 页头/列表/筛选/表单/详情规则（与 tokens.css 合并后为无害覆盖），
+ * 颜色仅用既有 --color-* 令牌；触控热区 ≥44px；Chrome 109 兼容（禁 :has/color-mix/嵌套）。 */
 
-.wo-card .action-bar {
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
-}
+/* ---- 页头：标题与操作同行（≤768 纵向堆叠） ---- */
+.wo-hero,
+.wo-detail { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+.hero-main { flex: 1 1 320px; min-width: 0; }
 
-/* 工单页头与面板层级（仅作用于工单模块页：hero 之后的兄弟 panel/section） */
-.wo-hero {
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-}
+.wo-hero h1,
+.wo-detail h1 { margin: 0 0 var(--space-1); font-size: 1.625rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 
-.wo-hero ~ .panel h2 {
-  font-size: 1.125rem;
-}
+.wo-hero .lead,
+.wo-detail .lead { margin: 0 0 var(--space-1); color: var(--color-muted); font-size: 0.9375rem; }
 
-.wo-hero ~ .empty,
-.wo-hero ~ section .empty {
-  border-color: var(--color-border);
-}
+.wo-hero .lead strong,
+.wo-detail .lead strong { color: var(--color-text); }
 
-.wo-card h2 {
-  overflow-wrap: anywhere;
-}
+.wo-hero .muted,
+.wo-detail .muted { font-size: 0.9375rem; }
+.hero-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.hero-actions .inline-form { display: inline-flex; margin: 0; }
+.hero-actions .button { min-height: var(--touch-min); }
 
-.wo-card .card-head h2 {
-  font-size: 1.125rem;
-}
+/* ---- 列表：多列自适应卡片栅格（≥2000px 放宽，≤768 单列） ---- */
+.cards-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-4); align-items: start; }
+.card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); }
+.card-head { align-items: flex-start; margin-bottom: 0; }
+.card-head h2 { margin: 0; font-size: 1.0625rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.card .kv { gap: 4px var(--space-3); margin: 0; font-size: 0.875rem; }
+.card .kv dt { color: var(--color-muted); }
+.card .action-bar { margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+.panel h2 { font-size: 1.0625rem; font-weight: 700; }
 
-.wo-card .kv {
-  margin-top: var(--space-3);
-}
+/* ---- 筛选区：标题小号 muted，按钮独立成组不被拉宽 ---- */
+.filter-panel { padding: var(--space-3) var(--space-4); }
+.filter-panel h2 { margin: 0 0 var(--space-2); color: var(--color-muted); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.04em; }
+.filter-actions { display: flex; flex: 0 0 auto; align-self: flex-end; gap: 8px; }
+.filter-actions .button { min-width: 112px; min-height: var(--touch-min); }
 
-.wo-title-link {
-  color: var(--color-primary-strong);
-  font-weight: 600;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
+/* ---- 表单：宽屏 920px + 双列栅格（≥1024px），textarea 通栏 ---- */
+.form-wide { max-width: 920px; }
+.form-cols { display: flex; flex-direction: column; gap: var(--space-3); }
+.form-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.form-field label { margin-top: 0; }
+.form .form-actions { margin-top: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
 
-.wo-title-link:hover {
-  color: var(--color-primary);
-  text-decoration: underline;
-}
+/* ---- 工单列表卡片特化 ---- */
+.wo-title-link { color: var(--color-primary-strong); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.wo-title-link:hover { color: var(--color-primary); text-decoration: underline; }
+.wo-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+.wo-meta .badge { white-space: normal; text-align: center; overflow-wrap: anywhere; }
 
-.wo-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-}
-
-.wo-meta .badge {
-  white-space: normal;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.wo-detail .kv dd {
-  overflow-wrap: anywhere;
-}
-
-.wo-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 0;
-}
-
-.wo-actions .inline-form {
-  display: inline-flex;
-  margin: 0;
-}
-
-.wo-action-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 0;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-muted);
-}
-
-.wo-action-form label {
-  font-weight: 600;
-}
+/* ---- 工单详情：动作条 / 行内动作表单 / 描述 / 流转时间线 ---- */
+.wo-detail .kv { gap: var(--space-2) var(--space-3); font-size: 0.875rem; }
+.wo-detail .kv dd { overflow-wrap: anywhere; }
+.wo-actions { justify-content: flex-end; }
+.wo-action-form { display: flex; flex-direction: column; gap: var(--space-2); max-width: 720px; margin: var(--space-3) 0 0; padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); }
+.wo-action-form label { margin-top: var(--space-2); font-weight: 600; }
+.wo-action-form label:first-of-type { margin-top: 0; }
 
 .wo-action-form textarea,
 .wo-action-form select,
-.wo-action-form input[type="text"] {
-  width: 100%;
-  min-height: 44px;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 1rem;
-  overflow-wrap: anywhere;
-}
+.wo-action-form input[type="text"] { width: 100%; min-height: var(--touch-min); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: 1rem; overflow-wrap: anywhere; }
 
 .wo-action-form textarea:focus-visible,
 .wo-action-form select:focus-visible,
-.wo-action-form input[type="text"]:focus-visible {
-  border-color: var(--color-primary);
+.wo-action-form input[type="text"]:focus-visible { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgb(14 116 144 / 0.16); }
+.wo-action-form .form-actions { margin-top: var(--space-1); padding-top: var(--space-3); }
+.wo-action-form .button { min-height: var(--touch-min); }
+.wo-description { margin: var(--space-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.wo-history { margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.wo-history-item { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-border); }
+.wo-history-item:last-child { border-bottom: 0; }
+.wo-history-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.wo-history-head .badge { background: var(--color-primary-soft); color: var(--color-primary-strong); }
+.wo-history-comment { margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
+
+/* ---- 宽屏断点（≥2000 卡片放宽；≥1100 详情 kv 双列 + 流转历史双列；≥1024 表单双列） ---- */
+@media (min-width: 2000px) {
+  .cards-list { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
 }
 
-.wo-history {
-  margin: var(--space-2) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.wo-history-item {
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.wo-history-item:last-child {
-  border-bottom: 0;
-}
-
-.wo-history-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.wo-history-head .badge {
-  background: var(--color-primary-soft);
-  color: var(--color-primary-strong);
-}
-
-.wo-history-comment {
-  margin: var(--space-1) 0 0;
-  overflow-wrap: anywhere;
-}
-
-.wo-description {
-  margin: var(--space-3) 0 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-/* ---- 宽屏断点（≥1100px）：工单详情 kv 双列舒展、流转历史双列 ---- */
 @media (min-width: 1100px) {
-  .wo-detail .kv {
-    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
-  }
-
-  .wo-history {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-  }
-
-  .wo-history-item {
-    flex: 1 1 360px;
-    min-width: 0;
-  }
+  .wo-detail .kv { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); }
+  .wo-history { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+  .wo-history-item { flex: 1 1 360px; min-width: 0; }
 }
 
+@media (min-width: 1024px) {
+  .form-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-4); align-items: start; }
+  .form-field-wide { grid-column: 1 / -1; }
+}
+
+/* ---- 移动端单断点（≤768px）：单列卡片、按钮铺满、动作条全宽 ---- */
 @media (max-width: 768px) {
-  .wo-meta {
-    flex-direction: column;
-    gap: var(--space-1);
-  }
+  .wo-hero,
+  .wo-detail { align-items: stretch; }
+  .hero-actions { flex: 1 1 100%; }
+  .cards-list { grid-template-columns: 1fr; }
+  .filter-actions { flex: 1 1 100%; }
+  .filter-actions .button { flex: 1 1 auto; }
 
-  .wo-actions .button {
-    flex: 1 1 auto;
-  }
+  .hero-actions .button,
+  .hero-actions .inline-form,
+  .hero-actions .inline-form .button,
+  .card .action-bar .button,
+  .wo-action-form .button,
+  .form .form-actions .button { flex: 1 1 auto; }
 
-  .wo-action-form .button {
-    width: 100%;
-  }
+  .wo-meta { flex-direction: column; gap: var(--space-1); }
+  .wo-action-form { padding: var(--space-3); }
 }

@@ -1,9 +1,11 @@
 <section class="hero ins-hero" aria-labelledby="plans-title">
-  <p><a href="/inspections">← 返回巡检工作台</a></p>
-  <h1 id="plans-title">巡检计划</h1>
-  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个计划</p>
+  <div class="hero-main">
+    <p><a href="/inspections">← 返回巡检工作台</a></p>
+    <h1 id="plans-title">巡检计划</h1>
+    <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个计划</p>
+  </div>
 <% if (it.canWrite) { %>
-  <p><a class="button" href="/inspections/plans/new">新建巡检计划</a></p>
+  <div class="hero-actions"><a class="button" href="/inspections/plans/new">新建巡检计划</a></div>
 <% } %>
 </section>
 
@@ -14,7 +16,7 @@
   <a href="/inspection-risks">风险待办</a>
 </nav>
 
-<section class="panel" aria-labelledby="filter-title">
+<section class="panel filter-panel" aria-labelledby="filter-title">
   <h2 id="filter-title">筛选</h2>
   <form method="get" action="/inspections/plans" class="filters">
     <div class="field">
@@ -37,7 +39,9 @@
 <% } %>
       </select>
     </div>
-    <button type="submit" class="button">应用筛选</button>
+    <div class="filter-actions">
+      <button type="submit" class="button">应用筛选</button>
+    </div>
   </form>
 </section>
 
@@ -45,7 +49,7 @@
 <% if (it.rows.length === 0) { %>
   <p class="empty">暂无符合条件的巡检计划。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const row of it.rows) { %>
     <article class="card ins-card">
       <div class="card-head">

@@ -1,18 +1,20 @@
 <section class="hero ins-detail" aria-labelledby="risk-title">
-  <p><a href="<%= it.backHref %>">← 返回风险待办</a></p>
-  <h1 id="risk-title"><%= it.risk.title %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.severityTone %>"><%= it.risk.severityLabel %></span>
-    <span class="badge badge-<%= it.statusTone %>"><%= it.risk.statusLabel %></span>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回风险待办</a></p>
+    <h1 id="risk-title"><%= it.risk.title %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.severityTone %>"><%= it.risk.severityLabel %></span>
+      <span class="badge badge-<%= it.statusTone %>"><%= it.risk.statusLabel %></span>
 <% if (it.risk.overdue) { %>
-    <span class="badge badge-danger">已超期</span>
+      <span class="badge badge-danger">已超期</span>
 <% } %>
-    <span class="muted">风险编号 <%= it.risk.id %> · 版本 v<%= it.risk.version %></span>
-  </p>
+      <span class="muted">风险编号 <%= it.risk.id %> · 版本 v<%= it.risk.version %></span>
+    </p>
 <% if (it.readOnlyNotice) { %>
-  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
 <% } %>
-  <div class="ins-actions">
+  </div>
+  <div class="hero-actions ins-actions">
 <% if (it.canStart) { %>
     <form method="post" action="/inspection-risks/<%= it.risk.id %>/start" class="inline-form">
       <input type="hidden" name="expectedVersion" value="<%= it.risk.version %>">

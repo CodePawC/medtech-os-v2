@@ -1,15 +1,17 @@
 <section class="hero wo-detail" aria-labelledby="detail-title">
-  <p><a href="<%= it.backHref %>">← 返回工单池</a></p>
-  <h1 id="detail-title"><%= it.workorder.title %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.statusTone %>"><%= it.workorder.statusLabel %></span>
-    <span class="badge badge-<%= it.priorityTone %>"><%= it.workorder.priorityLabel %></span>
-    <span class="muted">工单编号 <%= it.workorder.id %> · 版本 v<%= it.workorder.version %></span>
-  </p>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回工单池</a></p>
+    <h1 id="detail-title"><%= it.workorder.title %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.workorder.statusLabel %></span>
+      <span class="badge badge-<%= it.priorityTone %>"><%= it.workorder.priorityLabel %></span>
+      <span class="muted">工单编号 <%= it.workorder.id %> · 版本 v<%= it.workorder.version %></span>
+    </p>
 <% if (it.readOnlyNotice) { %>
-  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
 <% } %>
-  <div class="wo-actions">
+  </div>
+  <div class="hero-actions wo-actions">
 <% if (it.canEdit) { %>
     <a class="button button-secondary" href="<%= it.editHref %>">编辑工单</a>
 <% } %>
