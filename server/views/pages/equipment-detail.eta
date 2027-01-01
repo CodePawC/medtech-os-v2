@@ -1,14 +1,16 @@
 <section class="hero equipment-hero" aria-labelledby="detail-title">
-  <p><a href="<%= it.backHref %>">← 返回设备台账</a></p>
-  <h1 id="detail-title"><%= it.equipment.name %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.statusTone %>"><%= it.equipment.statusLabel %></span>
-    <span class="badge badge-muted"><%= it.equipment.assetKindLabel %></span>
-    <span class="muted">资产编码 <%= it.equipment.assetCode %> · 版本 v<%= it.equipment.version %></span>
-  </p>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回设备台账</a></p>
+    <h1 id="detail-title"><%= it.equipment.name %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.equipment.statusLabel %></span>
+      <span class="badge badge-muted"><%= it.equipment.assetKindLabel %></span>
+      <span class="muted">资产编码 <%= it.equipment.assetCode %> · 版本 v<%= it.equipment.version %></span>
+    </p>
 <% if (it.readOnlyNotice) { %>
-  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
 <% } %>
+  </div>
 <% if (it.editHref) { %>
   <div class="action-bar">
     <a class="button button-secondary" href="<%= it.editHref %>">编辑设备</a>
@@ -16,49 +18,55 @@
 <% } %>
 </section>
 
-<section class="panel" aria-labelledby="info-title">
-  <h2 id="info-title">设备信息</h2>
-  <dl class="kv">
-    <dt>资产编码</dt><dd><%= it.equipment.assetCode %></dd>
-    <dt>设备名称</dt><dd><%= it.equipment.name %></dd>
-    <dt>资产类型</dt><dd><%= it.equipment.assetKindLabel %></dd>
-    <dt>设备分类</dt><dd><%= it.equipment.categoryName %></dd>
-    <dt>使用科室</dt><dd><%= it.equipment.departmentName ? it.equipment.departmentName : '—' %></dd>
-    <dt>供应商</dt><dd><%= it.equipment.supplierName ? it.equipment.supplierName : '—' %></dd>
-    <dt>责任人</dt><dd><%= it.equipment.responsibleStaffName ? it.equipment.responsibleStaffName : '—' %></dd>
-    <dt>设备状态</dt><dd><%= it.equipment.statusLabel %></dd>
-    <dt>规格型号</dt><dd><%= it.equipment.model ? it.equipment.model : '—' %></dd>
-    <dt>序列号</dt><dd><%= it.equipment.serialNo ? it.equipment.serialNo : '—' %></dd>
-    <dt>生产厂家</dt><dd><%= it.equipment.manufacturer ? it.equipment.manufacturer : '—' %></dd>
-    <dt>存放位置</dt><dd><%= it.equipment.location ? it.equipment.location : '—' %></dd>
-    <dt>采购金额</dt><dd><%= it.purchaseAmountLabel ? it.purchaseAmountLabel : '—' %></dd>
-    <dt>采购日期</dt><dd><%= it.equipment.purchasedAt ? it.equipment.purchasedAt : '—' %></dd>
-    <dt>保修截止</dt><dd><%= it.equipment.warrantyUntil ? it.equipment.warrantyUntil : '—' %></dd>
-    <dt>备注</dt><dd><%= it.equipment.remark ? it.equipment.remark : '—' %></dd>
-    <dt>更新时间</dt><dd><%= it.equipment.updatedAt %></dd>
-  </dl>
-</section>
+<div class="equipment-cols">
+  <div class="equipment-main">
+    <section class="panel" aria-labelledby="info-title">
+      <h2 id="info-title">设备信息</h2>
+      <dl class="kv">
+        <dt>资产编码</dt><dd><%= it.equipment.assetCode %></dd>
+        <dt>设备名称</dt><dd><%= it.equipment.name %></dd>
+        <dt>资产类型</dt><dd><%= it.equipment.assetKindLabel %></dd>
+        <dt>设备分类</dt><dd><%= it.equipment.categoryName %></dd>
+        <dt>使用科室</dt><dd><%= it.equipment.departmentName ? it.equipment.departmentName : '—' %></dd>
+        <dt>供应商</dt><dd><%= it.equipment.supplierName ? it.equipment.supplierName : '—' %></dd>
+        <dt>责任人</dt><dd><%= it.equipment.responsibleStaffName ? it.equipment.responsibleStaffName : '—' %></dd>
+        <dt>设备状态</dt><dd><%= it.equipment.statusLabel %></dd>
+        <dt>规格型号</dt><dd><%= it.equipment.model ? it.equipment.model : '—' %></dd>
+        <dt>序列号</dt><dd><%= it.equipment.serialNo ? it.equipment.serialNo : '—' %></dd>
+        <dt>生产厂家</dt><dd><%= it.equipment.manufacturer ? it.equipment.manufacturer : '—' %></dd>
+        <dt>存放位置</dt><dd><%= it.equipment.location ? it.equipment.location : '—' %></dd>
+        <dt>采购金额</dt><dd><%= it.purchaseAmountLabel ? it.purchaseAmountLabel : '—' %></dd>
+        <dt>采购日期</dt><dd><%= it.equipment.purchasedAt ? it.equipment.purchasedAt : '—' %></dd>
+        <dt>保修截止</dt><dd><%= it.equipment.warrantyUntil ? it.equipment.warrantyUntil : '—' %></dd>
+        <dt>备注</dt><dd><%= it.equipment.remark ? it.equipment.remark : '—' %></dd>
+        <dt>更新时间</dt><dd><%= it.equipment.updatedAt %></dd>
+      </dl>
+    </section>
+  </div>
 
-<section class="panel" aria-labelledby="history-title">
-  <h2 id="history-title">设备履历（<%= it.history.length %>）</h2>
+  <div class="equipment-side">
+    <section class="panel" aria-labelledby="history-title">
+      <h2 id="history-title">设备履历（<%= it.history.length %>）</h2>
 <% if (it.history.length === 0) { %>
-  <p class="empty">暂无履历记录。</p>
+      <p class="empty">暂无履历记录。</p>
 <% } else { %>
-  <ol class="timeline">
-  <% for (const ev of it.history) { %>
-    <li class="timeline-item">
-      <div class="timeline-head">
-        <strong><%= ev.actionLabel %></strong>
-        <span class="muted"><%= ev.decidedAt %></span>
-      </div>
-      <div class="timeline-meta">
-        <%= ev.fromStatusLabel ? `${ev.fromStatusLabel} → ` : '' %><%= ev.toStatusLabel %> · 版本 v<%= ev.equipmentVersion %> · 操作人：<%= ev.operatorName %>
-      </div>
-      <% if (ev.comment) { %>
-      <p class="timeline-comment">说明：<%= ev.comment %></p>
+      <ol class="timeline">
+      <% for (const ev of it.history) { %>
+        <li class="timeline-item">
+          <div class="timeline-head">
+            <strong><%= ev.actionLabel %></strong>
+            <span class="muted"><%= ev.decidedAt %></span>
+          </div>
+          <div class="timeline-meta">
+            <%= ev.fromStatusLabel ? `${ev.fromStatusLabel} → ` : '' %><%= ev.toStatusLabel %> · 版本 v<%= ev.equipmentVersion %> · 操作人：<%= ev.operatorName %>
+          </div>
+          <% if (ev.comment) { %>
+          <p class="timeline-comment">说明：<%= ev.comment %></p>
+          <% } %>
+        </li>
       <% } %>
-    </li>
-  <% } %>
-  </ol>
+      </ol>
 <% } %>
-</section>
+    </section>
+  </div>
+</div>
