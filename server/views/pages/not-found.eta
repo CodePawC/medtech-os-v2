@@ -1,5 +1,5 @@
-<section class="panel hero" aria-labelledby="nf-title">
+<section class="panel empty not-found-card" aria-labelledby="nf-title">
   <h1 id="nf-title">无法完成操作</h1>
   <%~ include("../partials/form-error", { error: it.message }) %>
-  <p><a class="button" href="<%= it.backHref %>">返回</a></p>
+  <p class="not-found-actions"><a class="button" href="<%= it.backHref %>">返回</a></p>
 </section>

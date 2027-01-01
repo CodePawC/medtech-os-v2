@@ -1,9 +1,11 @@
 <section class="hero equipment-hero" aria-labelledby="equipment-title">
-  <h1 id="equipment-title">设备台账</h1>
-  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 当前视图：<strong><%= it.kindLabel %></strong> · 共 <strong><%= it.total %></strong> 条</p>
-  <p class="muted">医械台账可新增/编辑/状态变更（履历同事务记录）；非医疗设备与固定资产为只读视图。</p>
+  <div class="hero-main">
+    <h1 id="equipment-title">设备台账</h1>
+    <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 当前视图：<strong><%= it.kindLabel %></strong> · 共 <strong><%= it.total %></strong> 条</p>
+    <p class="muted">医械台账可新增/编辑/状态变更（履历同事务记录）；非医疗设备与固定资产为只读视图。</p>
+  </div>
 <% if (it.canWrite) { %>
-  <p><a class="button" href="/equipment/new">新增医疗设备</a></p>
+  <div class="hero-actions"><a class="button" href="/equipment/new">新增医疗设备</a></div>
 <% } %>
 </section>
 
@@ -13,7 +15,7 @@
 <% } %>
 </nav>
 
-<section class="panel" aria-labelledby="filter-title">
+<section class="panel filter-panel" aria-labelledby="filter-title">
   <h2 id="filter-title">筛选</h2>
   <form method="get" action="/equipment" class="filters">
     <input type="hidden" name="kind" value="<%= it.filters.kind %>">
@@ -21,7 +23,9 @@
     <%~ include("../partials/filter-select", { field: { id: "eq-category", label: "分类", name: "categoryId", options: it.selects.categoryOptions } }) %>
     <%~ include("../partials/filter-select", { field: { id: "eq-dept", label: "科室", name: "departmentId", options: it.selects.departmentOptions } }) %>
     <%~ include("../partials/filter-select", { field: { id: "eq-status", label: "状态", name: "status", options: it.selects.statusOptions } }) %>
-    <button type="submit" class="button">应用筛选</button>
+    <div class="filter-actions">
+      <button type="submit" class="button">应用筛选</button>
+    </div>
   </form>
 </section>
 
@@ -29,7 +33,7 @@
 <% if (it.rows.length === 0) { %>
   <%~ include("../partials/empty-state", { empty: { text: "暂无符合条件的设备记录。", href: "", linkLabel: "" } }) %>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const row of it.rows) { %>
     <article class="card equipment-card">
       <div class="card-head">
