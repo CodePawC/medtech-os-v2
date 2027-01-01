@@ -23,12 +23,23 @@ export interface StorageObjectStream {
   readonly contentLength?: number;
 }
 
+/** PUT 预签名参数：Content-Type 与 Content-Length 纳入 SigV4 签名头，客户端 PUT 时必须携带完全一致的值。 */
+export interface PresignPutOptions {
+  readonly contentType: string;
+  readonly contentLength: number;
+}
+
+/** GET 预签名参数：通过 response-content-disposition 强制附件下载（参与 SigV4 签名）。 */
+export interface PresignGetOptions {
+  readonly contentDisposition?: string;
+}
+
 /** 对象存储能力（附件模块只依赖本接口；业务模块经 adapters/minio/index.ts 公开入口导入）。 */
 export interface ObjectStorageAdapter {
   readonly configured: boolean;
   readonly bucket?: string;
-  presignPut(objectKey: string, expiresSeconds: number): Promise<string>;
-  presignGet(objectKey: string, expiresSeconds: number): Promise<string>;
+  presignPut(objectKey: string, expiresSeconds: number, opts: PresignPutOptions): Promise<string>;
+  presignGet(objectKey: string, expiresSeconds: number, opts?: PresignGetOptions): Promise<string>;
   putObject(objectKey: string, body: Uint8Array, contentType: string): Promise<void>;
   getObject(objectKey: string): Promise<StorageObjectStream>;
   deleteObject(objectKey: string): Promise<void>;
@@ -119,25 +130,63 @@ function objectUrl(cfg: MinioConfig, key: string): string {
   return `${baseUrl(cfg)}/${rfc3986(cfg.bucket)}/${encodeS3KeyPath(key)}`;
 }
 
-/** 生成 S3 SigV4 预签名 URL（method=PUT/GET；expires 秒）。 */
-export function presignS3Url(cfg: MinioConfig, method: 'GET' | 'PUT', key: string, expiresSeconds: number, now: Date = new Date()): string {
+export interface PresignS3Options {
+  readonly contentType?: string;
+  readonly contentLength?: number;
+  readonly contentDisposition?: string;
+}
+
+/**
+ * 生成 S3 SigV4 预签名 URL（method=PUT/GET；expires 秒）：
+ * - PUT：必须提供 contentType/contentLength，二者与 host 一起纳入 SignedHeaders 与 canonical headers（防篡改类型/大小）；
+ * - GET：始终带 response-content-disposition（默认 attachment；可由调用方传含 filename* 的完整值），参与 canonical query 签名。
+ */
+export function presignS3Url(
+  cfg: MinioConfig,
+  method: 'GET' | 'PUT',
+  key: string,
+  expiresSeconds: number,
+  now: Date = new Date(),
+  opts: PresignS3Options = {},
+): string {
   const url = new URL(objectUrl(cfg, key));
   const { amz, date } = amzDate(now);
   const scope = `${date}/${cfg.region}/s3/aws4_request`;
+  const headers: Record<string, string> = { host: url.host };
+  if (method === 'PUT') {
+    const contentType = (opts.contentType ?? '').trim().replace(/\s+/g, ' ');
+    const contentLength = opts.contentLength;
+    if (
+      contentType === '' ||
+      /[\r\n]/.test(contentType) ||
+      contentLength === undefined ||
+      !Number.isInteger(contentLength) ||
+      contentLength < 0
+    ) {
+      throw new Error('PRESIGN_PUT_REQUIRES_CONTENT_TYPE_AND_LENGTH');
+    }
+    headers['content-type'] = contentType;
+    headers['content-length'] = String(contentLength);
+  }
+  const headerEntries = Object.entries(headers).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const signedHeaders = headerEntries.map(([name]) => name).join(';');
+  const canonicalHeaders = headerEntries.map(([name, value]) => `${name}:${value}\n`).join('');
   const query: Array<[string, string]> = [
     ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
     ['X-Amz-Credential', `${cfg.accessKey}/${scope}`],
     ['X-Amz-Date', amz],
     ['X-Amz-Expires', String(expiresSeconds)],
-    ['X-Amz-SignedHeaders', 'host'],
+    ['X-Amz-SignedHeaders', signedHeaders],
   ];
+  if (method === 'GET') {
+    query.push(['response-content-disposition', opts.contentDisposition?.trim() || 'attachment']);
+  }
   const canonicalQuery = query
     .map(([k, v]) => [rfc3986(k), rfc3986(v)] as const)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([k, v]) => `${k}=${v}`)
     .join('&');
-  const canonicalHeaders = `host:${url.host}\n`;
-  const canonicalRequest = [method, url.pathname, canonicalQuery, canonicalHeaders, 'host', 'UNSIGNED-PAYLOAD'].join('\n');
+  const canonicalRequest = [method, url.pathname, canonicalQuery, canonicalHeaders, signedHeaders, 'UNSIGNED-PAYLOAD'].join('\n');
   const stringToSign = ['AWS4-HMAC-SHA256', amz, scope, sha256Hex(canonicalRequest)].join('\n');
   const signature = createHmac('sha256', signingKey(cfg.secretKey, date, cfg.region, 's3')).update(stringToSign, 'utf8').digest('hex');
   return `${url.origin}${url.pathname}?${canonicalQuery}&X-Amz-Signature=${signature}`;
@@ -196,12 +245,17 @@ export class MinioHttpStorageAdapter implements ObjectStorageAdapter {
     return this.cfg;
   }
 
-  async presignPut(objectKey: string, expiresSeconds: number): Promise<string> {
-    return presignS3Url(this.require(), 'PUT', objectKey, expiresSeconds, this.now());
+  async presignPut(objectKey: string, expiresSeconds: number, opts: PresignPutOptions): Promise<string> {
+    return presignS3Url(this.require(), 'PUT', objectKey, expiresSeconds, this.now(), {
+      contentType: opts.contentType,
+      contentLength: opts.contentLength,
+    });
   }
 
-  async presignGet(objectKey: string, expiresSeconds: number): Promise<string> {
-    return presignS3Url(this.require(), 'GET', objectKey, expiresSeconds, this.now());
+  async presignGet(objectKey: string, expiresSeconds: number, opts?: PresignGetOptions): Promise<string> {
+    return presignS3Url(this.require(), 'GET', objectKey, expiresSeconds, this.now(), {
+      contentDisposition: opts?.contentDisposition,
+    });
   }
 
   async putObject(objectKey: string, body: Uint8Array, contentType: string): Promise<void> {
@@ -242,15 +296,35 @@ export function createMemoryStorageAdapter(opts: { bucket?: string; presignBase?
   const objects = new Map<string, { body: Uint8Array; contentType: string }>();
   const base = (opts.presignBase ?? 'http://storage.local').replace(/\/+$/, '');
   const bucket = opts.bucket ?? 'medtech-v2-memory';
+  const encodeQuery = (s: string): string =>
+    encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  const presignQuery = (entries: Array<[string, string]>): string =>
+    entries
+      .map(([k, v]) => [encodeQuery(k), encodeQuery(v)] as const)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([k, v]) => `${k}=${v}`)
+      .join('&');
   return {
     configured: true,
     bucket,
     objects,
-    async presignPut(objectKey, expiresSeconds) {
-      return `${base}/${bucket}/${encodeS3KeyPath(objectKey)}?X-Amz-Expires=${expiresSeconds}&X-Amz-Method=PUT`;
+    async presignPut(objectKey, expiresSeconds, putOpts) {
+      const query = presignQuery([
+        ['X-Amz-Expires', String(expiresSeconds)],
+        ['X-Amz-Method', 'PUT'],
+        ['content-length', String(putOpts.contentLength)],
+        ['content-type', putOpts.contentType],
+      ]);
+      return `${base}/${bucket}/${encodeS3KeyPath(objectKey)}?${query}`;
     },
-    async presignGet(objectKey, expiresSeconds) {
-      return `${base}/${bucket}/${encodeS3KeyPath(objectKey)}?X-Amz-Expires=${expiresSeconds}&X-Amz-Method=GET`;
+    async presignGet(objectKey, expiresSeconds, getOpts) {
+      const disposition = getOpts?.contentDisposition?.trim() || 'attachment';
+      const query = presignQuery([
+        ['X-Amz-Expires', String(expiresSeconds)],
+        ['X-Amz-Method', 'GET'],
+        ['response-content-disposition', disposition],
+      ]);
+      return `${base}/${bucket}/${encodeS3KeyPath(objectKey)}?${query}`;
     },
     async putObject(objectKey, body, contentType) {
       objects.set(objectKey, { body: new Uint8Array(body), contentType });
@@ -274,8 +348,8 @@ export function createMemoryStorageAdapter(opts: { bucket?: string; presignBase?
 
 export interface MinioAdapter extends ObjectStorageAdapter {
   readonly configured: boolean;
-  presignPut(objectKey: string, expiresSeconds: number): Promise<string>;
-  presignGet(objectKey: string, expiresSeconds: number): Promise<string>;
+  presignPut(objectKey: string, expiresSeconds: number, opts: PresignPutOptions): Promise<string>;
+  presignGet(objectKey: string, expiresSeconds: number, opts?: PresignGetOptions): Promise<string>;
 }
 
 let current: MinioAdapter = new MinioHttpStorageAdapter(null);
@@ -304,11 +378,11 @@ export const minioAdapter: MinioAdapter = {
   get bucket() {
     return current.bucket;
   },
-  presignPut(objectKey, expiresSeconds) {
-    return current.presignPut(objectKey, expiresSeconds);
+  presignPut(objectKey, expiresSeconds, opts) {
+    return current.presignPut(objectKey, expiresSeconds, opts);
   },
-  presignGet(objectKey, expiresSeconds) {
-    return current.presignGet(objectKey, expiresSeconds);
+  presignGet(objectKey, expiresSeconds, opts) {
+    return current.presignGet(objectKey, expiresSeconds, opts);
   },
   putObject(objectKey, body, contentType) {
     return current.putObject(objectKey, body, contentType);

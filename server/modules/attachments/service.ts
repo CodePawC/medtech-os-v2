@@ -2,13 +2,20 @@
  * attachments 服务（S3-e）：通用附件上传（multipart 直传 / 预签名申请）、元数据、流式下载/302 预签名、软删。
  * 写操作全部走 runCommand（事务 + 行锁 + version 乐观锁 + 幂等键 + 审计/outbox 同事务）；
  * 存储未配置时统一 503 STORAGE_UNAVAILABLE（不伪装成功）；构造时不访问 DB/存储（单测不传 pool 也能装配）。
+ * H-1 安全修复：multipart 内容魔数校验（与声明 MIME 一致，否则 415）；PUT 预签名签 content-type/content-length；
+ * GET 预签名带 response-content-disposition=attachment；删除成功后 best-effort 清理对象存储文件体。
  */
 import type pg from 'pg';
 import { AppError, ERROR_CODES, serviceUnavailable } from '../../shared/errors.js';
 import { HTTP_STATUS } from '../../config/constants.js';
 import type { RequestPrincipal } from '../../shared/request-auth.js';
 import {
+  formatContentDisposition,
+  isAllowedContentType,
+  isSafeStorageKey,
+  normalizeContentType,
   sha256OfBuffer,
+  validateAttachmentContent,
   validateAttachmentInput,
   type AttachmentValidationFailure,
 } from '../../shared/attachment-validation.js';
@@ -128,10 +135,17 @@ export class AttachmentsService {
     const row = await repo.findActiveById(this.db(), id);
     if (!row) throw notFound();
     if (!canAccessAttachment(principal, row)) throw forbidden();
+    // 库内 content_type 亦须在白名单内（纵深防御：防历史脏数据以 text/html 等类型流式下发或签发 302）
+    if (!isAllowedContentType(row.content_type)) throw notFound();
     const adapter = this.requireStorage();
     if (opts.redirect) {
       try {
-        return { kind: 'redirect', url: await adapter.presignGet(row.storage_key, this.presignExpires) };
+        return {
+          kind: 'redirect',
+          url: await adapter.presignGet(row.storage_key, this.presignExpires, {
+            contentDisposition: formatContentDisposition(row.filename),
+          }),
+        };
       } catch (err) {
         throw storageError(err);
       }
@@ -141,6 +155,10 @@ export class AttachmentsService {
       obj = await adapter.getObject(row.storage_key);
     } catch (err) {
       throw storageError(err);
+    }
+    // 对象存储返回的 Content-Type 与库内白名单不一致时拒绝流式下发（纵深防御：不信任对象元数据）
+    if (obj.contentType !== undefined && normalizeContentType(obj.contentType) !== normalizeContentType(row.content_type)) {
+      throw serviceUnavailable(ERROR_CODES.STORAGE_UNAVAILABLE, '附件对象类型与登记信息不一致');
     }
     return {
       kind: 'stream',
@@ -165,6 +183,9 @@ export class AttachmentsService {
       sha256: sha,
     });
     if (!v.ok) throw failureToError(v);
+    // 魔数校验：文件内容必须与声明 MIME 一致（在元数据校验之后、requireStorage 之前；不符 415）
+    const contentFailure = validateAttachmentContent(input.buffer, v.value.contentType);
+    if (contentFailure) throw failureToError(contentFailure);
     const adapter = this.requireStorage();
     const res = await this.commands.register(
       principal,
@@ -219,17 +240,53 @@ export class AttachmentsService {
     );
     let url: string;
     try {
-      url = await adapter.presignPut(res.storageKey, this.presignExpires);
+      url = await adapter.presignPut(res.storageKey, this.presignExpires, {
+        contentType: v.value.contentType,
+        contentLength: v.value.sizeBytes,
+      });
     } catch (err) {
       throw storageError(err);
     }
     return { item: await this.get(principal, res.id), replayed: res.replayed, upload: { url, method: 'PUT', expiresIn: this.presignExpires } };
   }
 
+  /**
+   * 删除附件：先走命令软删（事务 + 审计/outbox），成功后清理对象存储中的文件体。
+   * - 幂等重放（replayed）不重复删除对象；
+   * - 存储未配置/对象删除失败为 best-effort：不阻断软删结果（DB 已标记 deleted，对象不可再经 API 访问），
+   *   但对象清理失败不静默忽略——记录告警日志便于运维补删。
+   */
   async remove(principal: RequestPrincipal, id: string, ctx: RequestCtx = {}): Promise<AttachmentWriteOutcome> {
     const res = await this.commands.remove(principal, id, ctx);
     const row = await repo.findByIdAnyStatus(this.db(), res.id);
     if (!row) throw notFound();
+    // 幂等重放不重复删除对象；首次删除成功后 best-effort 清理对象存储文件体
+    if (!res.replayed) await this.cleanupDeletedObject(row.storage_key);
     return { item: toAttachmentView(row), replayed: res.replayed };
+  }
+
+  /**
+   * 对象清理（best-effort）：
+   * - storage_key 为空或不是安全对象键 → 不调用存储（防路径穿越/非法键进入 DELETE 请求）；
+   * - 存储未配置 → 无对象可删（软删结果保持）；
+   * - 删除失败（含 404 容忍由适配器处理）→ 不阻断软删结果（DB 已标记 deleted，API 不可见；对象位于私有桶），
+   *   记录结构化告警日志便于运维补删。
+   */
+  private async cleanupDeletedObject(storageKey: string): Promise<void> {
+    if (!storageKey || !isSafeStorageKey(storageKey)) return;
+    let adapter: ObjectStorageAdapter;
+    try {
+      adapter = this.requireStorage();
+    } catch {
+      // 存储未配置：无对象可删（软删结果保持）
+      return;
+    }
+    try {
+      await adapter.deleteObject(storageKey);
+    } catch (err) {
+      console.warn(
+        JSON.stringify({ level: 'warn', msg: 'attachment object cleanup failed', storageKey, error: err instanceof Error ? err.message : String(err) }),
+      );
+    }
   }
 }

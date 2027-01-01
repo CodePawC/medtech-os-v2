@@ -10,6 +10,7 @@ import {
   type AttachmentItem,
 } from './attachments-fixture.js';
 import { sha256OfBuffer } from '../../server/shared/attachment-validation.js';
+import { PNG_MAGIC, JPEG_MAGIC, pngContent, pdfContent, webpContent } from './attachment-magic.js';
 import { ERROR_CODES } from '../../server/shared/errors.js';
 import { auditCount, outboxCount } from './auth-fixture.js';
 
@@ -74,7 +75,7 @@ describe('attachments 集成：上传 → 元数据 → 下载 → 302 → 软�
   });
 
   it('GET /:id 元数据：viewer 可读 general 归属；不存在/非法 ID 返回 404/400', async () => {
-    const up = await uploadMultipart(ctx, ctx.engineer, { filename: '共享.pdf', contentType: 'application/pdf', content: 'PDF-CONTENT' });
+    const up = await uploadMultipart(ctx, ctx.engineer, { filename: '共享.pdf', contentType: 'application/pdf', content: pdfContent('CONTENT') });
     const item = itemOf(up.body);
     const get = await ctx.h.app.inject({ method: 'GET', url: `/api/v2/attachments/${item.id}`, headers: sessionCookie(ctx.viewer) });
     expect(get.statusCode).toBe(200);
@@ -87,7 +88,7 @@ describe('attachments 集成：上传 → 元数据 → 下载 → 302 → 软�
   });
 
   it('GET /:id/download 默认流式：Content-Type=库内类型、Content-Length、Content-Disposition: attachment（RFC 5987）、nosniff、no-store；内容字节一致', async () => {
-    const content = Buffer.from('验收报告内容-0123456789');
+    const content = Buffer.from('%PDF-1.4\n验收报告内容-0123456789');
     const up = await uploadMultipart(ctx, ctx.engineer, { filename: '验收报告.pdf', contentType: 'application/pdf', content });
     const item = itemOf(up.body);
     const res = await ctx.h.app.inject({ method: 'GET', url: `/api/v2/attachments/${item.id}/download`, headers: sessionCookie(ctx.viewer) });
@@ -103,13 +104,19 @@ describe('attachments 集成：上传 → 元数据 → 下载 → 302 → 软�
     expect(res.rawPayload.equals(content)).toBe(true);
   });
 
-  it('GET /:id/download?redirect=true 返回 302 + Location 预签名 GET URL + no-store + nosniff（不读对象体）', async () => {
-    const up = await uploadMultipart(ctx, ctx.engineer, { filename: 'a.webp', contentType: 'image/webp', content: 'RIFF-WEBP' });
+  it('GET /:id/download?redirect=true 返回 302 + Location 预签名 GET URL（含 response-content-disposition 强制附件下载）+ no-store + nosniff（不读对象体）', async () => {
+    const up = await uploadMultipart(ctx, ctx.engineer, { filename: 'a.webp', contentType: 'image/webp', content: webpContent('') });
     const item = itemOf(up.body);
     const res = await ctx.h.app.inject({ method: 'GET', url: `/api/v2/attachments/${item.id}/download?redirect=true`, headers: sessionCookie(ctx.viewer) });
     expect(res.statusCode).toBe(302);
-    expect(String(res.headers.location)).toContain(`/medtech-v2-test/attachments/${item.id}/`);
-    expect(String(res.headers.location)).toContain('X-Amz-Method=GET');
+    const location = String(res.headers.location);
+    expect(location).toContain(`/medtech-v2-test/attachments/${item.id}/`);
+    expect(location).toContain('X-Amz-Method=GET');
+    // H-1：302 预签名 URL 必须带 response-content-disposition=attachment（含 RFC 5987 filename*）
+    const locationUrl = new URL(location);
+    const disposition = locationUrl.searchParams.get('response-content-disposition') ?? '';
+    expect(disposition.startsWith('attachment; filename="')).toBe(true);
+    expect(disposition).toContain(`filename*=UTF-8''${encodeURIComponent('a.webp')}`);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     // 非法 query 被 .strict() 拒绝
@@ -117,14 +124,19 @@ describe('attachments 集成：上传 → 元数据 → 下载 → 302 → 软�
     expect(badQuery.statusCode).toBe(400);
   });
 
-  it('DELETE /:id：上传者本人软删（version+1、status=deleted、downloadUrl=null、审计/outbox）；软删后 GET/下载/重复删除 404', async () => {
-    const up = await uploadMultipart(ctx, ctx.engineer, { filename: '待删.png', contentType: 'image/png', content: 'TO-DELETE' });
+  it('DELETE /:id：上传者本人软删（version+1、status=deleted、downloadUrl=null、审计/outbox）+ 对象存储文件体同步删除；软删后 GET/下载/重复删除 404', async () => {
+    const up = await uploadMultipart(ctx, ctx.engineer, { filename: '待删.png', contentType: 'image/png', content: pngContent('TO-DELETE') });
     const item = itemOf(up.body);
+    const keyRow = await ctx.h.pool.query(`SELECT storage_key FROM attachments WHERE id = $1`, [item.id]);
+    const storageKey = String(keyRow.rows[0].storage_key);
+    expect(ctx.storage.objects.has(storageKey)).toBe(true);
     const del = await ctx.h.app.inject({ method: 'DELETE', url: `/api/v2/attachments/${item.id}`, headers: authHeaders(ctx.engineer) });
     expect(del.statusCode).toBe(200);
     expect(del.headers['idempotency-replayed']).toBe('false');
     const deleted = (del.json() as { data: { item: AttachmentItem } }).data.item;
     expect(deleted).toMatchObject({ id: item.id, status: 'deleted', statusLabel: '已删除', version: 2, downloadUrl: null });
+    // H-1：删除成功后对象存储文件体被清理（不再残留孤儿对象）
+    expect(ctx.storage.objects.has(storageKey)).toBe(false);
     expect(await auditCount(ctx.h.pool, `action = 'attachments.delete' AND entity_id = $1`, [item.id])).toBe(1);
     expect(await outboxCount(ctx.h.pool, `event_type = 'attachment.deleted' AND entity_id = $1`, [item.id])).toBe(1);
     const row = await ctx.h.pool.query(`SELECT status, version FROM attachments WHERE id = $1`, [item.id]);
@@ -137,17 +149,21 @@ describe('attachments 集成：上传 → 元数据 → 下载 → 302 → 软�
     expect(again.json()).toMatchObject({ success: false, error: { code: ERROR_CODES.ATTACHMENT_NOT_FOUND } });
   });
 
-  it('admin 可软删他人上传的附件；auditor/viewer 无 attachment:write → 403', async () => {
-    const up = await uploadMultipart(ctx, ctx.engineer, { filename: 'b.pdf', contentType: 'application/pdf', content: 'B' });
+  it('admin 可软删他人上传的附件；auditor/viewer 无 attachment:write → 403；被拒删除不清理对象', async () => {
+    const up = await uploadMultipart(ctx, ctx.engineer, { filename: 'b.pdf', contentType: 'application/pdf', content: pdfContent('B') });
     const item = itemOf(up.body);
+    const keyRow = await ctx.h.pool.query(`SELECT storage_key FROM attachments WHERE id = $1`, [item.id]);
+    const storageKey = String(keyRow.rows[0].storage_key);
     for (const token of [ctx.auditor, ctx.viewer]) {
       const denied = await ctx.h.app.inject({ method: 'DELETE', url: `/api/v2/attachments/${item.id}`, headers: authHeaders(token) });
       expect(denied.statusCode).toBe(403);
       expect(denied.json()).toMatchObject({ success: false, error: { code: 'FORBIDDEN' } });
     }
+    expect(ctx.storage.objects.has(storageKey)).toBe(true);
     const adminDel = await ctx.h.app.inject({ method: 'DELETE', url: `/api/v2/attachments/${item.id}`, headers: authHeaders(ctx.admin) });
     expect(adminDel.statusCode).toBe(200);
     expect((adminDel.json() as { data: { item: AttachmentItem } }).data.item.status).toBe('deleted');
+    expect(ctx.storage.objects.has(storageKey)).toBe(false);
   });
 });
 
@@ -156,7 +172,7 @@ describe('attachments 集成：归属可见性与越权', () => {
     const up = await uploadMultipart(
       ctx,
       ctx.engineer,
-      { filename: '审批附图.png', contentType: 'image/png', content: 'APPROVAL-PHOTO' },
+      { filename: '审批附图.png', contentType: 'image/png', content: pngContent('APPROVAL-PHOTO') },
       { ownerType: 'approval', ownerId: 'APR-00000000000000000001' },
     );
     expect(up.statusCode, JSON.stringify(up.body)).toBe(200);
@@ -217,14 +233,14 @@ describe('attachments 集成：校验与安全', () => {
     const res = await uploadMultipart(ctx, ctx.engineer, { filename: 'big.pdf', contentType: 'application/pdf', content: big });
     expect(res.statusCode).toBe(413);
     expect(res.body).toMatchObject({ success: false, error: { code: ERROR_CODES.ATTACHMENT_TOO_LARGE } });
-    const exact = Buffer.alloc(10 * 1024 * 1024, 0x62);
+    const exact = Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(10 * 1024 * 1024 - 5, 0x62)]);
     const ok = await uploadMultipart(ctx, ctx.engineer, { filename: 'exact.pdf', contentType: 'application/pdf', content: exact });
     expect(ok.statusCode, JSON.stringify(ok.body)).toBe(200);
     expect(itemOf(ok.body).sizeBytes).toBe(10 * 1024 * 1024);
   });
 
   it('文件名净化：路径穿越 ../..\\ 仅保留 basename；响应头注入字符被清除；存储键安全', async () => {
-    const up = await uploadMultipart(ctx, ctx.engineer, { filename: '../../etc/evil\r\nX-Injected: 1.png', contentType: 'image/png', content: 'EVIL' });
+    const up = await uploadMultipart(ctx, ctx.engineer, { filename: '../../etc/evil\r\nX-Injected: 1.png', contentType: 'image/png', content: pngContent('EVIL') });
     expect(up.statusCode, JSON.stringify(up.body)).toBe(200);
     const item = itemOf(up.body);
     expect(item.filename).not.toContain('..');
@@ -251,8 +267,7 @@ describe('attachments 集成：校验与安全', () => {
     });
     expect(noFile.statusCode).toBe(400);
     expect(noFile.json()).toMatchObject({ success: false, error: { code: ERROR_CODES.VALIDATION_ERROR } });
-
-    const mp = multipartPayload({ filename: 'a.png', contentType: 'image/png', content: 'A' }, { ownerType: 'equipment' });
+    const mp = multipartPayload({ filename: 'a.png', contentType: 'image/png', content: pngContent('A') }, { ownerType: 'equipment' });
     const missingOwner = await ctx.h.app.inject({
       method: 'POST',
       url: '/api/v2/attachments',
@@ -263,7 +278,7 @@ describe('attachments 集成：校验与安全', () => {
     expect(missingOwner.json()).toMatchObject({ success: false, error: { code: ERROR_CODES.VALIDATION_ERROR, details: { field: 'ownerId' } } });
   });
 
-  it('JSON 预签名申请：返回 200 + item + upload{url, method:PUT, expiresIn}；未知字段 400；sha256 为空', async () => {
+  it('JSON 预签名申请：返回 200 + item + upload{url, method:PUT, expiresIn}；未知字段 400；sha256 为空；URL 携带被签名的 content-type/content-length', async () => {
     const res = await presignUpload(ctx, ctx.engineer, { filename: '直传.png', contentType: 'image/png', sizeBytes: 2048, ownerType: 'general' });
     expect(res.statusCode, JSON.stringify(res.body)).toBe(200);
     const data = res.body.data as { item: AttachmentItem; upload: { url: string; method: string; expiresIn: number } };
@@ -273,8 +288,45 @@ describe('attachments 集成：校验与安全', () => {
     expect(data.upload.url).toContain('X-Amz-Method=PUT');
     expect(data.item.sha256).toBeNull();
     expect(data.item.sizeBytes).toBe(2048);
+    // H-1：PUT 预签名 URL 携带被签名的 content-type / content-length（与申请元数据一致；sizeBytes=0 合法）
+    const uploadUrl = new URL(data.upload.url);
+    expect(uploadUrl.searchParams.get('content-type')).toBe('image/png');
+    expect(uploadUrl.searchParams.get('content-length')).toBe('2048');
+    const zero = await presignUpload(ctx, ctx.engineer, { filename: '空.png', contentType: 'image/png', sizeBytes: 0 });
+    expect(zero.statusCode, JSON.stringify(zero.body)).toBe(200);
+    expect(new URL((zero.body.data as { upload: { url: string } }).upload.url).searchParams.get('content-length')).toBe('0');
     const extra = await presignUpload(ctx, ctx.engineer, { filename: 'a.png', contentType: 'image/png', sizeBytes: 1, unexpected: true });
     expect(extra.statusCode).toBe(400);
+  });
+
+  it('H-1 魔数校验：内容与声明 MIME 不一致或无法识别 → 415 ATTACHMENT_TYPE_NOT_ALLOWED（不写库/不写对象存储）；四类合法魔数通过', async () => {
+    const objectsBefore = ctx.storage.objects.size;
+    const auditsBefore = await auditCount(ctx.h.pool, `entity = 'attachment'`, []);
+    const cases: Array<{ filename: string; contentType: string; content: Buffer | string; label: string }> = [
+      { filename: 'xss.png', contentType: 'image/png', content: '<html><script>alert(1)</script>', label: 'HTML as PNG' },
+      { filename: 'fake.pdf', contentType: 'application/pdf', content: pngContent('fake'), label: 'PNG as PDF' },
+      { filename: 'fake.png', contentType: 'image/png', content: '%PDF-1.4', label: 'PDF as PNG' },
+      { filename: 'fake.jpg', contentType: 'image/jpeg', content: webpContent('fake'), label: 'WebP as JPEG' },
+      { filename: 'empty.png', contentType: 'image/png', content: '', label: 'empty' },
+      { filename: 'text.webp', contentType: 'image/webp', content: 'just text', label: 'text as WebP' },
+    ];
+    for (const c of cases) {
+      const up = await uploadMultipart(ctx, ctx.engineer, { filename: c.filename, contentType: c.contentType, content: c.content });
+      expect(up.statusCode, c.label).toBe(415);
+      expect(up.body, c.label).toMatchObject({ success: false, error: { code: ERROR_CODES.ATTACHMENT_TYPE_NOT_ALLOWED, details: { field: 'file' } } });
+    }
+    expect(ctx.storage.objects.size).toBe(objectsBefore);
+    expect(await auditCount(ctx.h.pool, `entity = 'attachment'`, [])).toBe(auditsBefore);
+    const okCases: Array<{ filename: string; contentType: string; content: Buffer }> = [
+      { filename: 'a.jpg', contentType: 'image/jpeg', content: Buffer.concat([JPEG_MAGIC, Buffer.from([0, 1, 2])]) },
+      { filename: 'a.png', contentType: 'image/png', content: PNG_MAGIC },
+      { filename: 'a.webp', contentType: 'image/webp', content: webpContent('ok') },
+      { filename: 'a.pdf', contentType: 'application/pdf', content: Buffer.from('%PDF-1.7') },
+    ];
+    for (const c of okCases) {
+      const up = await uploadMultipart(ctx, ctx.engineer, c);
+      expect(up.statusCode, `${c.contentType}: ${JSON.stringify(up.body)}`).toBe(200);
+    }
   });
 });
 
@@ -303,7 +355,7 @@ describe('attachments 集成：幂等（Idempotency-Key 重放 / 指纹不一致
 
   it('multipart 上传带 Idempotency-Key：重放返回同一附件且对象只写一次（不重复写审计/outbox）', async () => {
     const key = `it-att-mp-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    const file = { filename: 'mp-idem.pdf', contentType: 'application/pdf', content: Buffer.from('IDEMPOTENT-MULTIPART') };
+    const file = { filename: 'mp-idem.pdf', contentType: 'application/pdf', content: Buffer.from('%PDF-IDEMPOTENT-MULTIPART') };
     const a = await uploadMultipart(ctx, ctx.engineer, file, { ownerType: 'general' }, { 'idempotency-key': key });
     expect(a.statusCode, JSON.stringify(a.body)).toBe(200);
     expect(a.headers['idempotency-replayed']).toBe('false');
@@ -319,8 +371,11 @@ describe('attachments 集成：幂等（Idempotency-Key 重放 / 指纹不一致
   });
 
   it('DELETE 带 Idempotency-Key：重放返回同一软删结果（version 不再递增、审计/outbox 不重复）', async () => {
-    const up = await uploadMultipart(ctx, ctx.engineer, { filename: 'del-idem.png', contentType: 'image/png', content: 'DEL-IDEM' });
+    const up = await uploadMultipart(ctx, ctx.engineer, { filename: 'del-idem.png', contentType: 'image/png', content: pngContent('DEL-IDEM') });
     const item = itemOf(up.body);
+    const keyRow = await ctx.h.pool.query(`SELECT storage_key FROM attachments WHERE id = $1`, [item.id]);
+    const storageKey = String(keyRow.rows[0].storage_key);
+    expect(ctx.storage.objects.has(storageKey)).toBe(true);
     const key = `it-att-del-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     const a = await ctx.h.app.inject({ method: 'DELETE', url: `/api/v2/attachments/${item.id}`, headers: authHeaders(ctx.engineer, { 'idempotency-key': key }) });
     expect(a.statusCode).toBe(200);
@@ -329,6 +384,8 @@ describe('attachments 集成：幂等（Idempotency-Key 重放 / 指纹不一致
     expect(b.statusCode).toBe(200);
     expect(b.headers['idempotency-replayed']).toBe('true');
     expect((b.json() as { data: { item: AttachmentItem } }).data.item.version).toBe(2);
+    // 首次删除已清理对象；幂等重放不重复删除、不报错
+    expect(ctx.storage.objects.has(storageKey)).toBe(false);
     expect(await auditCount(ctx.h.pool, `action = 'attachments.delete' AND entity_id = $1`, [item.id])).toBe(1);
     expect(await outboxCount(ctx.h.pool, `event_type = 'attachment.deleted' AND entity_id = $1`, [item.id])).toBe(1);
   });

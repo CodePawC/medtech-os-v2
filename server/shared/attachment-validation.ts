@@ -1,6 +1,6 @@
 /**
- * 附件校验纯函数（S3-e）：MIME 白名单 / 大小上限 / 文件名净化 / 路径穿越防护 / owner 归属 / 存储键 / 下载响应头。
- * 无 DB、无 I/O，供 attachments 模块与单元测试复用。
+ * 附件校验纯函数（S3-e）：MIME 白名单 / 大小上限 / 文件名净化 / 路径穿越防护 / owner 归属 / 存储键 /
+ * 内容魔数识别与一致性校验 / 下载响应头。无 DB、无 I/O，供 attachments 模块与单元测试复用。
  */
 import { createHash } from 'node:crypto';
 import { ERROR_CODES } from './errors.js';
@@ -159,6 +159,80 @@ export function validateAttachmentInput(input: AttachmentInput): AttachmentValid
     ok: true,
     value: { filename, contentType: contentType as AttachmentMime, sizeBytes: input.sizeBytes, ownerType, ownerId: ownerIdRaw.trim(), sha256 },
   };
+}
+
+/**
+ * 附件内容魔数识别（仅识别白名单 4 类，供 multipart 直传校验内容与声明 MIME 一致）：
+ * - JPEG：FF D8 FF
+ * - PNG：89 50 4E 47 0D 0A 1A 0A
+ * - WebP：RIFF....WEBP（0-3 RIFF、8-11 WEBP，长度 ≥12）
+ * - PDF：%PDF-
+ */
+export function detectAttachmentMime(buffer: Uint8Array): AttachmentMime | null {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer[0] === 0x52 &&
+    buffer[1] === 0x49 &&
+    buffer[2] === 0x46 &&
+    buffer[3] === 0x46 &&
+    buffer[8] === 0x57 &&
+    buffer[9] === 0x45 &&
+    buffer[10] === 0x42 &&
+    buffer[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  if (
+    buffer.length >= 5 &&
+    buffer[0] === 0x25 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x44 &&
+    buffer[3] === 0x46 &&
+    buffer[4] === 0x2d
+  ) {
+    return 'application/pdf';
+  }
+  return null;
+}
+
+/**
+ * 校验文件内容魔数与声明 MIME 一致（multipart 上传 / 对象内容校验）：
+ * 内容无法识别为白名单类型，或识别结果与声明类型不一致 → ATTACHMENT_TYPE_NOT_ALLOWED（HTTP 415）。
+ */
+export function validateAttachmentContent(buffer: Uint8Array, declaredContentType: string): AttachmentValidationFailure | null {
+  const declared = normalizeContentType(declaredContentType);
+  const detected = detectAttachmentMime(buffer);
+  if (detected === null) {
+    return {
+      ok: false,
+      code: ERROR_CODES.ATTACHMENT_TYPE_NOT_ALLOWED,
+      message: '文件内容不符合允许的附件类型（仅支持 JPEG/PNG/WebP/PDF）',
+      field: 'file',
+    };
+  }
+  if (detected !== declared) {
+    return {
+      ok: false,
+      code: ERROR_CODES.ATTACHMENT_TYPE_NOT_ALLOWED,
+      message: '文件内容与声明的类型不一致',
+      field: 'file',
+    };
+  }
+  return null;
 }
 
 function asciiFallbackFilename(filename: string): string {

@@ -13,6 +13,7 @@ import { HTTP_STATUS } from '../../config/constants.js';
 import type { RequestPrincipal } from '../../shared/request-auth.js';
 import { hasPermission, PERMISSIONS } from '../../shared/rbac.js';
 import { minioAdapter } from '../../adapters/minio/index.js';
+import { formatContentDisposition } from '../../shared/attachment-validation.js';
 import { DECISION_QUICK_TEMPLATES, describeGuardFailure } from './definitions/workflow.js';
 import { URGENCY_OPTIONS } from './definitions/procurement-increase.js';
 import {
@@ -180,7 +181,8 @@ export class ApprovalService {
     const att = (await repo.listAttachments(db, id)).find((a) => a.id === attachmentId);
     if (!att) throw new AppError(ERROR_CODES.APPROVAL_NOT_FOUND, HTTP_STATUS.notFound, '附件不存在');
     if (!this.storageConfigured) throw new AppError(ERROR_CODES.SERVICE_UNAVAILABLE, HTTP_STATUS.serviceUnavailable, '附件存储未配置（MinIO）');
-    return minioAdapter.presignGet(att.object_key, 300);
+    // GET 预签名强制附件下载（response-content-disposition 参与 SigV4 签名）
+    return minioAdapter.presignGet(att.object_key, 300, { contentDisposition: formatContentDisposition(att.file_name) });
   }
 
   // ---------- SSR 页面视图模型（预计算，模板只展示） ----------
