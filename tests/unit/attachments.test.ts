@@ -27,6 +27,7 @@ import {
 } from '../../server/modules/attachments/constants.js';
 import { formatBytes, formatDateTime, ownerTypeLabel, contentTypeLabel, statusLabel, toAttachmentView } from '../../server/modules/attachments/view-model.js';
 import { canAccessAttachment, AttachmentsService } from '../../server/modules/attachments/service.js';
+import { createMemoryStorageAdapter } from '../../server/adapters/minio/index.js';
 import { newAttachmentId } from '../../server/modules/attachments/commands.js';
 import type { AttachmentRow } from '../../server/modules/attachments/repository.js';
 import { ERROR_CODES } from '../../server/shared/errors.js';
@@ -201,11 +202,54 @@ describe('AttachmentsService 构造与未配置存储降级（不访问 DB）', 
       svc.upload(principal('USR-A'), { buffer: Buffer.alloc(0), filename: 'a.png', contentType: 'image/png', ownerType: 'approval' }),
     ).rejects.toMatchObject({ code: ERROR_CODES.VALIDATION_ERROR, status: 400 });
     // 校验通过但存储未配置 → 503 STORAGE_UNAVAILABLE（在访问 DB 之前）
+    const pngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     await expect(
-      svc.upload(principal('USR-A'), { buffer: Buffer.from('x'), filename: 'a.png', contentType: 'image/png' }),
+      svc.upload(principal('USR-A'), { buffer: pngHeader, filename: 'a.png', contentType: 'image/png' }),
     ).rejects.toMatchObject({ code: ERROR_CODES.STORAGE_UNAVAILABLE, status: 503 });
+    // H-1 魔数校验：声明 image/png 但内容非 PNG/与声明不一致 → 415（先于 requireStorage，同样不访问 DB）
+    await expect(
+      svc.upload(principal('USR-A'), { buffer: Buffer.from('not-a-png'), filename: 'a.png', contentType: 'image/png' }),
+    ).rejects.toMatchObject({ code: ERROR_CODES.ATTACHMENT_TYPE_NOT_ALLOWED, status: 415 });
+    await expect(
+      svc.upload(principal('USR-A'), { buffer: Buffer.from('%PDF-1.4'), filename: 'a.png', contentType: 'image/png' }),
+    ).rejects.toMatchObject({ code: ERROR_CODES.ATTACHMENT_TYPE_NOT_ALLOWED, status: 415 });
     await expect(
       svc.presignUpload(principal('USR-A'), { filename: 'a.png', contentType: 'image/png', sizeBytes: 10, ownerType: 'general' }),
     ).rejects.toMatchObject({ code: ERROR_CODES.STORAGE_UNAVAILABLE, status: 503 });
+  });
+
+  it('H-1 纵深防御：库内 content_type 非白名单 → download 返回 404（不流式下发/不签 302），不访问存储', async () => {
+    const storage = createMemoryStorageAdapter();
+    // 伪造 findActiveById 返回非白名单 content_type 的历史行（无 DB）
+    const row: AttachmentRow = {
+      id: 'ATT-0123456789abcdef0123',
+      owner_type: 'general',
+      owner_id: 'general',
+      filename: 'legacy.html',
+      content_type: 'text/html',
+      size_bytes: 10,
+      storage_key: 'attachments/ATT-0123456789abcdef0123/legacy.html',
+      sha256: null,
+      uploaded_by: 'USR-B',
+      status: 'active',
+      version: 1,
+      created_at: new Date(),
+      updated_at: new Date(),
+    };
+    const fakePool = { query: async () => ({ rows: [row] }) } as unknown as import('pg').Pool;
+    const svc2 = new AttachmentsService({ pool: fakePool, storage });
+    for (const redirect of [false, true]) {
+      await expect(svc2.download(principal('USR-A'), row.id, { redirect })).rejects.toMatchObject({ code: ERROR_CODES.ATTACHMENT_NOT_FOUND, status: 404 });
+    }
+    // 白名单行但对象不存在 → 流式 503；302 可签发（预签名带 response-content-disposition）
+    const okRow: AttachmentRow = { ...row, filename: 'a.png', content_type: 'image/png', storage_key: 'attachments/ATT-0123456789abcdef0123/a.png' };
+    const fakePool2 = { query: async () => ({ rows: [okRow] }) } as unknown as import('pg').Pool;
+    const svc3 = new AttachmentsService({ pool: fakePool2, storage });
+    await expect(svc3.download(principal('USR-A'), okRow.id, { redirect: false })).rejects.toMatchObject({ code: ERROR_CODES.ATTACHMENT_NOT_FOUND, status: 404 });
+    const redir = await svc3.download(principal('USR-A'), okRow.id, { redirect: true });
+    expect(redir.kind).toBe('redirect');
+    if (redir.kind === 'redirect') {
+      expect(new URL(redir.url).searchParams.get('response-content-disposition')).toContain('filename*=UTF-8');
+    }
   });
 });

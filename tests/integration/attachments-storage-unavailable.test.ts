@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createHarness, login, authHeaders, sessionCookie, auditCount, type TestHarness } from './auth-fixture.js';
 import { multipartPayload } from './attachments-fixture.js';
+import { pngContent } from './attachment-magic.js';
 import { configureStorageFromEnv } from '../../server/adapters/minio/index.js';
 import { ERROR_CODES } from '../../server/shared/errors.js';
 
@@ -40,8 +41,8 @@ describe('attachments 集成：存储未配置降级（503）与审批附件兼�
     expect(res.statusCode).toBe(503);
     expect(res.json()).toMatchObject({ success: false, error: { code: ERROR_CODES.STORAGE_UNAVAILABLE, message: '附件存储未配置（MinIO）' } });
     expect(await auditCount(plain.pool, `entity = 'attachment'`, [])).toBe(before);
-    // multipart 上传同样 503（校验通过后 requireStorage 拒绝）
-    const mp = multipartPayload({ filename: 'a.png', contentType: 'image/png', content: 'A' });
+    // multipart 上传同样 503（元数据校验 + 魔数校验通过后 requireStorage 拒绝）
+    const mp = multipartPayload({ filename: 'a.png', contentType: 'image/png', content: pngContent('A') });
     const mpRes = await plain.app.inject({
       method: 'POST',
       url: '/api/v2/attachments',

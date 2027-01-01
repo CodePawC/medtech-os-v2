@@ -10,6 +10,7 @@ import {
   ATTACHMENT_OWNER_TYPES,
   ATTACHMENT_STORAGE_KEY_MAX,
   buildStorageKey,
+  detectAttachmentMime,
   formatContentDisposition,
   isAllowedContentType,
   isSafeStorageKey,
@@ -17,6 +18,7 @@ import {
   normalizeContentType,
   sanitizeFilename,
   sha256OfBuffer,
+  validateAttachmentContent,
   validateAttachmentInput,
 } from '../../server/shared/attachment-validation.js';
 import { ERROR_CODES } from '../../server/shared/errors.js';
@@ -143,6 +145,54 @@ describe('attachment-validation：owner 归属、存储键与 Content-Dispositio
     expect(injected).not.toMatch(/[\r\n]/);
     expect(injected.match(/"/g)?.length).toBe(2);
     expect(formatContentDisposition('')).toBe(`attachment; filename="file"; filename*=UTF-8''file`);
+  });
+});
+
+describe('attachment-validation：内容魔数识别与 MIME 一致性（H-1）', () => {
+  const samples: Array<[string, Buffer]> = [
+    ['image/jpeg', Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10])],
+    ['image/png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00])],
+    ['image/webp', Buffer.from('RIFF\x24\x00\x00\x00WEBPVP8 ', 'latin1')],
+    ['application/pdf', Buffer.from('%PDF-1.7\n%âãÏÓ')],
+  ];
+
+  it('detectAttachmentMime 识别 JPEG/PNG/WebP/PDF 四类魔数；未知/过短/错位返回 null', () => {
+    for (const [mime, buf] of samples) expect(detectAttachmentMime(buf), mime).toBe(mime);
+    // 过短或签名不完整
+    expect(detectAttachmentMime(Buffer.alloc(0))).toBeNull();
+    expect(detectAttachmentMime(Buffer.from([0xff, 0xd8]))).toBeNull();
+    expect(detectAttachmentMime(Buffer.from([0x89, 0x50, 0x4e, 0x47]))).toBeNull();
+    expect(detectAttachmentMime(Buffer.from('RIFF1234WEB', 'latin1'))).toBeNull(); // 缺 P
+    expect(detectAttachmentMime(Buffer.from('RIFF1234WAVE', 'latin1'))).toBeNull(); // WAVE 非 WEBP
+    expect(detectAttachmentMime(Buffer.from('RIFF', 'latin1'))).toBeNull();
+    expect(detectAttachmentMime(Buffer.from('%PDF', 'latin1'))).toBeNull(); // 缺 -
+    expect(detectAttachmentMime(Buffer.from('GIF89a'))).toBeNull();
+    expect(detectAttachmentMime(Buffer.from('<html><script>alert(1)</script>'))).toBeNull();
+    expect(detectAttachmentMime(Buffer.from('PK\x03\x04zip', 'latin1'))).toBeNull();
+  });
+
+  it('validateAttachmentContent：内容与声明 MIME 一致通过；不一致或不可识别 → ATTACHMENT_TYPE_NOT_ALLOWED（field=file）', () => {
+    for (const [mime, buf] of samples) {
+      expect(validateAttachmentContent(buf, mime)).toBeNull();
+      // 带参数声明同样归一化后比较
+      expect(validateAttachmentContent(buf, `${mime}; charset=binary`)).toBeNull();
+    }
+    // 交叉不匹配（PNG 冒充 PDF / PDF 冒充 PNG / JPEG 冒充 WebP / WebP 冒充 JPEG）
+    for (const [mime, buf] of samples) {
+      for (const [other, _] of samples) {
+        if (other === mime) continue;
+        const f = validateAttachmentContent(buf, other);
+        expect(f, `${mime} as ${other}`).not.toBeNull();
+        expect(f?.code).toBe(ERROR_CODES.ATTACHMENT_TYPE_NOT_ALLOWED);
+        expect(f?.field).toBe('file');
+      }
+    }
+    // 非白名单内容（HTML/脚本/空）即使声明白名单也拒绝
+    for (const content of ['', '<html><script>alert(1)</script>', 'plain text', 'GIF89a......']) {
+      const f = validateAttachmentContent(Buffer.from(content), 'image/png');
+      expect(f, JSON.stringify(content)).not.toBeNull();
+      expect(f?.code).toBe(ERROR_CODES.ATTACHMENT_TYPE_NOT_ALLOWED);
+    }
   });
 });
 
