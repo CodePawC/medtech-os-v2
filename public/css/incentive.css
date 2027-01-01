@@ -1,239 +1,112 @@
-/* 报修积分模块样式（S5 P1 · UI 升级 P3 现代医疗青蓝）：
- * 公共原语（卡片/面板/按钮/徽标/表单/表格/筛选/标签页）已由 tokens.css 提供，本文件仅保留积分模块特化。
- * 视觉与 P1/P2 对齐：统计卡左 4px 青蓝强调条、流水/榜单条目统一卡片观感、榜单序号青蓝圆形徽章；
- * 触控热区 ≥44px；Chrome 109 兼容。 */
+/* 报修积分模块样式（UI 2.0「临床数据台」）：
+ * 公共原语（.hero/.hero-actions/.cards/.cards-list/.card/.card-head/.kv/.action-bar/.filter-panel/.filter-actions/
+ * .form-wide/.form-cols/.form-field/.badge-* 等）由 tokens.css 提供；本文件仅保留报修积分模块特化规则
+ * 与 tokens.css 无法覆盖的必要补充（.hero-main 标题区排版、<1024px 表单纵向节奏、.card-head 紧凑间距与 h3 标题）。
+ * 颜色仅用既有 --color-* 令牌；触控热区 ≥44px；Chrome 109 兼容（禁 :has/color-mix/嵌套）。 */
 
-/* ---- 标题与卡片 ---- */
-.incentive-card h2,
-.incentive-card h3 {
-  overflow-wrap: anywhere;
-}
+/* ---- 页头标题区：模板用 .hero-main 包裹标题与 lead/muted，tokens.css 的 .hero > .lead/.muted 直系选择器不命中 ---- */
+.hero-main { flex: 1 1 320px; min-width: 0; }
+.hero-main > p:first-child { margin: 0 0 var(--space-1); }
+.hero-main > p:first-child a { display: inline-flex; align-items: center; min-height: var(--touch-min); }
+.hero .lead { margin: 0 0 var(--space-1); color: var(--color-muted); font-size: 0.9375rem; }
+.hero .lead strong { color: var(--color-text); }
+.hero .muted { margin: var(--space-1) 0 0; font-size: 0.9375rem; }
 
-.incentive-title-link {
-  color: var(--color-primary-strong);
-  text-decoration: none;
-}
+/* ---- 列表卡片：tokens.css 已给 .cards-list/.card/.kv/.action-bar；仅压掉 card-head 的 margin-bottom 并补 h3 标题 ---- */
+.card-head { margin-bottom: 0; }
 
-.incentive-title-link:hover {
-  color: var(--color-primary);
-  text-decoration: underline;
-}
+.card-head h2,
+.card-head h3 { margin: 0; font-size: 1.0625rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
 
-.incentive-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-}
+/* ---- 表单：tokens.css 的 .form-cols 仅 ≥1024px 为网格且行距 0；此处补 <1024px 纵向节奏、.form-field 内部间距与 ≥1024px 双列 ---- */
+.form-cols { display: flex; flex-direction: column; gap: var(--space-3); }
+.form-field { display: flex; flex-direction: column; gap: var(--space-1); }
+.form .form-actions { padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
 
-.incentive-detail .kv dd,
-.incentive-card .kv dd {
-  overflow-wrap: anywhere;
-}
-
-.incentive-card .kv,
-.incentive-detail .kv {
-  margin-top: var(--space-2);
-}
+/* ---- 积分特化：标题 / 徽标组 / 文本 ---- */
+.incentive-title-link { color: var(--color-primary-strong); text-decoration: none; }
+.incentive-title-link:hover { color: var(--color-primary); text-decoration: underline; }
+.incentive-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
+.badge-info { background: var(--color-primary-soft); color: var(--color-primary-strong); }
+.incentive-text { margin: var(--space-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ---- 操作条 ---- */
-.incentive-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 0;
-}
+.incentive-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.incentive-actions .inline-form { display: inline-flex; margin: 0; }
+.incentive-actions .button { min-height: var(--touch-min); }
 
-.incentive-actions .inline-form {
-  display: inline-flex;
-  margin: 0;
-}
+/* ---- 流水 / 榜单条目 ---- */
+.incentive-list { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-2); }
+.incentive-list-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); overflow-wrap: anywhere; }
+.incentive-list-item:hover { border-color: var(--color-primary); }
+.incentive-list-item a { display: inline-flex; align-items: center; min-height: var(--touch-min); font-weight: 600; text-decoration: none; }
+.incentive-list-item a:hover { text-decoration: underline; }
 
-/* ---- 文本 / 列表 ---- */
-.incentive-text {
-  margin: var(--space-2) 0 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
+.incentive-rank-list { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-2); }
+.incentive-rank-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); overflow-wrap: anywhere; }
+.incentive-rank-item:hover { border-color: var(--color-primary); }
+.incentive-rank-no { display: inline-flex; align-items: center; justify-content: center; min-width: 2.25rem; min-height: 2.25rem; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--color-primary-soft); color: var(--color-primary-strong); font-weight: 700; }
 
-.incentive-list {
-  list-style: none;
-  margin: 0 0 var(--space-3);
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
+/* ---- 概览统计卡：KPI 2rem/700 tabular-nums，左 4px 色调条 + 极浅色调底 ---- */
+.incentive-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-4); }
+.incentive-stat { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; min-height: var(--touch-min); padding: var(--space-4) var(--space-5); border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-sm); color: var(--color-text); text-decoration: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.incentive-stat:hover { border-color: var(--color-primary); box-shadow: var(--shadow-md); color: var(--color-text); }
+.incentive-stat-earned { background: var(--color-ok-soft); border-left-color: var(--color-ok); }
+.incentive-stat-earned:hover { border-left-color: var(--color-ok); }
+.incentive-stat-earned .incentive-stat-value { color: var(--color-ok); }
+.incentive-stat-rules { background: var(--color-primary-soft); }
+.incentive-stat-rewards { background: var(--color-ok-soft); border-left-color: var(--color-ok); }
+.incentive-stat-rewards:hover { border-left-color: var(--color-ok); }
+.incentive-stat-rewards .incentive-stat-value { color: var(--color-ok); }
+.incentive-stat-redemptions { background: var(--color-warn-soft); border-left-color: var(--color-warn); }
+.incentive-stat-redemptions:hover { border-left-color: var(--color-warn); }
+.incentive-stat-redemptions .incentive-stat-value { color: var(--color-warn); }
+.incentive-stat-label { color: var(--color-muted); font-size: 0.875rem; }
+.incentive-stat-value { color: var(--color-primary-strong); font-size: 2rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
-.incentive-list-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  overflow-wrap: anywhere;
-}
+/* ---- 概览两栏：我的流水 / 我的兑换申请（≥1100px 并排） ---- */
+.incentive-home-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; margin-bottom: var(--space-4); }
+.incentive-home-cols > .panel { margin-bottom: 0; }
+.incentive-home-cols .incentive-list { margin-bottom: 0; }
 
-.incentive-list-item:hover {
-  border-color: var(--color-primary);
-}
+/* ---- 详情页：统一面板间距 + 宽屏 kv 双列 ---- */
+.detail-stack { display: grid; gap: var(--space-4); align-items: start; }
+.detail-stack > .panel { margin-bottom: 0; }
+.pagination .muted { margin-right: auto; }
 
-.incentive-list-item a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-min);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.incentive-list-item a:hover {
-  text-decoration: underline;
-}
-
-/* ---- 概览统计卡（左 4px 青蓝强调条，同工作台统计卡） ---- */
-.incentive-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin: 0 0 var(--space-4);
-}
-
-.incentive-stat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-  min-height: var(--touch-min);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-left: 4px solid var(--color-primary);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-  color: var(--color-text);
-  text-decoration: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.incentive-stat:hover {
-  border-color: var(--color-primary);
-  box-shadow: var(--shadow-md);
-  color: var(--color-text);
-}
-
-.incentive-stat-label {
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-
-.incentive-stat-value {
-  color: var(--color-primary-strong);
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-/* ---- 榜单 ---- */
-.incentive-rank-list {
-  list-style: none;
-  margin: 0 0 var(--space-3);
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.incentive-rank-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  overflow-wrap: anywhere;
-}
-
-.incentive-rank-item:hover {
-  border-color: var(--color-primary);
-}
-
-.incentive-rank-no {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2.25rem;
-  min-height: 2.25rem;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--color-primary-soft);
-  color: var(--color-primary-strong);
-  font-weight: 700;
-}
-
-/* ---- 卡片动作与触控热区 ---- */
-.incentive-card .action-bar,
-.incentive-detail .action-bar {
-  margin-top: var(--space-3);
-}
-
-.incentive-card .action-bar a,
-.incentive-detail .incentive-actions a,
-.incentive-detail .incentive-actions button {
-  min-height: var(--touch-min);
-}
-
-/* ---- 宽屏与平板断点（≥1360px 宽屏 6 列 / ≤960px 平板 2 列）：6 卡组无孤卡；≥1100px 明细 kv 双列舒展 ---- */
+/* ---- 宽屏断点：≥1360px 统计 6 列；≥1100px 详情 kv 双列与概览两栏；≥1024px 表单双列（恢复 tokens.css 的 .form-cols 网格） ---- */
 @media (min-width: 1360px) {
-  .incentive-stats {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
+  .incentive-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
 @media (min-width: 1100px) {
-  .incentive-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .detail-stack > .panel > .kv { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); }
+  .incentive-home-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
-  .incentive-detail .kv {
-    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
-  }
+@media (min-width: 1024px) {
+  .form-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-4); align-items: start; }
 }
 
 @media (max-width: 960px) {
-  .incentive-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .incentive-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* ---- 移动端单断点（≤768px）：统计卡 2 列、按钮铺满 ---- */
+/* ---- 移动端单断点（≤768px）：统计卡 2 列（≤960 已生效）、筛选按钮铺满、操作按钮全宽 ---- */
 @media (max-width: 768px) {
-  .incentive-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .incentive-stat { padding: var(--space-3); }
+  .incentive-stat-value { font-size: 1.5rem; }
+  .filter-actions { flex: 1 1 100%; }
+  .filter-actions .button { flex: 1 1 auto; }
 
-  .incentive-stat {
-    padding: var(--space-3);
-  }
-
-  .incentive-stat-value {
-    font-size: 1.25rem;
-  }
-
+  .hero-actions .button,
+  .hero-actions .inline-form,
+  .hero-actions .inline-form .button,
   .incentive-actions .button,
   .incentive-actions .inline-form,
   .incentive-actions .inline-form .button,
-  .incentive-card .action-bar .button {
-    flex: 1 1 100%;
-  }
-
-  .incentive-actions .inline-form .button {
-    width: 100%;
-  }
+  .incentive-card .action-bar .button,
+  .form .form-actions .button,
+  .pagination .button { flex: 1 1 100%; width: 100%; }
+  .pagination .muted { margin-right: 0; }
 }

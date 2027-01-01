@@ -1,12 +1,14 @@
 <section class="hero finance-detail" aria-labelledby="detail-title">
-  <p><a href="<%= it.backHref %>">← 返回发票管理</a></p>
-  <h1 id="detail-title">发票 <%= it.invoice.invoiceNo %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.statusTone %>"><%= it.invoice.statusLabel %></span>
-    <span class="badge badge-muted"><%= it.invoice.directionLabel %></span>
-    <span class="muted">发票编号 <%= it.invoice.id %> · 版本 v<%= it.invoice.version %></span>
-  </p>
-  <div class="finance-actions">
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回发票管理</a></p>
+    <h1 id="detail-title">发票 <%= it.invoice.invoiceNo %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.invoice.statusLabel %></span>
+      <span class="badge badge-muted"><%= it.invoice.directionLabel %></span>
+      <span class="muted">发票编号 <%= it.invoice.id %> · 版本 v<%= it.invoice.version %></span>
+    </p>
+  </div>
+  <div class="hero-actions finance-actions">
 <% if (it.canEdit) { %>
     <a class="button button-secondary" href="<%= it.editHref %>">编辑发票</a>
 <% } %>
@@ -27,6 +29,7 @@
 <% } %>
 </nav>
 
+<div class="detail-stack">
 <section class="panel" aria-labelledby="info-title">
   <h2 id="info-title">发票信息</h2>
   <dl class="kv">
@@ -46,3 +49,4 @@
   <p class="finance-text"><%= it.invoice.remark %></p>
 <% } %>
 </section>
+</div>

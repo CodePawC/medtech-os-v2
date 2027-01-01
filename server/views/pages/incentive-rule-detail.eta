@@ -1,16 +1,19 @@
 <section class="hero incentive-detail" aria-labelledby="detail-title">
-  <p><a href="<%= it.backHref %>">← 返回积分规则</a></p>
-  <h1 id="detail-title"><%= it.rule.name %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.activeTone %>"><%= it.rule.isActive ? '启用中' : '已停用' %></span>
-    <span class="badge badge-muted"><%= it.rule.categoryLabel %></span>
-    <span class="badge badge-muted"><%= it.pointsLabel %></span>
-    <span class="muted">规则编码 <%= it.rule.code %> · 版本 v<%= it.rule.version %></span>
-  </p>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回积分规则</a></p>
+    <h1 id="detail-title"><%= it.rule.name %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.activeTone %>"><%= it.rule.isActive ? '启用中' : '已停用' %></span>
+      <span class="badge badge-muted"><%= it.rule.categoryLabel %></span>
+      <span class="badge badge-muted"><%= it.pointsLabel %></span>
+      <span class="muted">规则编码 <%= it.rule.code %> · 版本 v<%= it.rule.version %></span>
+    </p>
 <% if (it.readOnlyNotice) { %>
-  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
 <% } %>
-  <div class="incentive-actions">
+  </div>
+<% if (it.canEdit || it.statusActions.length > 0) { %>
+  <div class="hero-actions incentive-actions">
 <% if (it.canEdit) { %>
     <a class="button button-secondary" href="<%= it.editHref %>">编辑规则</a>
 <% } %>
@@ -22,6 +25,7 @@
     </form>
 <% } %>
   </div>
+<% } %>
 </section>
 
 <nav class="tabs" aria-label="积分模块导航">
@@ -30,6 +34,7 @@
 <% } %>
 </nav>
 
+<div class="detail-stack">
 <section class="panel" aria-labelledby="info-title">
   <h2 id="info-title">规则信息</h2>
   <dl class="kv">
@@ -49,3 +54,4 @@
   <p class="incentive-text"><%= it.rule.description %></p>
 <% } %>
 </section>
+</div>

@@ -1,16 +1,18 @@
 <section class="hero incentive-detail" aria-labelledby="detail-title">
-  <p><a href="<%= it.backHref %>">← 返回积分流水</a></p>
-  <h1 id="detail-title"><%= it.ledger.userName %> · <%= it.ledger.entryTypeLabel %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.ledger.entryTone %>"><%= it.ledger.signedPoints %></span>
-    <span class="badge badge-muted">余额 <%= it.ledger.balanceAfterLabel %></span>
-    <span class="muted">流水编号 <%= it.ledger.id %></span>
-  </p>
-  <div class="incentive-actions">
-<% if (it.redemptionHref) { %>
-    <a class="button button-secondary" href="<%= it.redemptionHref %>">查看关联兑换单</a>
-<% } %>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回积分流水</a></p>
+    <h1 id="detail-title"><%= it.ledger.userName %> · <%= it.ledger.entryTypeLabel %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.ledger.entryTone %>"><%= it.ledger.signedPoints %></span>
+      <span class="badge badge-muted">余额 <%= it.ledger.balanceAfterLabel %></span>
+      <span class="muted">流水编号 <%= it.ledger.id %></span>
+    </p>
   </div>
+<% if (it.redemptionHref) { %>
+  <div class="hero-actions incentive-actions">
+    <a class="button button-secondary" href="<%= it.redemptionHref %>">查看关联兑换单</a>
+  </div>
+<% } %>
 </section>
 
 <nav class="tabs" aria-label="积分模块导航">
@@ -19,6 +21,7 @@
 <% } %>
 </nav>
 
+<div class="detail-stack">
 <section class="panel" aria-labelledby="info-title">
   <h2 id="info-title">流水信息（只追加记录，不可修改或删除）</h2>
   <dl class="kv">
@@ -35,3 +38,4 @@
     <dt>备注</dt><dd><%= it.ledger.note ? it.ledger.note : '—' %></dd>
   </dl>
 </section>
+</div>

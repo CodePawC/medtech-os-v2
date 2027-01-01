@@ -1,15 +1,18 @@
 <section class="hero incentive-detail" aria-labelledby="detail-title">
-  <p><a href="<%= it.backHref %>">← 返回兑换申请</a></p>
-  <h1 id="detail-title"><%= it.redemption.rewardName %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.statusTone %>"><%= it.redemption.statusLabel %></span>
-    <span class="badge badge-muted"><%= it.totalPointsLabel %></span>
-    <span class="muted">兑换单号 <%= it.redemption.id %> · 版本 v<%= it.redemption.version %></span>
-  </p>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回兑换申请</a></p>
+    <h1 id="detail-title"><%= it.redemption.rewardName %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.redemption.statusLabel %></span>
+      <span class="badge badge-muted"><%= it.totalPointsLabel %></span>
+      <span class="muted">兑换单号 <%= it.redemption.id %> · 版本 v<%= it.redemption.version %></span>
+    </p>
 <% if (it.readOnlyNotice) { %>
-  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
 <% } %>
-  <div class="incentive-actions">
+  </div>
+<% if (it.statusActions.length > 0) { %>
+  <div class="hero-actions incentive-actions">
 <% for (const act of it.statusActions) { %>
     <form method="post" action="<%= it.actionHref %>" class="inline-form">
       <input type="hidden" name="action" value="<%= act.action %>">
@@ -19,6 +22,7 @@
     </form>
 <% } %>
   </div>
+<% } %>
 </section>
 
 <nav class="tabs" aria-label="积分模块导航">
@@ -27,6 +31,7 @@
 <% } %>
 </nav>
 
+<div class="detail-stack">
 <section class="panel" aria-labelledby="info-title">
   <h2 id="info-title">兑换申请信息</h2>
   <dl class="kv">
@@ -70,3 +75,4 @@
   </ul>
 <% } %>
 </section>
+</div>

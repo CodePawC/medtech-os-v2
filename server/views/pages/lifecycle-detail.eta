@@ -1,18 +1,20 @@
 <section class="hero lc-detail" aria-labelledby="lc-detail-title">
-  <p><a href="<%= it.backHref %>">← <%= it.backLabel %></a></p>
-  <h1 id="lc-detail-title"><%= it.heading %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.statusTone %>"><%= it.statusLabel %></span>
-    <span class="muted"><%= it.lead %></span>
-  </p>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← <%= it.backLabel %></a></p>
+    <h1 id="lc-detail-title"><%= it.heading %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.statusLabel %></span>
+      <span class="muted"><%= it.lead %></span>
+    </p>
 <% if (it.overdueLabel) { %>
-  <p class="lc-overdue" role="note"><%= it.overdueLabel %></p>
+    <p class="lc-overdue" role="note"><%= it.overdueLabel %></p>
 <% } %>
 <% if (it.readOnlyNotice) { %>
-  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
 <% } %>
+  </div>
 <% if (it.links.length > 0) { %>
-  <div class="lc-actions">
+  <div class="hero-actions lc-actions">
 <% for (const l of it.links) { %>
     <a class="button<%= l.primary ? '' : ' button-secondary' %>" href="<%= l.href %>"><%= l.label %></a>
 <% } %>
@@ -26,6 +28,7 @@
 <% } %>
 </nav>
 
+<div class="detail-stack">
 <section class="panel" aria-labelledby="lc-info-title">
   <h2 id="lc-info-title">基本信息</h2>
   <dl class="kv">
@@ -73,28 +76,37 @@
 <% for (const h of act.hiddenFields) { %>
     <input type="hidden" name="<%= h.name %>" value="<%= h.value %>">
 <% } %>
+    <div class="form-cols">
 <% for (const field of act.fields) { %>
   <% if (field.type === 'textarea') { %>
-    <label for="a-<%= act.key %>-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
-    <textarea id="a-<%= act.key %>-<%= field.name %>" name="<%= field.name %>" rows="3"<%= field.maxLength ? ` maxlength="${field.maxLength}"` : '' %> placeholder="<%= field.placeholder || '' %>"<%= field.required ? ' required' : '' %>><%= field.value %></textarea>
-    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+      <div class="form-field form-field-wide">
+        <label for="a-<%= act.key %>-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+        <textarea id="a-<%= act.key %>-<%= field.name %>" name="<%= field.name %>" rows="3"<%= field.maxLength ? ` maxlength="${field.maxLength}"` : '' %> placeholder="<%= field.placeholder || '' %>"<%= field.required ? ' required' : '' %>><%= field.value %></textarea>
+        <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+      </div>
   <% } else if (field.type === 'select') { %>
-    <label for="a-<%= act.key %>-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
-    <select id="a-<%= act.key %>-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+      <div class="form-field">
+        <label for="a-<%= act.key %>-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+        <select id="a-<%= act.key %>-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
     <% for (const opt of field.options) { %>
-      <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+          <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
     <% } %>
-    </select>
-    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+        </select>
+        <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+      </div>
   <% } else { %>
-    <label for="a-<%= act.key %>-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
-    <input id="a-<%= act.key %>-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<%= field.maxLength ? ` maxlength="${field.maxLength}"` : '' %><%= field.placeholder ? ` placeholder="${field.placeholder}"` : '' %><%= field.inputmode ? ` inputmode="${field.inputmode}"` : '' %><%= field.required ? ' required' : '' %>>
-    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+      <div class="form-field">
+        <label for="a-<%= act.key %>-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+        <input id="a-<%= act.key %>-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<%= field.maxLength ? ` maxlength="${field.maxLength}"` : '' %><%= field.placeholder ? ` placeholder="${field.placeholder}"` : '' %><%= field.inputmode ? ` inputmode="${field.inputmode}"` : '' %><%= field.required ? ' required' : '' %>>
+        <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+      </div>
   <% } %>
 <% } %>
+    </div>
     <div class="form-actions">
       <button type="submit" class="button<%= act.danger ? ' button-danger' : '' %>"><%= act.submitLabel %></button>
     </div>
   </form>
 </section>
 <% } %>
+</div>

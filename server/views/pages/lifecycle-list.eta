@@ -1,9 +1,13 @@
 <section class="hero" aria-labelledby="lc-list-title">
-  <p><a href="<%= it.backHref %>">← <%= it.backLabel %></a></p>
-  <h1 id="lc-list-title"><%= it.heading %></h1>
-  <p class="lead"><%= it.lead %> · 当前用户：<strong><%= it.principalName %></strong></p>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← <%= it.backLabel %></a></p>
+    <h1 id="lc-list-title"><%= it.heading %></h1>
+    <p class="lead"><%= it.lead %> · 当前用户：<strong><%= it.principalName %></strong></p>
+  </div>
 <% if (it.createHref) { %>
-  <p><a class="button" href="<%= it.createHref %>"><%= it.createLabel %></a></p>
+  <div class="hero-actions">
+    <a class="button" href="<%= it.createHref %>"><%= it.createLabel %></a>
+  </div>
 <% } %>
 </section>
 
@@ -14,14 +18,14 @@
 </nav>
 
 <% if (it.extraLinks.length > 0) { %>
-<p class="lc-links">
+<div class="lc-links">
 <% for (const l of it.extraLinks) { %>
   <a class="button button-ghost" href="<%= l.href %>"><%= l.label %></a>
 <% } %>
-</p>
+</div>
 <% } %>
 
-<section class="panel" aria-labelledby="lc-filter-title">
+<section class="panel filter-panel" aria-labelledby="lc-filter-title">
   <h2 id="lc-filter-title">筛选</h2>
   <form method="get" action="<%= it.filterAction %>" class="filters">
 <% for (const f of it.filters) { %>
@@ -38,7 +42,9 @@
 <% } %>
     </div>
 <% } %>
-    <button type="submit" class="button">应用筛选</button>
+    <div class="filter-actions">
+      <button type="submit" class="button">应用筛选</button>
+    </div>
   </form>
 </section>
 
@@ -46,7 +52,7 @@
 <% if (it.cards.length === 0) { %>
   <p class="empty"><%= it.emptyText %></p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const c of it.cards) { %>
     <article class="card lc-card">
       <div class="card-head">

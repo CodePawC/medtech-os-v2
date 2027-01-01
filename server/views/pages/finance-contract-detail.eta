@@ -1,18 +1,20 @@
 <section class="hero finance-detail" aria-labelledby="detail-title">
-  <p><a href="<%= it.backHref %>">← 返回合同台账</a></p>
-  <h1 id="detail-title"><%= it.contract.name %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.statusTone %>"><%= it.contract.statusLabel %></span>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回合同台账</a></p>
+    <h1 id="detail-title"><%= it.contract.name %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.contract.statusLabel %></span>
 <% if (it.hasExpiry) { %>
-    <span class="badge badge-<%= it.expiryTone %>">到期：<%= it.contract.expiryLabel %>（<%= it.contract.expiryReason %>）</span>
+      <span class="badge badge-<%= it.expiryTone %>">到期：<%= it.contract.expiryLabel %>（<%= it.contract.expiryReason %>）</span>
 <% } %>
-    <span class="badge badge-muted"><%= it.contract.contractTypeLabel %></span>
-    <span class="muted">合同编号 <%= it.contract.code %> · 版本 v<%= it.contract.version %></span>
-  </p>
+      <span class="badge badge-muted"><%= it.contract.contractTypeLabel %></span>
+      <span class="muted">合同编号 <%= it.contract.code %> · 版本 v<%= it.contract.version %></span>
+    </p>
 <% if (it.readOnlyNotice) { %>
-  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
 <% } %>
-  <div class="finance-actions">
+  </div>
+  <div class="hero-actions finance-actions">
 <% if (it.canEdit) { %>
     <a class="button button-secondary" href="<%= it.editHref %>">编辑合同</a>
 <% } %>
@@ -33,6 +35,7 @@
 <% } %>
 </nav>
 
+<div class="detail-stack">
 <section class="panel" aria-labelledby="info-title">
   <h2 id="info-title">合同信息</h2>
   <dl class="kv">
@@ -103,7 +106,7 @@
 <% if (it.invoices.length === 0) { %>
   <p class="empty">暂无关联发票。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const inv of it.invoices) { %>
     <article class="card finance-card">
       <div class="card-head">
@@ -125,3 +128,4 @@
   </div>
 <% } %>
 </section>
+</div>
