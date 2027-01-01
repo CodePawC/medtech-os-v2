@@ -149,4 +149,38 @@ test.describe('S2 认证主路径（SSR 登录 → 强制改密 → 首页已登
 
     expect(consoleErrors.filter((m) => !m.includes('status of 400'))).toEqual([]);
   });
+
+  test('登录 CSRF（真实 HTTP）：APIRequestContext 缺 Origin/X-Requested-With 或恶意 Origin → 403 AUTH_CSRF_FAILED；同源 Origin / X-Requested-With 放行；SSR 失败提示不泄露剩余次数', async ({ request }) => {
+    await resetAdmin(pool);
+    const creds = { username: ADMIN_USERNAME, password: ADMIN_INITIAL_PASSWORD };
+    // 无 Origin 且无 X-Requested-With：跨站表单/脚本可伪造 → 403
+    const noCsrf = await request.post('/api/v2/auth/login', { data: creds });
+    expect(noCsrf.status()).toBe(403);
+    expect(await noCsrf.json()).toMatchObject({ success: false, error: { code: 'AUTH_CSRF_FAILED', details: { reason: 'missing_origin_and_header' } } });
+    // 恶意 Origin：403
+    const badOrigin = await request.post('/api/v2/auth/login', { headers: { origin: 'http://evil.example' }, data: creds });
+    expect(badOrigin.status()).toBe(403);
+    expect(await badOrigin.json()).toMatchObject({ success: false, error: { code: 'AUTH_CSRF_FAILED', details: { reason: 'origin_mismatch' } } });
+    // Origin: null（沙箱/重定向）：403
+    const nullOrigin = await request.post('/api/v2/auth/login', { headers: { origin: 'null' }, data: creds });
+    expect(nullOrigin.status()).toBe(403);
+    expect(await nullOrigin.json()).toMatchObject({ success: false, error: { code: 'AUTH_CSRF_FAILED', details: { reason: 'origin_invalid' } } });
+    // 非浏览器客户端带 X-Requested-With：放行（200）
+    const xhr = await request.post('/api/v2/auth/login', { headers: { 'x-requested-with': 'XMLHttpRequest' }, data: creds });
+    expect(xhr.status()).toBe(200);
+    // 同源 Origin（浏览器真实请求头）：放行（200）
+    const origin = new URL(xhr.url()).origin;
+    const sameOrigin = await request.post('/api/v2/auth/login', { headers: { origin }, data: creds });
+    expect(sameOrigin.status()).toBe(200);
+    // SSR 表单失败回显：不泄露 remainingAttempts/剩余次数（带同源 Origin 才进入业务校验）
+    const badForm = await request.post('/login', {
+      headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
+      data: 'username=admin&password=Wrong#Passw0rd!2026',
+    });
+    expect(badForm.status()).toBe(401);
+    const html = await badForm.text();
+    expect(html).toContain('用户名或密码错误');
+    expect(html).not.toContain('remainingAttempts');
+    expect(html).not.toContain('剩余');
+  });
 });

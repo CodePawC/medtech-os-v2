@@ -31,7 +31,7 @@ export async function getTestHash(): Promise<string> {
   return cachedHash;
 }
 
-export const IT_ENV = loadEnv({
+export const IT_ENV_SOURCE: Record<string, string | undefined> = {
   ...process.env,
   APP_ENV: 'test',
   APP_DOCS_ENABLED: 'true',
@@ -40,7 +40,11 @@ export const IT_ENV = loadEnv({
   AUTH_LOCKOUT_MAX_FAILURES: '5',
   AUTH_LOCKOUT_MS: '900000',
   AUTH_LOCKOUT_WINDOW_MS: '900000',
-});
+  // 集成测试批量登录/矩阵探针共用同一进程，放宽登录路由级限流（默认 10/min 由专门用例以独立小阈值覆盖）
+  AUTH_LOGIN_RATE_LIMIT_MAX: '10000',
+};
+
+export const IT_ENV = loadEnv(IT_ENV_SOURCE);
 
 export interface TestHarness {
   readonly pool: pg.Pool;
@@ -177,13 +181,16 @@ export async function seedTestUsers(pool: pg.Pool): Promise<void> {
 export interface HarnessOptions {
   /** 注入附件存储适配器（默认不注入：走 env.MINIO_*，未配置时附件接口 503）。 */
   readonly storage?: ObjectStorageAdapter;
+  /** 覆盖测试环境变量（如小阈值限流/锁定；在 IT_ENV_SOURCE 基础上合并）。 */
+  readonly env?: Record<string, string>;
 }
 
 export async function createHarness(opts: HarnessOptions = {}): Promise<TestHarness> {
   const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL as string, max: 8 });
   await seedTestUsers(pool);
-  const authService = new AuthService({ pool, env: IT_ENV });
-  const app = await buildApp({ env: IT_ENV, logger: createLogger({ level: 'silent' }), pool, authService, ...(opts.storage ? { storage: opts.storage } : {}) });
+  const env = opts.env ? loadEnv({ ...IT_ENV_SOURCE, ...opts.env }) : IT_ENV;
+  const authService = new AuthService({ pool, env });
+  const app = await buildApp({ env, logger: createLogger({ level: 'silent' }), pool, authService, ...(opts.storage ? { storage: opts.storage } : {}) });
   app.decorate('pg', pool);
   await app.ready();
   return {
@@ -216,6 +223,7 @@ export async function rawLogin(app: AppInstance, username: string, opts: LoginOp
     url: '/api/v2/auth/login',
     headers: { 'x-requested-with': 'XMLHttpRequest', origin: opts.origin ?? 'http://localhost:80' },
     payload: { username, password: opts.password ?? TEST_PASSWORD },
+    ...(opts.ip ? { remoteAddress: opts.ip } : {}),
   });
   const setCookie = res.headers['set-cookie'];
   const raw = Array.isArray(setCookie) ? setCookie[0] : setCookie;

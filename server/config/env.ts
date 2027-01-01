@@ -28,6 +28,7 @@ export const envSchema = z
     PG_LOCK_TIMEOUT_MS: z.coerce.number().int().min(100).max(60000).default(3000),
 
     AUTH_LOCKOUT_MAX_FAILURES: z.coerce.number().int().min(1).max(50).default(5),
+    AUTH_LOCKOUT_IP_MAX_FAILURES: z.coerce.number().int().min(1).max(1000).default(20),
     AUTH_LOCKOUT_MS: z.coerce.number().int().min(1000).max(86400000).default(900000),
     AUTH_LOCKOUT_WINDOW_MS: z.coerce.number().int().min(1000).max(86400000).default(900000),
     AUTH_SESSION_TTL_MS: z.coerce.number().int().min(60000).max(30 * 86400000).default(8 * 60 * 60 * 1000),
@@ -37,6 +38,9 @@ export const envSchema = z
     REDIS_PASSWORD: z.string().optional(),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(600),
     RATE_LIMIT_WINDOW: z.string().default('1 minute'),
+    /** 登录接口（POST /api/v2/auth/login 与 POST /login）per-route 限流：默认 10 次/分钟（与全局 600 独立）。 */
+    AUTH_LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(100000).default(10),
+    AUTH_LOGIN_RATE_LIMIT_WINDOW: z.string().default('1 minute'),
 
     SSE_HEARTBEAT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
     SSE_MAX_CONNECTIONS: z.coerce.number().int().min(1).max(10000).default(400),

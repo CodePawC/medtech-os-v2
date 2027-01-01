@@ -11,7 +11,7 @@ import { sha256Hex } from '../../shared/hash.js';
 import { HTTP_STATUS } from '../../config/constants.js';
 import type { AppEnv } from '../../config/env.js';
 import { hashPassword, verifyPassword, verifyDummyPassword, generateSessionToken, generateSessionId } from './password.js';
-import { LoginLockout, type RedisLike } from './lockout.js';
+import { LoginLockout, IP_LOCKOUT_PREFIX, type RedisLike } from './lockout.js';
 import { PERMISSIONS } from '../../shared/rbac.js';
 import { SESSION_COOKIE, AUTH_ERROR_CODES } from './constants.js';
 import { validatePasswordStrength } from './password-policy.js';
@@ -30,6 +30,8 @@ export interface AuthServiceOptions {
   readonly pool: pg.Pool;
   readonly env: AppEnv;
   readonly lockout?: LoginLockout;
+  /** 测试可注入 IP 维度锁定（默认按 AUTH_LOCKOUT_IP_MAX_FAILURES 构造）。 */
+  readonly ipLockout?: LoginLockout;
   readonly redis?: RedisLike | null;
   readonly now?: () => Date;
   /** 测试用：降低 scrypt 成本的哈希函数覆盖（生产路径必须为默认 SCRYPT_PARAMS）。 */
@@ -42,6 +44,7 @@ export class AuthService {
   private readonly pool: pg.Pool;
   private readonly env: AppEnv;
   private readonly lockout: LoginLockout;
+  private readonly ipLockout: LoginLockout;
   private readonly now: () => Date;
   private readonly hashFn: (password: string) => Promise<string>;
   private readonly verifyFn: (password: string, stored: string) => Promise<boolean>;
@@ -50,14 +53,9 @@ export class AuthService {
     this.pool = opts.pool;
     this.env = opts.env;
     this.now = opts.now ?? (() => new Date());
-    this.lockout =
-      opts.lockout ??
-      new LoginLockout({
-        maxFailures: opts.env.AUTH_LOCKOUT_MAX_FAILURES,
-        lockMs: opts.env.AUTH_LOCKOUT_MS,
-        windowMs: opts.env.AUTH_LOCKOUT_WINDOW_MS,
-        redis: opts.redis ?? null,
-      });
+    const lockOpts = { lockMs: opts.env.AUTH_LOCKOUT_MS, windowMs: opts.env.AUTH_LOCKOUT_WINDOW_MS, redis: opts.redis ?? null };
+    this.lockout = opts.lockout ?? new LoginLockout({ ...lockOpts, maxFailures: opts.env.AUTH_LOCKOUT_MAX_FAILURES });
+    this.ipLockout = opts.ipLockout ?? new LoginLockout({ ...lockOpts, maxFailures: opts.env.AUTH_LOCKOUT_IP_MAX_FAILURES, prefix: IP_LOCKOUT_PREFIX });
     this.hashFn = opts.hashOverride ?? ((p) => hashPassword(p));
     this.verifyFn = opts.verifyOverride ?? ((p, stored) => verifyPassword(p, stored));
   }
@@ -89,23 +87,22 @@ export class AuthService {
     };
   }
 
-  /** 登录：锁定检查 → 用户查询 → 异步 scrypt + timingSafeEqual → 建会话（同事务审计）→ 返回 token。 */
+  /** 登录：IP/用户名锁定检查 → 用户查询 → 异步 scrypt + timingSafeEqual → 建会话（同事务审计）→ 返回 token。 */
   async login(body: LoginBody, ctx: AuthContext = {}): Promise<LoginResult> {
     const username = body.username.trim().toLowerCase();
+    const clientIp = ctx.ip ?? '';
+    const ipLock = clientIp ? await this.ipLockout.status(clientIp) : { locked: false, failures: 0, retryAfterMs: 0 };
+    if (ipLock.locked) throw this.lockedError(ipLock.retryAfterMs);
     const lock = await this.lockout.status(username);
-    if (lock.locked) {
-      throw new AppError(AUTH_ERROR_CODES.AUTH_ACCOUNT_LOCKED, HTTP_STATUS.tooMany, '登录失败次数过多，账号已临时锁定，请稍后再试', {
-        retryAfterMs: lock.retryAfterMs,
-      });
-    }
+    if (lock.locked) throw this.lockedError(lock.retryAfterMs);
     const user = await repo.findUserByUsername(this.pool, username);
     if (!user) {
-      // 固定耗时假校验，降低用户名枚举时序差异
+      // 固定耗时假校验，降低用户名枚举时序差异；失败同时计入用户名与 IP 维度
       await verifyDummyPassword(body.password);
-      const after = await this.lockout.recordFailure(username);
-      throw new AppError(AUTH_ERROR_CODES.AUTH_INVALID_CREDENTIALS, HTTP_STATUS.unauthorized, '用户名或密码错误', {
-        remainingAttempts: Math.max(0, this.env.AUTH_LOCKOUT_MAX_FAILURES - after.failures),
-      });
+      await this.lockout.recordFailure(username);
+      const ipRetry = await this.recordIpFailure(clientIp);
+      if (ipRetry !== null) throw this.lockedError(ipRetry);
+      throw this.invalidCredentialsError();
     }
     if (!user.is_active) {
       await verifyDummyPassword(body.password);
@@ -113,23 +110,17 @@ export class AuthService {
     }
     const now = this.now();
     if (user.locked_until && user.locked_until.getTime() > now.getTime()) {
-      throw new AppError(AUTH_ERROR_CODES.AUTH_ACCOUNT_LOCKED, HTTP_STATUS.tooMany, '登录失败次数过多，账号已临时锁定，请稍后再试', {
-        retryAfterMs: user.locked_until.getTime() - now.getTime(),
-      });
+      throw this.lockedError(user.locked_until.getTime() - now.getTime());
     }
     const passwordOk = await this.verifyFn(body.password, user.password_hash);
     if (!passwordOk) {
       const lockState = await this.lockout.recordFailure(username);
+      const ipRetry = await this.recordIpFailure(clientIp);
       const lockedUntil = lockState.locked ? new Date(now.getTime() + lockState.retryAfterMs) : null;
       await this.recordFailureAudit(user, ctx, lockedUntil);
-      if (lockState.locked) {
-        throw new AppError(AUTH_ERROR_CODES.AUTH_ACCOUNT_LOCKED, HTTP_STATUS.tooMany, '登录失败次数过多，账号已临时锁定，请稍后再试', {
-          retryAfterMs: lockState.retryAfterMs,
-        });
-      }
-      throw new AppError(AUTH_ERROR_CODES.AUTH_INVALID_CREDENTIALS, HTTP_STATUS.unauthorized, '用户名或密码错误', {
-        remainingAttempts: Math.max(0, this.env.AUTH_LOCKOUT_MAX_FAILURES - lockState.failures),
-      });
+      if (lockState.locked) throw this.lockedError(lockState.retryAfterMs);
+      if (ipRetry !== null) throw this.lockedError(ipRetry);
+      throw this.invalidCredentialsError();
     }
 
     // 成功：创建会话 + 审计同事务
@@ -162,6 +153,25 @@ export class AuthService {
       sessionId,
       expiresAt: expiresAt.toISOString(),
     };
+  }
+
+  /** 账号或 IP 锁定统一错误（仅携带 retryAfterMs，不泄露剩余尝试次数）。 */
+  private lockedError(retryAfterMs: number): AppError {
+    return new AppError(AUTH_ERROR_CODES.AUTH_ACCOUNT_LOCKED, HTTP_STATUS.tooMany, '登录失败次数过多，账号已临时锁定，请稍后再试', {
+      retryAfterMs,
+    });
+  }
+
+  /** 统一凭据错误：不再返回 remainingAttempts（避免向攻击者暴露账号锁定进度）。 */
+  private invalidCredentialsError(): AppError {
+    return new AppError(AUTH_ERROR_CODES.AUTH_INVALID_CREDENTIALS, HTTP_STATUS.unauthorized, '用户名或密码错误');
+  }
+
+  /** 记录一次 IP 维度失败；返回锁定剩余毫秒（未锁定或无 IP 返回 null，调用方据此返回 429）。 */
+  private async recordIpFailure(ip: string): Promise<number | null> {
+    if (!ip) return null;
+    const status = await this.ipLockout.recordFailure(ip);
+    return status.locked ? status.retryAfterMs : null;
   }
 
   /** 登录失败审计（独立事务；不包含口令等敏感信息）。 */

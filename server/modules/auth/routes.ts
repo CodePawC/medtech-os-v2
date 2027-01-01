@@ -24,7 +24,7 @@ import type { AuthService } from './service.js';
 
 export interface AuthRouteDeps {
   readonly authService: AuthService;
-  readonly env: Pick<AppEnv, 'APP_ENV' | 'APP_BASE_URL'>;
+  readonly env: Pick<AppEnv, 'APP_ENV' | 'APP_BASE_URL' | 'AUTH_LOGIN_RATE_LIMIT_MAX' | 'AUTH_LOGIN_RATE_LIMIT_WINDOW'>;
 }
 
 function requestMeta(req: { ip?: string; headers: Record<string, unknown>; id: string }): { ip?: string; userAgent?: string; requestId: string; idempotencyKey?: string } {
@@ -44,7 +44,7 @@ function cookieMaxAge(expiresAt: string): number {
 
 /**
  * auth 模块 HTTP 路由（薄入口：校验 → service → 统一响应包；不写 SQL、不写规则）：
- * - POST /api/v2/auth/login（公开，csrf=false：登录前无会话 Cookie；Origin 存在时仍做严格匹配）
+ * - POST /api/v2/auth/login（公开；统一 CSRF 校验；路由级限流 AUTH_LOGIN_RATE_LIMIT_MAX/WINDOW，与全局 600/min 独立）
  * - POST /api/v2/auth/logout、POST /api/v2/auth/rotate、GET /api/v2/auth/me、POST /api/v2/auth/change-password
  * - GET /api/v2/auth/sessions、DELETE /api/v2/auth/sessions/:id
  * 每条路由显式声明 config.permission（硬规则 4）与 zod schema。
@@ -57,7 +57,10 @@ export async function registerAuthRoutes(app: AppServer, deps: AuthRouteDeps): P
   typed.post(
     `${API_PREFIX}/auth/login`,
     {
-      config: { permission: PUBLIC_PERMISSION, csrf: false },
+      config: {
+        permission: PUBLIC_PERMISSION,
+        rateLimit: { max: env.AUTH_LOGIN_RATE_LIMIT_MAX, timeWindow: env.AUTH_LOGIN_RATE_LIMIT_WINDOW },
+      },
       schema: {
         tags: ['auth'],
         summary: '登录（创建 auth_sessions 会话并写入 HttpOnly Cookie）',
