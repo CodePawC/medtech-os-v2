@@ -143,7 +143,7 @@ describe('S3-c 集成：6 类 SSR 表单/详情/决策/打印页', () => {
       const res = await h.app.inject({ method: 'GET', url: `/approvals/new?type=${type}`, headers: sessionCookie(engineer) });
       expect(res.statusCode, `${type}: ${res.body}`).toBe(200);
       expect(res.body).toContain(`value="${type}"`);
-      expect(res.body).toContain('<fieldset class="form-group">');
+      expect(res.body).toContain('<fieldset class="form-group form-cols">');
       expect(res.body).toContain('capture="environment"');
       expect(res.body).toContain('type="file"');
     }

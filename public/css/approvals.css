@@ -1,82 +1,48 @@
-/* 审批模块样式（S4）：公共原语已迁入 tokens.css；本文件仅保留审批列表/表单/详情/打印的特化规则。
- * 触控热区 ≥44px；Chrome 109 兼容。 */
+/* 审批模块样式（S4 + UI 2.0「临床数据台」）：公共原语（.hero/.hero-actions/.cards-list/.form-wide/.form-cols/.form-field/.form-field-wide/.filter-panel/.filter-actions/.form-group/.quick-templates 等）由 tokens.css 提供；
+ * 本文件仅保留审批列表/表单/详情/决策/打印的审批特化规则。触控热区 ≥44px；Chrome 109 兼容。 */
 
-/* ---- 审批列表：卡片为纵向弹性布局，动作条贴底对齐 ---- */
-.approval-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
+/* ---- 审批列表页（审批特化）：hero 主区标题与负责人/总数一组；筛选按钮最小宽 ---- */
+.approvals-hero .hero-main { display: flex; flex: 1 1 260px; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); min-width: 0; }
+.approvals-hero .lead { margin: 0; color: var(--color-muted); font-size: 0.9375rem; }
+.approvals-hero .lead strong { color: var(--color-text); }
+.filter-actions .button { min-width: 112px; }
 
-.approval-card .card-head {
-  margin-bottom: 0;
-}
-
-.approval-card .summary {
-  margin-top: 0;
-}
-
-.approval-card .action-bar {
-  margin-top: auto;
-  padding-top: var(--space-2);
-}
+/* ---- 审批卡片（审批特化）：标题链接、紧凑详情网格、元信息字号；纵向弹性与动作条贴底由 tokens.css .cards-list .card 提供 ---- */
+.approval-card .card-head { margin-bottom: 0; }
+.approval-card .card-head h2 { margin: 0; font-size: 1.0625rem; line-height: 1.4; }
+.approval-card .card-head h2 a { color: var(--color-text); text-decoration: none; }
+.approval-card .card-head h2 a:hover { color: var(--color-primary); text-decoration: underline; }
+.approval-card > p.muted { margin: 0; font-size: 0.8125rem; overflow-wrap: anywhere; }
+.approval-card .detail-grid { gap: var(--space-1) var(--space-3); font-size: 0.875rem; }
 
 /* 审批类型徽标/紧急度徽标在卡片头部成组排列 */
-.approval-tags {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  align-items: center;
-}
+.approval-tags { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
 
-/* ---- 审批详情：标题/状态徽标/动作条 ---- */
-.approval-detail .hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
+/* ---- 审批详情 / 决策页（审批特化）：桌面两栏（左 1.6fr 内容 + 右 1fr 信息/时间线/附件），≤1199 单列 ---- */
+.approval-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.approval-main, .approval-side { min-width: 0; }
+.approval-cols .panel:last-child { margin-bottom: 0; }
+.approval-cols .detail-grid { gap: var(--space-2) var(--space-3); font-size: 0.875rem; }
 
-.approval-detail .hero h1 {
-  flex: 1 1 240px;
-  min-width: 0;
-}
+/* 详情 hero：返回链接跨整行，标题+状态在左、动作条在右（≤768 退化为纵向块） */
+.approval-detail { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-4); align-items: end; }
+.approval-detail > p:first-child { grid-column: 1 / -1; margin: 0 0 var(--space-1); }
+.approval-detail h1 { grid-column: 1; min-width: 0; }
+.approval-detail .lead { grid-column: 1; }
+.approval-detail .action-bar { grid-column: 2; grid-row: 2 / span 2; justify-content: flex-end; margin: 0; }
+.approval-detail .badge { flex: none; }
+.approval-detail .hint[data-submit-blocked] { grid-column: 1 / -1; margin: 0; }
 
-.approval-detail .action-bar {
-  margin-bottom: var(--space-4);
-}
+/* ---- 审批表单（审批特化）：分组行距、字段纵向排版、快捷模板间距、草稿/提交 sticky 动作条（双列 .form-cols/.form-field-wide 与 .form-wide 920px 由 tokens.css 提供） ---- */
+.approval-form-panel .form-group { gap: var(--space-3) var(--space-4); }
+.approval-form-panel .form-field { display: flex; flex-direction: column; gap: var(--space-1); }
+.approval-form-panel .quick-templates { margin-top: var(--space-1); }
+.approval-form-panel .form-actions { position: sticky; bottom: 0; z-index: 1; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border); border-radius: 0 0 var(--radius-md) var(--radius-md); background: var(--color-surface); }
+.approval-form-panel .form-actions [data-submit-hint] { flex: 1 1 200px; min-width: 0; margin: 0; }
 
-.approval-detail .badge {
-  flex: none;
-  margin-top: var(--space-1);
-}
-
-/* ---- 审批表单：6 类通用表单的快捷模板、附件拍照、草稿/提交动作 ---- */
-.approval-form .quick-templates {
-  margin-top: var(--space-2);
-}
-
-.approval-form .form-group .hint {
-  margin-bottom: var(--space-1);
-}
-
-.approval-form .form-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  padding: var(--space-3) 0;
-  background: var(--color-bg);
-}
-
-/* ---- 审批决策页：快捷意见模板/动作条 ---- */
-.approval-decide .quick-templates {
-  margin-top: var(--space-2);
-}
-
-.approval-decide .action-bar {
-  margin-top: var(--space-4);
-}
+/* ---- 审批决策页（审批特化）：决策意见框在左栏内铺满（不被 .form-wide 920px 限制）、快捷意见模板 ---- */
+.approval-decide-panel .form-wide { max-width: none; }
+.approval-decide-panel .quick-templates { margin-top: var(--space-1); }
 
 /* ---- 打印页：返回/打印按钮条（打印时由 tokens.css @media print 隐藏） ---- */
 .approval-print-actions {
@@ -86,16 +52,24 @@
   margin-bottom: var(--space-4);
 }
 
+@media (min-width: 1200px) {
+  .approval-cols { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+}
+
 @media (max-width: 768px) {
+  .approvals-hero .hero-actions .button { flex: 1 1 100%; }
+  .filter-actions { flex: 1 1 100%; }
+  .filter-actions .button { flex: 1 1 auto; }
+  .approval-detail { display: block; }
+  .approval-detail .action-bar { margin-top: var(--space-3); }
+
   .approval-detail .action-bar .button,
   .approval-detail .action-bar .inline-form,
-  .approval-detail .action-bar .inline-form .button {
-    flex: 1 1 100%;
-  }
+  .approval-detail .action-bar .inline-form .button { flex: 1 1 100%; }
+  .approval-form-panel .form-actions { bottom: calc(var(--bottom-nav-height) + var(--space-2)); }
 
-  .approval-form .form-actions {
-    padding-bottom: calc(var(--space-3) + var(--space-1));
-  }
+  .approval-form-panel .form-actions .button,
+  .approval-decide-panel .form-actions .button { flex: 1 1 auto; }
 }
 
 /* ---- 首页工作台特化（原 approval-forms.css 合并：工作台已加载 approvals.css，匿名不加载） ---- */

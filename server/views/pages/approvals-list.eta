@@ -1,8 +1,10 @@
-<section class="hero" aria-labelledby="approvals-title">
-  <h1 id="approvals-title">审批中心</h1>
-  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条</p>
+<section class="hero approvals-hero" aria-labelledby="approvals-title">
+  <div class="hero-main">
+    <h1 id="approvals-title">审批中心</h1>
+    <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条</p>
+  </div>
 <% if (it.canCreate) { %>
-  <p><a class="button" href="/approvals/new">发起审批申请</a></p>
+  <div class="hero-actions"><a class="button" href="/approvals/new">发起审批申请</a></div>
 <% } %>
 </section>
 
@@ -12,14 +14,14 @@
 <% } %>
 </nav>
 
-<section class="panel" aria-labelledby="filter-title">
+<section class="panel filter-panel" aria-labelledby="filter-title">
   <h2 id="filter-title">筛选</h2>
   <form method="get" action="/approvals" class="filters">
     <input type="hidden" name="tab" value="<%= it.filters.tab %>">
     <%~ include("../partials/filter-field", { field: { id: "filter-q", label: "搜索", name: "q", type: "search", value: it.filters.q, maxLength: 100, placeholder: "标题 / 设备 / 供应商 / 摘要" } }) %>
     <%~ include("../partials/filter-select", { field: { id: "filter-type", label: "类型", name: "type", options: it.filters.typeOptions } }) %>
     <%~ include("../partials/filter-select", { field: { id: "filter-urgency", label: "紧急度", name: "urgency", options: it.filters.urgencyOptions } }) %>
-    <div class="field">
+    <div class="filter-actions">
       <button type="submit" class="button button-primary">应用筛选</button>
     </div>
   </form>
@@ -28,7 +30,7 @@
 <% if (it.items.length === 0) { %>
   <%~ include("../partials/empty-state", { empty: { text: "暂无符合条件的审批申请。", href: "", linkLabel: "" } }) %>
 <% } else { %>
-<section class="cards" aria-label="审批列表">
+<section class="cards cards-list" aria-label="审批列表">
 <% for (const item of it.items) { %>
   <article class="card approval-card">
     <header class="card-head">
