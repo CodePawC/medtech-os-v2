@@ -1,9 +1,9 @@
 /**
  * equipment 模块 HTTP API 路由（薄入口：校验 → service → 统一响应包；不写 SQL、不写规则）：
- * - GET  /api/v2/equipment                    列表（q / categoryId / departmentId / status / assetKind + 分页）
- * - POST /api/v2/equipment                    新增医械（仅 asset_kind=medical；非医/固定资产 422 EQUIPMENT_READONLY_ASSET）
+ * - GET  /api/v2/equipment                    医械台账列表（q / categoryId / departmentId / status + 分页）
+ * - POST /api/v2/equipment                    新增医疗设备（0016 起独立 medical_equipment，无 asset_kind）
  * - GET  /api/v2/equipment/:id                设备详情（含分类/科室/供应商/责任人名称）
- * - PUT  /api/v2/equipment/:id                更新医械（expectedVersion 乐观锁；状态变更同事务写履历）
+ * - PUT  /api/v2/equipment/:id                更新医疗设备（expectedVersion 乐观锁；状态变更同事务写履历）
  * - GET  /api/v2/equipment/:id/history        设备履历时间线
  * 每条路由显式声明 config.permission（硬规则 4）与 zod schema。
  */
@@ -52,7 +52,7 @@ export async function registerEquipmentRoutes(app: AppServer, deps: EquipmentRou
       config: { permission: PERMISSIONS.EQUIPMENT_READ },
       schema: {
         tags: TAGS,
-        summary: '设备台账列表（q 搜索 + 分类/科室/状态/资产类型筛选 + 服务端分页）',
+        summary: '医械台账列表（q 搜索 + 分类/科室/状态筛选 + 服务端分页）',
         querystring: listEquipmentQuerySchema,
         response: { 200: equipmentListResponseSchema, ...errorResponses },
       },
@@ -70,7 +70,7 @@ export async function registerEquipmentRoutes(app: AppServer, deps: EquipmentRou
       config: { permission: PERMISSIONS.EQUIPMENT_WRITE },
       schema: {
         tags: TAGS,
-        summary: '新增医疗设备（仅 asset_kind=medical；非医疗/固定资产 422 EQUIPMENT_READONLY_ASSET；同事务写履历 + 审计/outbox）',
+        summary: '新增医疗设备（同事务写履历 + 审计/outbox）',
         body: createEquipmentBodySchema,
         querystring: EMPTY_QUERY.querystring,
         response: { 200: equipmentResponseSchema, ...errorResponses },
@@ -89,7 +89,7 @@ export async function registerEquipmentRoutes(app: AppServer, deps: EquipmentRou
       config: { permission: PERMISSIONS.EQUIPMENT_READ },
       schema: {
         tags: TAGS,
-        summary: '设备详情（含分类/科室/供应商/责任人名称与只读标记）',
+        summary: '设备详情（含分类/科室/供应商/责任人名称）',
         params: equipmentIdParamSchema,
         querystring: EMPTY_QUERY.querystring,
         response: { 200: equipmentResponseSchema, ...errorResponses },
@@ -107,7 +107,7 @@ export async function registerEquipmentRoutes(app: AppServer, deps: EquipmentRou
       config: { permission: PERMISSIONS.EQUIPMENT_WRITE },
       schema: {
         tags: TAGS,
-        summary: '更新医疗设备（expectedVersion 乐观锁；状态变更/信息更新同事务写履历；非医/固定资产 422）',
+        summary: '更新医疗设备（expectedVersion 乐观锁；状态变更/信息更新同事务写履历）',
         params: equipmentIdParamSchema,
         body: updateEquipmentBodySchema,
         querystring: EMPTY_QUERY.querystring,

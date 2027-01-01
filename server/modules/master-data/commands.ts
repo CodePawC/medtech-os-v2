@@ -1,7 +1,7 @@
 /**
  * master-data 写命令（全部走 kernel/command 的 runCommand：事务 + 行锁 + version 乐观锁 +
  * 幂等键 + 审计/outbox 同事务）。SQL 只出现在 repository.ts。
- * 10 个命令：科室/人员/供应商/字典/设备分类 × 创建/更新（停用 = 更新 isActive=false，不物理删除）。
+ * 10 个命令：科室/人员/供应商/字典/资产分类 × 创建/更新（停用 = 更新 isActive=false，不物理删除）。
  */
 import type pg from 'pg';
 import { randomUUID } from 'node:crypto';
@@ -264,22 +264,22 @@ export class MasterCommands {
     return { id: res.result.id, replayed: res.replayed };
   }
 
-  // ---------- 设备分类（id = 分类 code，TEXT PK） ----------
+  // ---------- 资产分类（asset_categories，id = 分类 code，TEXT PK；ledger_type 区分医疗/非医/终端） ----------
   async createCategory(principal: RequestPrincipal, body: CreateCategoryBody, reqCtx: RequestCtx): Promise<CommandResultRef> {
     const res = await runCommand(
       this.runDeps,
-      { ...baseOf(principal, reqCtx), categoryId: body.id, name: body.name, description: body.description, sortOrder: body.sortOrder },
+      { ...baseOf(principal, reqCtx), categoryId: body.id, name: body.name, description: body.description, sortOrder: body.sortOrder, ledgerType: body.ledgerType },
       {
         name: MASTER_COMMANDS.CATEGORY_CREATE,
         async execute(tx, cmd) {
           try {
-            await repo.insertCategory(tx.client, { id: cmd.categoryId, name: cmd.name, description: cmd.description, sortOrder: cmd.sortOrder });
+            await repo.insertCategory(tx.client, { id: cmd.categoryId, name: cmd.name, description: cmd.description, sortOrder: cmd.sortOrder, ledgerType: cmd.ledgerType });
           } catch (err) {
-            if (isUniqueViolation(err)) throw conflict(ERROR_CODES.CONFLICT, '设备分类编码已存在', { id: cmd.categoryId });
+            if (isUniqueViolation(err)) throw conflict(ERROR_CODES.CONFLICT, '资产分类编码已存在', { id: cmd.categoryId });
             throw err;
           }
-          await tx.audit({ action: 'master.category.create', entity: MASTER_ENTITIES.CATEGORY, entityId: cmd.categoryId, entityVersion: 1, summary: '新增设备分类', detail: { id: cmd.categoryId } });
-          await tx.outbox({ eventType: 'master.category.created', entity: MASTER_ENTITIES.CATEGORY, entityId: cmd.categoryId, entityVersion: 1, payload: { id: cmd.categoryId } });
+          await tx.audit({ action: 'master.category.create', entity: MASTER_ENTITIES.CATEGORY, entityId: cmd.categoryId, entityVersion: 1, summary: '新增资产分类', detail: { id: cmd.categoryId, ledgerType: cmd.ledgerType } });
+          await tx.outbox({ eventType: 'master.category.created', entity: MASTER_ENTITIES.CATEGORY, entityId: cmd.categoryId, entityVersion: 1, payload: { id: cmd.categoryId, ledgerType: cmd.ledgerType } });
           return { id: cmd.categoryId, version: 1 };
         },
       },
@@ -290,17 +290,18 @@ export class MasterCommands {
   async updateCategory(principal: RequestPrincipal, id: string, body: UpdateCategoryBody, reqCtx: RequestCtx): Promise<CommandResultRef> {
     const res = await runCommand(
       this.runDeps,
-      { ...baseOf(principal, reqCtx), categoryId: id, expectedVersion: body.expectedVersion, name: body.name, description: body.description, sortOrder: body.sortOrder, isActive: body.isActive },
+      { ...baseOf(principal, reqCtx), categoryId: id, expectedVersion: body.expectedVersion, name: body.name, description: body.description, sortOrder: body.sortOrder, ledgerType: body.ledgerType, isActive: body.isActive },
       {
         name: MASTER_COMMANDS.CATEGORY_UPDATE,
         async execute(tx, cmd) {
-          const locked = await tx.lockById<repo.CategoryRow>('equipment_categories', cmd.categoryId);
+          const locked = await tx.lockById<repo.CategoryRow>('asset_categories', cmd.categoryId);
           if (!locked) throw notFound();
           if (locked.version !== cmd.expectedVersion) throw versionConflict(cmd.expectedVersion);
-          const fields = repo.categoryFieldsSet({ name: cmd.name, description: cmd.description, sortOrder: cmd.sortOrder, isActive: cmd.isActive });
-          const newVersion = await tx.updateWithVersion('equipment_categories', cmd.categoryId, locked.version, fields.setSql, fields.params);
-          await tx.audit({ action: 'master.category.update', entity: MASTER_ENTITIES.CATEGORY, entityId: cmd.categoryId, entityVersion: newVersion, summary: cmd.isActive ? '编辑设备分类' : '停用设备分类', detail: { id: cmd.categoryId, isActive: cmd.isActive } });
-          await tx.outbox({ eventType: 'master.category.updated', entity: MASTER_ENTITIES.CATEGORY, entityId: cmd.categoryId, entityVersion: newVersion, payload: { id: cmd.categoryId, isActive: cmd.isActive } });
+          const ledgerType = cmd.ledgerType ?? locked.ledger_type;
+          const fields = repo.categoryFieldsSet({ name: cmd.name, description: cmd.description, sortOrder: cmd.sortOrder, ledgerType, isActive: cmd.isActive });
+          const newVersion = await tx.updateWithVersion('asset_categories', cmd.categoryId, locked.version, fields.setSql, fields.params);
+          await tx.audit({ action: 'master.category.update', entity: MASTER_ENTITIES.CATEGORY, entityId: cmd.categoryId, entityVersion: newVersion, summary: cmd.isActive ? '编辑资产分类' : '停用资产分类', detail: { id: cmd.categoryId, ledgerType, isActive: cmd.isActive } });
+          await tx.outbox({ eventType: 'master.category.updated', entity: MASTER_ENTITIES.CATEGORY, entityId: cmd.categoryId, entityVersion: newVersion, payload: { id: cmd.categoryId, ledgerType, isActive: cmd.isActive } });
           return { id: cmd.categoryId, version: newVersion };
         },
       },

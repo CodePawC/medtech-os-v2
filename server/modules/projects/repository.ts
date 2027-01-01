@@ -76,7 +76,7 @@ const PROJECT_SELECT = `
          p.created_at, p.updated_at
     FROM projects p
     JOIN users u ON u.id = p.created_by
-    LEFT JOIN equipment e ON e.id = p.equipment_id
+    LEFT JOIN medical_equipment e ON e.id = p.equipment_id
     LEFT JOIN (
       SELECT project_id, count(*)::int AS total, count(*) FILTER (WHERE status = 'done')::int AS done,
              count(*) FILTER (WHERE status <> 'done' AND due_date IS NOT NULL AND due_date < CURRENT_DATE)::int AS overdue
@@ -135,7 +135,7 @@ export async function findProjectById(db: Db, id: string): Promise<ProjectRow | 
 }
 
 export async function equipmentExists(db: Db, id: string): Promise<boolean> {
-  const res = await db.query<{ id: string }>(`SELECT id FROM equipment WHERE id = $1`, [id]);
+  const res = await db.query<{ id: string }>(`SELECT id FROM medical_equipment WHERE id = $1`, [id]);
   return res.rows.length > 0;
 }
 
@@ -146,7 +146,7 @@ export interface EquipmentOptionRow {
 }
 
 export async function listEquipmentOptions(db: Db): Promise<EquipmentOptionRow[]> {
-  const res = await db.query<EquipmentOptionRow>(`SELECT id, asset_code AS code, name FROM equipment ORDER BY name, id LIMIT 200`);
+  const res = await db.query<EquipmentOptionRow>(`SELECT id, asset_code AS code, name FROM medical_equipment ORDER BY name, id LIMIT 200`);
   return res.rows;
 }
 

@@ -107,10 +107,10 @@ export async function cleanupTestData(pool: pg.Pool): Promise<void> {
   await pool.query('DELETE FROM lifecycle_mandatory_inspections');
   await pool.query('DELETE FROM lifecycle_maintenance_records');
   await pool.query('DELETE FROM lifecycle_maintenance_plans');
-  // 设备台账/履历（S3-a）：先清履历再清设备（履历对设备 CASCADE，对 users RESTRICT）
-  const equipmentIds = 'SELECT id FROM equipment';
-  await pool.query(`DELETE FROM equipment_history WHERE equipment_id IN (${equipmentIds})`);
-  await pool.query('DELETE FROM equipment');
+  // 设备台账/履历（S3-a，0016 改名）：先清履历再清设备（履历对设备 CASCADE，对 users RESTRICT）
+  const equipmentIds = 'SELECT id FROM medical_equipment';
+  await pool.query(`DELETE FROM medical_equipment_history WHERE medical_equipment_id IN (${equipmentIds})`);
+  await pool.query('DELETE FROM medical_equipment');
   // 阳光议价（S5-c）：先清议价子表与议价（对 users/suppliers 为 RESTRICT；日志/轮次/报价等 CASCADE）
   await pool.query('DELETE FROM negotiation_recordings');
   await pool.query('DELETE FROM negotiation_signoffs');
@@ -123,7 +123,7 @@ export async function cleanupTestData(pool: pg.Pool): Promise<void> {
   await pool.query('DELETE FROM staff');
   await pool.query('DELETE FROM suppliers');
   await pool.query('DELETE FROM departments');
-  await pool.query(`DELETE FROM equipment_categories WHERE id NOT IN ('imaging','life_support','lab','treatment','other')`);
+  await pool.query(`DELETE FROM asset_categories WHERE id NOT IN ('imaging','life_support','lab','treatment','other','nm_hvac','nm_power','nm_elevator','nm_water','nm_office','nm_other','term_desktop','term_laptop','term_printer','term_pda','term_network','term_other')`);
   await pool.query(`DELETE FROM dictionaries WHERE NOT ((category = 'device_category' AND code IN ('imaging','life_support','lab','treatment','other')))`);
   // 审批测试数据（S2-b）：先清审批子表与审批申请（对 users 为 RESTRICT），再清会话/用户
   const roleCodes = Object.keys(ROLE_PERMISSION_SEED);

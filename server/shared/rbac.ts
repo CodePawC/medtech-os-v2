@@ -73,6 +73,12 @@ export const PERMISSIONS = {
   INCENTIVE_WRITE: 'incentive:write',
   INCENTIVE_REDEEM: 'incentive:redeem',
   INCENTIVE_MANAGE: 'incentive:manage',
+  NON_MEDICAL_EQUIPMENT_READ: 'non_medical_equipment:read',
+  NON_MEDICAL_EQUIPMENT_WRITE: 'non_medical_equipment:write',
+  TERMINAL_READ: 'terminal:read',
+  TERMINAL_WRITE: 'terminal:write',
+  FIXED_ASSET_READ: 'fixed_asset:read',
+  FIXED_ASSET_WRITE: 'fixed_asset:write',
 } as const;
 
 export type KnownPermission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -122,7 +128,7 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: PERMISSIONS.APPROVAL_CREATE, module: 'approval', description: '发起/保存审批申请并提交草稿' },
   { key: PERMISSIONS.APPROVAL_DECIDE, module: 'approval', description: '审批同意/驳回（按节点角色校验）' },
   { key: PERMISSIONS.APPROVAL_ARCHIVE, module: 'approval', description: '归档已通过/已驳回的审批' },
-  { key: PERMISSIONS.MASTER_READ, module: 'master', description: '查看基础档案（科室/人员/供应商/字典/设备分类）' },
+  { key: PERMISSIONS.MASTER_READ, module: 'master', description: '查看基础档案（科室/人员/供应商/字典/资产分类）' },
   { key: PERMISSIONS.MASTER_WRITE, module: 'master', description: '维护基础档案（新增/编辑/停用）' },
   { key: PERMISSIONS.NOTICE_READ, module: 'notice', description: '查看通知公告并标记已读' },
   { key: PERMISSIONS.NOTICE_WRITE, module: 'notice', description: '创建/编辑/发布/归档通知公告' },
@@ -152,6 +158,12 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: PERMISSIONS.INCENTIVE_WRITE, module: 'incentive', description: '维护积分规则、积分调整与兑换商品' },
   { key: PERMISSIONS.INCENTIVE_REDEEM, module: 'incentive', description: '提交积分兑换申请与撤销本人待审兑换' },
   { key: PERMISSIONS.INCENTIVE_MANAGE, module: 'incentive', description: '审核/发放/核销积分兑换申请' },
+  { key: PERMISSIONS.NON_MEDICAL_EQUIPMENT_READ, module: 'non_medical_equipment', description: '查看非医疗设备台账（含履历/变更/盘点/批次）' },
+  { key: PERMISSIONS.NON_MEDICAL_EQUIPMENT_WRITE, module: 'non_medical_equipment', description: '维护非医疗设备台账（含履历/变更/盘点/批次）' },
+  { key: PERMISSIONS.TERMINAL_READ, module: 'terminal', description: '查看终端设备台账（含履历/变更/盘点/批次）' },
+  { key: PERMISSIONS.TERMINAL_WRITE, module: 'terminal', description: '维护终端设备台账（含履历/变更/盘点/批次）' },
+  { key: PERMISSIONS.FIXED_ASSET_READ, module: 'fixed_asset', description: '查看固定资产台账扩展（履历/变更/盘点/导入/对账）' },
+  { key: PERMISSIONS.FIXED_ASSET_WRITE, module: 'fixed_asset', description: '维护固定资产台账扩展（履历/变更/盘点/导入/对账）' },
 ];
 
 export const ROLE_CATALOG: readonly RoleDefinition[] = [
@@ -189,6 +201,9 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.PORTAL_READ,
     PERMISSIONS.FINANCE_READ,
     PERMISSIONS.INCENTIVE_READ,
+    PERMISSIONS.NON_MEDICAL_EQUIPMENT_READ,
+    PERMISSIONS.TERMINAL_READ,
+    PERMISSIONS.FIXED_ASSET_READ,
   ],
   engineer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -230,6 +245,12 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.INCENTIVE_READ,
     PERMISSIONS.INCENTIVE_WRITE,
     PERMISSIONS.INCENTIVE_REDEEM,
+    PERMISSIONS.NON_MEDICAL_EQUIPMENT_READ,
+    PERMISSIONS.NON_MEDICAL_EQUIPMENT_WRITE,
+    PERMISSIONS.TERMINAL_READ,
+    PERMISSIONS.TERMINAL_WRITE,
+    PERMISSIONS.FIXED_ASSET_READ,
+    PERMISSIONS.FIXED_ASSET_WRITE,
   ],
   viewer: [
     PERMISSIONS.AUTH_PROFILE_READ,
@@ -253,6 +274,9 @@ export const ROLE_PERMISSION_SEED: Readonly<Record<RoleCode, readonly KnownPermi
     PERMISSIONS.PORTAL_READ,
     PERMISSIONS.FINANCE_READ,
     PERMISSIONS.INCENTIVE_READ,
+    PERMISSIONS.NON_MEDICAL_EQUIPMENT_READ,
+    PERMISSIONS.TERMINAL_READ,
+    PERMISSIONS.FIXED_ASSET_READ,
   ],
 };
 

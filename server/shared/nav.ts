@@ -40,6 +40,9 @@ export type NavItemKey =
   | 'inspections'
   | 'notices'
   | 'equipment'
+  | 'non-medical-equipment'
+  | 'terminals'
+  | 'fixed-assets'
   | 'lifecycle'
   | 'incentive'
   | 'projects'
@@ -108,7 +111,7 @@ export interface BuildNavVmInput {
   readonly anonymous?: boolean;
 }
 
-/** 5 组固定顺序 + 17 项菜单（管理员全部可见；engineer/viewer 种子权限无 users:read → 16 项）。 */
+/** 5 组固定顺序 + 20 项菜单（管理员全部可见；engineer/viewer 种子权限无 users:read → 19 项）。 */
 export const NAV_GROUPS: readonly NavGroupDef[] = [
   {
     id: 'overview',
@@ -129,7 +132,10 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
     id: 'assets',
     title: '设备资产',
     items: [
-      { key: 'equipment', label: '设备台账', href: '/equipment', icon: 'equipment', permission: PERMISSIONS.EQUIPMENT_READ },
+      { key: 'equipment', label: '医械台账', href: '/equipment', icon: 'equipment', permission: PERMISSIONS.EQUIPMENT_READ },
+      { key: 'non-medical-equipment', label: '非医设备台账', href: '/non-medical-equipment', icon: 'equipment', permission: PERMISSIONS.NON_MEDICAL_EQUIPMENT_READ },
+      { key: 'terminals', label: '终端台账', href: '/terminals', icon: 'equipment', permission: PERMISSIONS.TERMINAL_READ },
+      { key: 'fixed-assets', label: '固定资产台账', href: '/fixed-assets', icon: 'equipment', permission: PERMISSIONS.FIXED_ASSET_READ },
       { key: 'lifecycle', label: '生命周期', href: '/lifecycle', icon: 'lifecycle', permission: PERMISSIONS.LIFECYCLE_READ },
       { key: 'incentive', label: '报修积分', href: '/incentive', icon: 'incentive', permission: PERMISSIONS.INCENTIVE_READ },
     ],
@@ -205,6 +211,9 @@ export function resolveNavCurrentKey(rawPath: string): string | null {
   if (matchesPrefix(path, '/inspections') || matchesPrefix(path, '/inspection-risks')) return 'inspections';
   if (matchesPrefix(path, '/notices')) return 'notices';
   if (matchesPrefix(path, '/equipment')) return 'equipment';
+  if (matchesPrefix(path, '/non-medical-equipment')) return 'non-medical-equipment';
+  if (matchesPrefix(path, '/terminals')) return 'terminals';
+  if (matchesPrefix(path, '/fixed-assets')) return 'fixed-assets';
   if (matchesPrefix(path, '/lifecycle')) return 'lifecycle';
   if (matchesPrefix(path, '/incentive')) return 'incentive';
   if (matchesPrefix(path, '/projects') || matchesPrefix(path, '/key-projects') || matchesPrefix(path, '/tenders')) return 'projects';

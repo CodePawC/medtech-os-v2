@@ -72,7 +72,7 @@ const PLAN_SELECT = `
          p.department_id, d.name AS department_name, p.frequency, p.description, p.status,
          p.created_by, p.version, p.created_at, p.updated_at
     FROM inspection_plans p
-    JOIN equipment e ON e.id = p.equipment_id
+    JOIN medical_equipment e ON e.id = p.equipment_id
     LEFT JOIN departments d ON d.id = p.department_id`;
 
 const TASK_SELECT = `
@@ -81,7 +81,7 @@ const TASK_SELECT = `
          t.started_at, t.completed_at, t.cancelled_at, t.cancel_reason, t.summary, t.created_by,
          t.version, t.created_at, t.updated_at
     FROM inspection_tasks t
-    JOIN equipment e ON e.id = t.equipment_id
+    JOIN medical_equipment e ON e.id = t.equipment_id
     LEFT JOIN departments d ON d.id = t.department_id
     LEFT JOIN inspection_plans p ON p.id = t.plan_id`;
 
@@ -122,7 +122,7 @@ export async function listPlans(db: Db, f: PlanListFilter): Promise<{ rows: Plan
   if (f.q !== undefined && f.q.trim() !== '') addLike(where, params, ['p.id', 'p.name', 'p.description', 'e.name'], f.q);
   const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
   const total = await db.query<{ c: string }>(
-    `SELECT count(*)::text AS c FROM inspection_plans p JOIN equipment e ON e.id = p.equipment_id ${clause}`,
+    `SELECT count(*)::text AS c FROM inspection_plans p JOIN medical_equipment e ON e.id = p.equipment_id ${clause}`,
     params,
   );
   const res = await db.query<PlanRow>(
@@ -184,7 +184,7 @@ export async function listTasks(db: Db, f: TaskListFilter): Promise<{ rows: Task
   if (f.q !== undefined && f.q.trim() !== '') addLike(where, params, ['t.id', 't.title', 't.summary', 'e.name'], f.q);
   const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
   const total = await db.query<{ c: string }>(
-    `SELECT count(*)::text AS c FROM inspection_tasks t JOIN equipment e ON e.id = t.equipment_id ${clause}`,
+    `SELECT count(*)::text AS c FROM inspection_tasks t JOIN medical_equipment e ON e.id = t.equipment_id ${clause}`,
     params,
   );
   const res = await db.query<TaskRow>(
@@ -222,7 +222,7 @@ export interface EquipmentOptionRow {
 }
 
 export async function listEquipmentOptions(db: Db): Promise<EquipmentOptionRow[]> {
-  const res = await db.query<EquipmentOptionRow>(`SELECT id, name, asset_code AS "assetCode" FROM equipment ORDER BY asset_code ASC, id ASC`);
+  const res = await db.query<EquipmentOptionRow>(`SELECT id, name, asset_code AS "assetCode" FROM medical_equipment ORDER BY asset_code ASC, id ASC`);
   return res.rows;
 }
 

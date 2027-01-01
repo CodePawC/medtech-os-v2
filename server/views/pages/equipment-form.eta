@@ -2,7 +2,7 @@
   <div class="hero-main">
     <p><a href="<%= it.form.cancelHref %>">← 返回</a></p>
     <h1 id="form-title"><%= it.form.title %></h1>
-    <p class="muted">仅医疗设备支持新增与编辑；非医疗设备/固定资产为只读视图。</p>
+    <p class="muted">医械台账（医疗设备）新增与编辑；状态变更同事务写入设备履历。</p>
   </div>
 </section>
 

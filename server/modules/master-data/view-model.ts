@@ -101,6 +101,7 @@ export function toCategoryView(r: CategoryRow): CategoryView {
     name: r.name,
     description: r.description,
     sortOrder: r.sort_order,
+    ledgerType: r.ledger_type as CategoryView['ledgerType'],
     isActive: r.is_active,
     version: r.version,
     createdAt: formatDateTime(r.created_at),

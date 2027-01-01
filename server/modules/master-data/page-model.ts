@@ -2,7 +2,13 @@
  * master-data SSR 视图模型（纯函数，无 SQL）：标签页、表单字段元数据、列表卡片行、分页链接。
  * 模板只做展示循环（for/each），不做状态/权限/格式判断。
  */
-import { MASTER_RESOURCES, MASTER_RESOURCE_LABELS, type MasterResource } from './constants.js';
+import {
+  ASSET_LEDGER_TYPE_LABELS,
+  ASSET_LEDGER_TYPES,
+  MASTER_RESOURCES,
+  MASTER_RESOURCE_LABELS,
+  type MasterResource,
+} from './constants.js';
 import type {
   CategoryView,
   DepartmentView,
@@ -252,21 +258,26 @@ export function categoryForm(mode: 'create' | 'edit', rec: CategoryView | null, 
   const v = rec;
   const edit = mode === 'edit' && v !== null;
   const { action, cancelHref } = hiddenFor('categories', edit ? 'edit' : 'create', v?.id ?? null);
+  const ledgerType = v?.ledgerType ?? 'medical';
   const fields: FormFieldVm[] = [
     field('id', '分类编码', 'text', v?.id ?? '', { required: true, readOnly: edit, maxLength: 49, placeholder: '如 imaging / us_ultrasound', hint: '小写字母开头，2–49 位小写字母/数字/_' }),
     field('name', '分类名称', 'text', v?.name ?? '', { required: true, maxLength: 100 }),
+    field('ledgerType', '所属台账', 'select', ledgerType, {
+      required: true,
+      options: ASSET_LEDGER_TYPES.map((t) => ({ value: t, label: ASSET_LEDGER_TYPE_LABELS[t], selected: t === ledgerType })),
+    }),
     field('description', '说明', 'textarea', v?.description ?? '', { maxLength: 500 }),
     sortField(v ? String(v.sortOrder) : '0'),
   ];
   if (edit) fields.push(activeField(v.isActive));
   return {
     mode: edit ? 'edit' : 'create',
-    title: edit ? `编辑设备分类：${v.name}` : '新增设备分类',
+    title: edit ? `编辑资产分类：${v.name}` : '新增资产分类',
     action,
     fields,
     expectedVersion: edit ? v.version : null,
     idempotencyKey,
-    submitLabel: edit ? '保存修改' : '新增设备分类',
+    submitLabel: edit ? '保存修改' : '新增资产分类',
     cancelHref,
   };
 }
@@ -366,6 +377,7 @@ export function categoryRow(v: CategoryView): RowVm {
     statusTone: v.isActive ? 'ok' : 'muted',
     rows: [
       kvRow('分类编码', v.id),
+      kvRow('所属台账', ASSET_LEDGER_TYPE_LABELS[v.ledgerType]),
       kvRow('说明', v.description),
       kvRow('排序号', String(v.sortOrder)),
       kvRow('版本', `v${v.version}`),

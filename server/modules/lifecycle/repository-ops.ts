@@ -136,7 +136,7 @@ export interface MovementRow {
 
 // ---- 报废申请 ----
 
-const SCRAP_FROM = 'FROM lifecycle_scrap_requests s JOIN equipment e ON e.id = s.equipment_id';
+const SCRAP_FROM = 'FROM lifecycle_scrap_requests s JOIN medical_equipment e ON e.id = s.equipment_id';
 const SCRAP_SELECT = `SELECT s.id, s.equipment_id, e.name AS equipment_name, e.asset_code AS equipment_asset_code,
   s.approval_id, s.reason, s.appraisal_note, s.salvage_value, s.suggested_method, s.status,
   s.decided_at, s.decided_by, u.display_name AS decided_by_name, s.decision_note, s.created_by,
@@ -229,7 +229,7 @@ export async function insertDisposal(client: pg.PoolClient, i: DisposalInput & {
 
 // ---- 借用 / 应急调配 ----
 
-const LOAN_FROM = 'FROM lifecycle_loans l JOIN equipment e ON e.id = l.equipment_id';
+const LOAN_FROM = 'FROM lifecycle_loans l JOIN medical_equipment e ON e.id = l.equipment_id';
 const LOAN_SELECT = `SELECT l.id, l.equipment_id, e.name AS equipment_name, e.asset_code AS equipment_asset_code,
   l.from_department_id, fd.name AS from_department_name, l.to_department_id, td.name AS to_department_name,
   l.borrower_name, l.borrower_phone, l.reason, l.loaned_on, l.due_on, l.returned_on, l.status, l.approval_id,

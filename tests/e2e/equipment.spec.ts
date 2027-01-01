@@ -21,16 +21,16 @@ const DEPT_CODE = 'E2EDEPT';
 const SUP_CODE = 'E2ESUP';
 const ASSET_CODE = 'E2E-EQ-0001';
 const ASSET_NAME = 'E2E 影像科 DR 主机';
-const SEED_CATEGORIES = `('imaging','life_support','lab','treatment','other')`;
+const SEED_CATEGORIES = `('imaging','life_support','lab','treatment','other','nm_hvac','nm_power','nm_elevator','nm_water','nm_office','nm_other','term_desktop','term_laptop','term_printer','term_pda','term_network','term_other')`;
 const SEED_DICTIONS = `('imaging','life_support','lab','treatment','other')`;
 
 async function cleanup(pool: pg.Pool): Promise<void> {
-  await pool.query(`DELETE FROM equipment_history WHERE equipment_id IN (SELECT id FROM equipment)`);
-  await pool.query('DELETE FROM equipment');
+  await pool.query(`DELETE FROM medical_equipment_history WHERE medical_equipment_id IN (SELECT id FROM medical_equipment)`);
+  await pool.query('DELETE FROM medical_equipment');
   await pool.query('DELETE FROM staff');
   await pool.query(`DELETE FROM suppliers WHERE code = $1`, [SUP_CODE]);
   await pool.query(`DELETE FROM departments WHERE code = $1`, [DEPT_CODE]);
-  await pool.query(`DELETE FROM equipment_categories WHERE id NOT IN ${SEED_CATEGORIES}`);
+  await pool.query(`DELETE FROM asset_categories WHERE id NOT IN ${SEED_CATEGORIES}`);
   await pool.query(`DELETE FROM dictionaries WHERE NOT (category = 'device_category' AND code IN ${SEED_DICTIONS})`);
   await pool.query(
     `DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity = 'equipment' OR entity IN ('department','staff','supplier','dictionary','equipment_category')`,
@@ -138,11 +138,8 @@ test.describe('S3-a 医械台账 + 基础档案（engineer 新增设备 → 详�
     await expect(page.locator('h1')).toHaveText('设备台账');
     await expect(page.locator('a.button[href="/equipment/new"]')).toBeVisible();
     await assertCleanHtml(page, '/equipment');
-    // 资产类型切换（医械/非医/固定资产）
-    await expect(page.locator('nav.tabs a.tab')).toHaveCount(3);
-    await expect(page.locator('nav.tabs a.tab[href="/equipment?kind=medical"]')).toHaveText('医疗设备');
-    await expect(page.locator('nav.tabs a.tab[href="/equipment?kind=non_medical"]')).toHaveText('非医疗设备');
-    await expect(page.locator('nav.tabs a.tab[href="/equipment?kind=fixed_asset"]')).toHaveText('固定资产');
+    // 0016 起医械台账单一视图：不再有资产类型切换标签（历史 kind 参数被忽略）
+    await expect(page.locator('nav.tabs a.tab')).toHaveCount(0);
 
     // ---- 新增设备表单 ----
     await page.click('a.button[href="/equipment/new"]');
@@ -233,6 +230,12 @@ test.describe('S3-a 医械台账 + 基础档案（engineer 新增设备 → 详�
     await Promise.all([page.waitForURL(/\/master-data\?tab=suppliers$/), page.click('form.form-wide button[type="submit"]')]);
     await expect(page.locator('article.master-card', { hasText: 'E2E 医疗设备供应商' })).toBeVisible();
     await assertCleanHtml(page, '/master-data?tab=suppliers');
+
+    // ---- admin：资产分类分区显示 ledgerType 所属台账（0016） ----
+    await page.goto('/master-data?tab=categories');
+    await expect(page.locator('#m-ledgerType option')).toHaveCount(3);
+    await expect(page.locator('article.master-card', { hasText: '影像设备' })).toContainText('医疗设备');
+    await expect(page.locator('article.master-card', { hasText: '空调通风' })).toContainText('非医设备');
 
     // ---- 360 / 390：基础档案各分区无横向溢出、热区 ≥44px ----
     for (const width of [390, 360]) {

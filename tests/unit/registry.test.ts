@@ -24,12 +24,32 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
         'approval_overdue_filing_details',
         'approval_overdue_filing_parts',
         'approval_return_factory_repair_details',
-        'equipment_categories',
+        'asset_categories',
         'departments',
         'staff',
         'suppliers',
-        'equipment',
-        'equipment_history',
+        'medical_equipment',
+        'medical_equipment_history',
+        'medical_equipment_intake_batches',
+        'non_medical_equipment',
+        'non_medical_equipment_history',
+        'non_medical_equipment_intake_batches',
+        'non_medical_equipment_changes',
+        'non_medical_equipment_inventories',
+        'non_medical_equipment_inventory_items',
+        'terminal_devices',
+        'terminal_devices_history',
+        'terminal_intake_batches',
+        'terminal_changes',
+        'terminal_inventories',
+        'terminal_inventory_items',
+        'finance_fixed_asset_history',
+        'finance_fixed_asset_changes',
+        'finance_fixed_asset_inventories',
+        'finance_fixed_asset_inventory_items',
+        'finance_fixed_asset_import_batches',
+        'finance_fixed_asset_import_rows',
+        'finance_fixed_asset_reconciliations',
         'notices',
         'notice_reads',
         'attachments',
@@ -89,10 +109,11 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
       ]),
     );
     for (const t of TABLES) expect(t.backup).toBe(BACKUP_STRATEGY);
-    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015']);
+    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016']);
     expect(MIGRATIONS[1]?.tables).toEqual(
       expect.arrayContaining(['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings']),
     );
+    // 0004 迁移历史表清单保留旧名（equipment/equipment_history/equipment_categories；0016 改名见 0016 条目与 TABLES）
     expect(MIGRATIONS[3]?.tables).toEqual(
       expect.arrayContaining(['equipment_categories', 'departments', 'staff', 'suppliers', 'equipment', 'equipment_history']),
     );
@@ -175,6 +196,30 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
       'incentive_rewards',
       'incentive_redemptions',
       'incentive_ledger',
+    ]);
+    expect(MIGRATIONS[15]?.version).toBe('0016');
+    expect(MIGRATIONS[15]?.file).toBe('0016_asset_ledgers.ts');
+    expect(MIGRATIONS[15]?.tables).toEqual([
+      'medical_equipment_intake_batches',
+      'non_medical_equipment',
+      'non_medical_equipment_history',
+      'non_medical_equipment_intake_batches',
+      'non_medical_equipment_changes',
+      'non_medical_equipment_inventories',
+      'non_medical_equipment_inventory_items',
+      'terminal_devices',
+      'terminal_devices_history',
+      'terminal_intake_batches',
+      'terminal_changes',
+      'terminal_inventories',
+      'terminal_inventory_items',
+      'finance_fixed_asset_history',
+      'finance_fixed_asset_changes',
+      'finance_fixed_asset_inventories',
+      'finance_fixed_asset_inventory_items',
+      'finance_fixed_asset_import_batches',
+      'finance_fixed_asset_import_rows',
+      'finance_fixed_asset_reconciliations',
     ]);
   });
 

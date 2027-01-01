@@ -4,10 +4,10 @@ import { ERROR_CODES } from '../../server/shared/errors.js';
 
 /**
  * S3-a equipment 集成测试（真实 PG app 角色 + buildApp + 会话）：
- * 1) 医械 CRUD：创建（同事务写履历 create v1 + 审计/outbox）、详情、列表筛选（q/分类/科室/状态/资产类型 + 分页 meta.total）；
+ * 1) 医械 CRUD：创建（同事务写履历 create v1 + 审计/outbox）、详情、列表筛选（q/分类/科室/状态 + 分页 meta.total）；
  * 2) 更新 + 状态变更（expectedVersion 乐观锁；履历 update / status_change 同事务；每版本一条唯一）；
  * 3) 过期版本 409 VERSION_CONFLICT；幂等键重放返回首次结果且不重复写履历/审计/outbox；同 key 不同载荷 409 IDEMPOTENCY_MISMATCH；
- * 4) 非医疗设备/固定资产只读：写接口仅接受 asset_kind='medical'，非医/固定资产 422 EQUIPMENT_READONLY_ASSET（直接造库内只读记录验证详情/历史只读与更新 422）；
+ * 4) 0016 起医械台账独立为 medical_equipment：assetKind 字段已移除（未知字段 400），无只读资产分支；
  * 5) 资产编码唯一 409；外键不存在 422；非法分类 422；保修截止早于采购日期 422（PG CHECK）；404/400；
  * 6) 权限：equipment:read 所有角色，equipment:write 仅 admin/engineer；未登录 401。
  */
@@ -49,7 +49,6 @@ function createBody(overrides: Record<string, unknown> = {}): Record<string, unk
   return {
     assetCode: assetCode(),
     name: 'DR 主机',
-    assetKind: 'medical',
     categoryId: 'imaging',
     departmentId: depId,
     supplierId: supId,
@@ -97,23 +96,21 @@ function updateBody(item: { version: number; name: string; categoryId: string; s
   };
 }
 
-describe('equipment 集成：医械 CRUD + 乐观锁 + 幂等 + 履历同事务 + 非医只读 + 权限', () => {
+describe('equipment 集成：医械 CRUD + 乐观锁 + 幂等 + 履历同事务 + 权限', () => {
   it('engineer 创建医械 → 详情 → 列表筛选/分页 → 编辑 → 状态变更：每步同事务写履历 + 审计 + outbox', async () => {
     const code = assetCode();
     const created = await createEq(engineer, createBody({ assetCode: code, name: 'CT 主机', status: 'in_stock' }));
     expect(created.statusCode, created.body).toBe(200);
     expect(created.headers['idempotency-replayed']).toBe('false');
     const item = (created.json() as { data: { item: Record<string, unknown> } }).data.item as {
-      id: string; assetCode: string; name: string; assetKind: string; assetKindLabel: string; categoryId: string; categoryName: string;
+      id: string; assetCode: string; name: string; categoryId: string; categoryName: string;
       departmentName: string; supplierName: string; responsibleStaffName: string; status: string; statusLabel: string;
-      purchaseAmount: string; purchasedAt: string; warrantyUntil: string; version: number; readOnly: boolean;
+      purchaseAmount: string; purchasedAt: string; warrantyUntil: string; version: number;
     };
     expect(item.id).toMatch(/^EQ-[A-Za-z0-9]{20}$/);
     expect(item).toMatchObject({
       assetCode: code,
       name: 'CT 主机',
-      assetKind: 'medical',
-      assetKindLabel: '医疗设备',
       categoryName: '影像设备',
       departmentName: '设备测试科室',
       supplierName: '设备测试供应商',
@@ -124,13 +121,17 @@ describe('equipment 集成：医械 CRUD + 乐观锁 + 幂等 + 履历同事务 
       purchasedAt: '2025-06-01',
       warrantyUntil: '2027-06-01',
       version: 1,
-      readOnly: false,
     });
+    expect(item).not.toHaveProperty('assetKind');
+    expect(item).not.toHaveProperty('assetKindLabel');
+    expect(item).not.toHaveProperty('readOnly');
 
     // 详情（viewer 可读）
     const detail = await h.app.inject({ method: 'GET', url: `/api/v2/equipment/${item.id}`, headers: sessionCookie(viewer) });
     expect(detail.statusCode).toBe(200);
-    expect((detail.json() as { data: { item: { id: string; readOnly: boolean } } }).data.item).toMatchObject({ id: item.id, readOnly: false });
+    const detailItem = (detail.json() as { data: { item: Record<string, unknown> } }).data.item;
+    expect(detailItem).toMatchObject({ id: item.id });
+    expect(detailItem).not.toHaveProperty('readOnly');
 
     // 履历 v1：create / null → in_stock
     const h1 = await h.app.inject({ method: 'GET', url: `/api/v2/equipment/${item.id}/history`, headers: sessionCookie(auditor) });
@@ -140,10 +141,10 @@ describe('equipment 集成：医械 CRUD + 乐观锁 + 幂等 + 履历同事务 
     expect(hist1.data.items[0]).toMatchObject({ action: 'create', actionLabel: '新增入库', fromStatus: null, fromStatusLabel: '', toStatus: 'in_stock', toStatusLabel: '在库', equipmentVersion: 1, operatorId: 'USR-T-ENG', comment: '首次入库' });
     expect(hist1.data.items[0]?.decidedAt).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
 
-    // 列表筛选：q + categoryId + departmentId + status + assetKind + 分页 meta.total
+    // 列表筛选：q + categoryId + departmentId + status + 分页 meta.total
     const list = await h.app.inject({
       method: 'GET',
-      url: `/api/v2/equipment?q=${encodeURIComponent(code)}&categoryId=imaging&departmentId=${depId}&status=in_stock&assetKind=medical&page=1&pageSize=5`,
+      url: `/api/v2/equipment?q=${encodeURIComponent(code)}&categoryId=imaging&departmentId=${depId}&status=in_stock&page=1&pageSize=5`,
       headers: sessionCookie(viewer),
     });
     expect(list.statusCode).toBe(200);
@@ -177,7 +178,7 @@ describe('equipment 集成：医械 CRUD + 乐观锁 + 幂等 + 履历同事务 
     const outbox = await h.pool.query(`SELECT event_type, entity_version FROM outbox_events WHERE entity = 'equipment' AND entity_id = $1 ORDER BY id`, [item.id]);
     expect(outbox.rows.map((r) => r.event_type)).toEqual(['equipment.created', 'equipment.updated', 'equipment.status_changed']);
     expect(outbox.rows.map((r) => r.entity_version)).toEqual([1, 2, 3]);
-    const histRows = await h.pool.query(`SELECT equipment_version, action FROM equipment_history WHERE equipment_id = $1 ORDER BY equipment_version`, [item.id]);
+    const histRows = await h.pool.query(`SELECT equipment_version, action FROM medical_equipment_history WHERE medical_equipment_id = $1 ORDER BY equipment_version`, [item.id]);
     expect(histRows.rows).toEqual([
       { equipment_version: 1, action: 'create' },
       { equipment_version: 2, action: 'update' },
@@ -193,7 +194,7 @@ describe('equipment 集成：医械 CRUD + 乐观锁 + 幂等 + 履历同事务 
     const stale = await h.app.inject({ method: 'PUT', url: `/api/v2/equipment/${item.id}`, headers: authHeaders(engineer), payload: updateBody(item, { name: '过期更新' }) });
     expect(stale.statusCode).toBe(409);
     expect(stale.json()).toMatchObject({ success: false, error: { code: ERROR_CODES.VERSION_CONFLICT } });
-    const cnt = await h.pool.query(`SELECT count(*)::int AS c FROM equipment_history WHERE equipment_id = $1`, [item.id]);
+    const cnt = await h.pool.query(`SELECT count(*)::int AS c FROM medical_equipment_history WHERE medical_equipment_id = $1`, [item.id]);
     expect(cnt.rows[0].c).toBe(2);
 
     const created2 = await createEq(engineer, createBody());
@@ -203,9 +204,9 @@ describe('equipment 集成：医械 CRUD + 乐观锁 + 幂等 + 履历同事务 
       h.app.inject({ method: 'PUT', url: `/api/v2/equipment/${item2.id}`, headers: authHeaders(admin), payload: updateBody(item2, { name: '并发 B' }) }),
     ]);
     expect([a.statusCode, b.statusCode].sort((x, y) => x - y)).toEqual([200, 409]);
-    const row = await h.pool.query('SELECT version FROM equipment WHERE id = $1', [item2.id]);
+    const row = await h.pool.query('SELECT version FROM medical_equipment WHERE id = $1', [item2.id]);
     expect(row.rows[0].version).toBe(2);
-    const hc = await h.pool.query('SELECT count(*)::int AS c FROM equipment_history WHERE equipment_id = $1', [item2.id]);
+    const hc = await h.pool.query('SELECT count(*)::int AS c FROM medical_equipment_history WHERE medical_equipment_id = $1', [item2.id]);
     expect(hc.rows[0].c).toBe(2);
   });
 
@@ -216,7 +217,7 @@ describe('equipment 集成：医械 CRUD + 乐观锁 + 幂等 + 履历同事务 
     expect(first.statusCode, first.body).toBe(200);
     expect(first.headers['idempotency-replayed']).toBe('false');
     const id = (first.json() as { data: { item: { id: string } } }).data.item.id;
-    const countSql = `SELECT (SELECT count(*)::int FROM equipment WHERE id = $1) AS e, (SELECT count(*)::int FROM equipment_history WHERE equipment_id = $1) AS h, (SELECT count(*)::int FROM audit_logs WHERE entity_id = $1) AS a, (SELECT count(*)::int FROM outbox_events WHERE entity_id = $1) AS o`;
+    const countSql = `SELECT (SELECT count(*)::int FROM medical_equipment WHERE id = $1) AS e, (SELECT count(*)::int FROM medical_equipment_history WHERE medical_equipment_id = $1) AS h, (SELECT count(*)::int FROM audit_logs WHERE entity_id = $1) AS a, (SELECT count(*)::int FROM outbox_events WHERE entity_id = $1) AS o`;
     expect((await h.pool.query(countSql, [id])).rows[0]).toEqual({ e: 1, h: 1, a: 1, o: 1 });
 
     const second = await createEq(engineer, body, key);
@@ -230,45 +231,25 @@ describe('equipment 集成：医械 CRUD + 乐观锁 + 幂等 + 履历同事务 
     expect(mismatch.json()).toMatchObject({ success: false, error: { code: ERROR_CODES.IDEMPOTENCY_MISMATCH } });
   });
 
-  it('非医疗/固定资产只读：创建 assetKind=non_medical/fixed_asset → 422 EQUIPMENT_READONLY_ASSET（不落库）；库内只读记录详情/履历可读但 PUT 422', async () => {
-    for (const kind of ['non_medical', 'fixed_asset']) {
-      const body = createBody({ assetKind: kind });
-      const res = await createEq(engineer, body);
-      expect(res.statusCode).toBe(422);
-      expect(res.json()).toMatchObject({ success: false, error: { code: ERROR_CODES.EQUIPMENT_READONLY_ASSET } });
-      const cnt = await h.pool.query('SELECT count(*)::int AS c FROM equipment WHERE asset_code = $1', [body.assetCode]);
-      expect(cnt.rows[0].c).toBe(0);
-    }
-    // 直接造库内非医/固定资产（模拟历史/导入数据，只读视图）
-    const roIds: string[] = [];
-    for (const kind of ['non_medical', 'fixed_asset']) {
-      const id = `EQ-RO${kind === 'non_medical' ? 'NM' : 'FA'}${Date.now().toString(36)}${seq++}`.toUpperCase().slice(0, 26);
-      const code = assetCode(kind === 'non_medical' ? 'NM' : 'FA');
-      await h.pool.query(
-        `INSERT INTO equipment (id, asset_code, name, asset_kind, category_id, status, version) VALUES ($1, $2, $3, $4, 'other', 'in_stock', 1)`,
-        [id, code, kind === 'non_medical' ? '非医设备' : '固定资产', kind],
-      );
-      roIds.push(id);
-      const detail = await h.app.inject({ method: 'GET', url: `/api/v2/equipment/${id}`, headers: sessionCookie(viewer) });
-      expect(detail.statusCode).toBe(200);
-      expect((detail.json() as { data: { item: { assetKind: string; readOnly: boolean } } }).data.item).toMatchObject({ assetKind: kind, readOnly: true });
-      const hist = await h.app.inject({ method: 'GET', url: `/api/v2/equipment/${id}/history`, headers: sessionCookie(viewer) });
-      expect(hist.statusCode).toBe(200);
-      const put = await h.app.inject({
-        method: 'PUT',
-        url: `/api/v2/equipment/${id}`,
-        headers: authHeaders(engineer),
-        payload: updateBody({ version: 1, name: '只读', categoryId: 'other', status: 'in_stock' }, { name: '尝试修改' }),
-      });
-      expect(put.statusCode).toBe(422);
-      expect(put.json()).toMatchObject({ success: false, error: { code: ERROR_CODES.EQUIPMENT_READONLY_ASSET } });
-    }
-    // 列表按 assetKind 过滤只读视图
-    const list = await h.app.inject({ method: 'GET', url: `/api/v2/equipment?assetKind=fixed_asset&pageSize=100`, headers: sessionCookie(viewer) });
-    expect(list.statusCode).toBe(200);
-    const items = (list.json() as { data: { items: Array<{ id: string; readOnly: boolean }> } }).data.items;
-    expect(items.some((x) => x.id === roIds[1] && x.readOnly)).toBe(true);
-    expect(items.every((x) => x.readOnly)).toBe(true);
+  it('0016 契约：assetKind 字段已移除（创建/更新/列表查询均 400，不落库）；SSR 列表忽略历史 kind 参数', async () => {
+    const body = createBody({ assetKind: 'medical' });
+    const created = await createEq(engineer, body);
+    expect(created.statusCode).toBe(400);
+    const cnt = await h.pool.query('SELECT count(*)::int AS c FROM medical_equipment WHERE asset_code = $1', [body.assetCode]);
+    expect(cnt.rows[0].c).toBe(0);
+
+    const list = await h.app.inject({ method: 'GET', url: '/api/v2/equipment?assetKind=medical', headers: sessionCookie(viewer) });
+    expect(list.statusCode).toBe(400);
+
+    const ok = await createEq(engineer, createBody());
+    expect(ok.statusCode, ok.body).toBe(200);
+    const item = (ok.json() as { data: { item: { id: string; version: number; name: string; categoryId: string; status: string } } }).data.item;
+    const put = await h.app.inject({ method: 'PUT', url: `/api/v2/equipment/${item.id}`, headers: authHeaders(engineer), payload: updateBody(item, { assetKind: 'medical' }) });
+    expect(put.statusCode).toBe(400);
+
+    const page = await h.app.inject({ method: 'GET', url: '/equipment?kind=non_medical&page=1', headers: sessionCookie(viewer) });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('设备台账');
   });
 
   it('约束与校验：资产编码唯一 409；外键/分类不存在 422；保修早于采购 422；未知字段 400；404/400', async () => {

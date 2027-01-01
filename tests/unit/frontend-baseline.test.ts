@@ -78,9 +78,10 @@ describe('S4 布局与模板基线', () => {
   it('base.eta：不再引用已合并的 approval-forms.css；保留 3 个外链 defer 脚本与条件模块 CSS 槽（含 workbenchCss）', () => {
     expect(base).not.toContain('approvalFormsCss');
     expect(base).not.toContain('approval-forms.css');
-    for (const slot of ['approvalsCss', 'masterDataCss', 'equipmentCss', 'noticesCss', 'workordersCss', 'incentiveCss', 'usersCss', 'workbenchCss']) expect(base, `缺少 CSS 槽 ${slot}`).toContain(`it.assets.${slot}`);
-    expect(base).toContain('<% if (it.assets.workbenchCss) { %>');
-    expect(base).toContain('<link rel="stylesheet" href="<%= it.assets.workbenchCss %>">');
+    for (const slot of ['approvalsCss', 'masterDataCss', 'equipmentCss', 'nonMedicalCss', 'terminalsCss', 'fixedAssetsCss', 'noticesCss', 'workordersCss', 'incentiveCss', 'usersCss', 'workbenchCss']) expect(base, `缺少 CSS 槽 ${slot}`).toContain(`it.assets.${slot}`);
+    for (const slot of ['nonMedicalCss', 'terminalsCss', 'fixedAssetsCss', 'workbenchCss']) {
+      expect(base).toContain(`<% if (it.assets.${slot}) { %>`); expect(base).toContain(`<link rel="stylesheet" href="<%= it.assets.${slot} %>">`);
+    }
     expect(base.split(/<script\b/i).length - 1).toBe(3);
   });
 

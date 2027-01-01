@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "paths": {
     "/": {
@@ -418,7 +418,7 @@
         "tags": [
           "equipment"
         ],
-        "summary": "设备台账列表（q 搜索 + 分类/科室/状态/资产类型筛选 + 服务端分页）",
+        "summary": "医械台账列表（q 搜索 + 分类/科室/状态筛选 + 服务端分页）",
         "responses": [
           "200",
           "400",
@@ -434,7 +434,7 @@
         "tags": [
           "equipment"
         ],
-        "summary": "新增医疗设备（仅 asset_kind=medical；非医疗/固定资产 422 EQUIPMENT_READONLY_ASSET；同事务写履历 + 审计/outbox）",
+        "summary": "新增医疗设备（同事务写履历 + 审计/outbox）",
         "responses": [
           "200",
           "400",
@@ -452,7 +452,7 @@
         "tags": [
           "equipment"
         ],
-        "summary": "设备详情（含分类/科室/供应商/责任人名称与只读标记）",
+        "summary": "设备详情（含分类/科室/供应商/责任人名称）",
         "responses": [
           "200",
           "400",
@@ -468,7 +468,7 @@
         "tags": [
           "equipment"
         ],
-        "summary": "更新医疗设备（expectedVersion 乐观锁；状态变更/信息更新同事务写履历；非医/固定资产 422）",
+        "summary": "更新医疗设备（expectedVersion 乐观锁；状态变更/信息更新同事务写履历）",
         "responses": [
           "200",
           "400",
@@ -2112,6 +2112,58 @@
         ]
       }
     },
+    "/api/v2/master-data/asset-categories": {
+      "get": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "资产分类列表（q 搜索 + isActive / ledgerType 筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "新增资产分类（id 即分类 code；ledgerType 默认 medical；写操作走命令处理器）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/master-data/asset-categories/{id}": {
+      "put": {
+        "tags": [
+          "master-data"
+        ],
+        "summary": "更新资产分类（expectedVersion 乐观锁；ledgerType 缺省保留原值；isActive=false 即停用）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/api/v2/master-data/departments": {
       "get": {
         "tags": [
@@ -2204,58 +2256,6 @@
           "master-data"
         ],
         "summary": "更新字典项（复合主键自定义乐观锁；isActive=false 即停用）",
-        "responses": [
-          "200",
-          "400",
-          "401",
-          "403",
-          "404",
-          "409",
-          "422",
-          "429"
-        ]
-      }
-    },
-    "/api/v2/master-data/equipment-categories": {
-      "get": {
-        "tags": [
-          "master-data"
-        ],
-        "summary": "设备分类列表（q 搜索 + isActive 筛选 + 服务端分页）",
-        "responses": [
-          "200",
-          "400",
-          "401",
-          "403",
-          "404",
-          "409",
-          "422",
-          "429"
-        ]
-      },
-      "post": {
-        "tags": [
-          "master-data"
-        ],
-        "summary": "新增设备分类（id 即分类 code；写操作走命令处理器）",
-        "responses": [
-          "200",
-          "400",
-          "401",
-          "403",
-          "404",
-          "409",
-          "422",
-          "429"
-        ]
-      }
-    },
-    "/api/v2/master-data/equipment-categories/{id}": {
-      "put": {
-        "tags": [
-          "master-data"
-        ],
-        "summary": "更新设备分类（expectedVersion 乐观锁；isActive=false 即停用）",
         "responses": [
           "200",
           "400",
@@ -4952,7 +4952,7 @@
         "tags": [
           "pages"
         ],
-        "summary": "SSR 设备台账列表（医械/非医/固定资产切换 + 筛选 + 分页）",
+        "summary": "SSR 医械台账列表（筛选 + 分页）",
         "responses": [
           "200"
         ]
@@ -4972,7 +4972,7 @@
         "tags": [
           "pages"
         ],
-        "summary": "SSR 设备详情（含履历时间线；非医/固定资产只读）",
+        "summary": "SSR 设备详情（含履历时间线）",
         "responses": [
           "200"
         ]
@@ -4992,7 +4992,7 @@
         "tags": [
           "pages"
         ],
-        "summary": "SSR 编辑医疗设备表单（非医/固定资产只读 422）",
+        "summary": "SSR 编辑医疗设备表单",
         "responses": [
           "200"
         ]

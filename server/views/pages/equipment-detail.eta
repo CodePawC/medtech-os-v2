@@ -4,12 +4,9 @@
     <h1 id="detail-title"><%= it.equipment.name %></h1>
     <p class="lead">
       <span class="badge badge-<%= it.statusTone %>"><%= it.equipment.statusLabel %></span>
-      <span class="badge badge-muted"><%= it.equipment.assetKindLabel %></span>
+      <span class="badge badge-muted">医疗设备</span>
       <span class="muted">资产编码 <%= it.equipment.assetCode %> · 版本 v<%= it.equipment.version %></span>
     </p>
-<% if (it.readOnlyNotice) { %>
-    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
-<% } %>
   </div>
 <% if (it.editHref) { %>
   <div class="action-bar">
@@ -25,7 +22,6 @@
       <dl class="kv">
         <dt>资产编码</dt><dd><%= it.equipment.assetCode %></dd>
         <dt>设备名称</dt><dd><%= it.equipment.name %></dd>
-        <dt>资产类型</dt><dd><%= it.equipment.assetKindLabel %></dd>
         <dt>设备分类</dt><dd><%= it.equipment.categoryName %></dd>
         <dt>使用科室</dt><dd><%= it.equipment.departmentName ? it.equipment.departmentName : '—' %></dd>
         <dt>供应商</dt><dd><%= it.equipment.supplierName ? it.equipment.supplierName : '—' %></dd>

@@ -13,11 +13,11 @@ import { PERMISSIONS, ROLE_PERMISSION_SEED, ROLE_CODES, hasPermission, type Prin
 
 /**
  * 导航唯一数据源单测（server/shared/nav.ts）：
- * 1) 5 组固定顺序与标题、17 项 key/label/href/icon/permission 完整清单；
- * 2) 图标名 ⊆ nav-icon.eta 的 16 个命名图标（不新增图标名）；
- * 3) buildNavVm：管理员 17 项/底部 5 项；engineer/viewer 种子权限 16 项（无 /users，有 /portal/suppliers）；匿名 2 项；
+ * 1) 5 组固定顺序与标题、20 项 key/label/href/icon/permission 完整清单（0016 起设备资产组 6 项：医械/非医/终端/固定资产台账 + 生命周期 + 报修积分）；
+ * 2) 图标名 ⊆ nav-icon.eta 的 16 个命名图标（不新增图标名；新台账复用 equipment 图标）；
+ * 3) buildNavVm：管理员 20 项/底部 5 项；auditor 20 项；engineer/viewer 种子权限 19 项（无 /users，有 /portal/suppliers 与新台账项）；匿名 2 项；
  *    供应商 2 项（供应商工作台 + 公开门户）与底部 2 项；
- * 4) aria-current：全部路由前缀映射表 + 未知路径不高亮 + /api/health、/api/v2/docs 精确匹配。
+ * 4) aria-current：全部路由前缀映射表 + 未知路径不高亮 + /api/health、/api/v2/docs 精确匹配 + /finance/fixed-assets 仍高亮 finance。
  */
 
 const SEED_PRINCIPAL = (role: keyof typeof ROLE_PERMISSION_SEED): Principal => ({
@@ -30,22 +30,25 @@ const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items.map((item) => ({ ...item, gr
 const allVisibleItems = (vm: ReturnType<typeof buildNavVm>): Array<{ key: string; label: string; href: string; icon: string; current: boolean }> =>
   vm.groups.flatMap((g) => g.items.map((item) => ({ key: item.key, label: item.label, href: item.href, icon: item.icon, current: item.current })));
 
-describe('导航数据源 NAV_GROUPS（5 组固定顺序 + 17 项）', () => {
+describe('导航数据源 NAV_GROUPS（5 组固定顺序 + 20 项）', () => {
   it('5 组固定顺序与标题：总览 / 日常业务 / 设备资产 / 经营协同 / 系统', () => {
     expect(NAV_GROUPS.map((g) => g.id)).toEqual(['overview', 'daily', 'assets', 'collaboration', 'system']);
     expect(NAV_GROUPS.map((g) => g.title)).toEqual(['总览', '日常业务', '设备资产', '经营协同', '系统']);
-    expect(NAV_GROUPS.map((g) => g.items.length)).toEqual([1, 4, 3, 5, 4]);
-    expect(ALL_ITEMS).toHaveLength(17);
+    expect(NAV_GROUPS.map((g) => g.items.length)).toEqual([1, 4, 6, 5, 4]);
+    expect(ALL_ITEMS).toHaveLength(20);
   });
 
-  it('17 项完整清单（key / label / href / icon / permission 与分组）', () => {
+  it('20 项完整清单（key / label / href / icon / permission 与分组）', () => {
     const expected: Array<[string, string, string, string, string | null, string]> = [
       ['home', '工作台', '/', 'home', null, '总览'],
       ['approvals', '审批中心', '/approvals', 'approvals', 'approval:read', '日常业务'],
       ['workorders', '工单池', '/workorders', 'workorders', 'workorder:read', '日常业务'],
       ['inspections', '巡检管理', '/inspections', 'inspections', 'inspection:read', '日常业务'],
       ['notices', '通知公告', '/notices', 'notices', 'notice:read', '日常业务'],
-      ['equipment', '设备台账', '/equipment', 'equipment', 'equipment:read', '设备资产'],
+      ['equipment', '医械台账', '/equipment', 'equipment', 'equipment:read', '设备资产'],
+      ['non-medical-equipment', '非医设备台账', '/non-medical-equipment', 'equipment', 'non_medical_equipment:read', '设备资产'],
+      ['terminals', '终端台账', '/terminals', 'equipment', 'terminal:read', '设备资产'],
+      ['fixed-assets', '固定资产台账', '/fixed-assets', 'equipment', 'fixed_asset:read', '设备资产'],
       ['lifecycle', '生命周期', '/lifecycle', 'lifecycle', 'lifecycle:read', '设备资产'],
       ['incentive', '报修积分', '/incentive', 'incentive', 'incentive:read', '设备资产'],
       ['projects', '项目台账', '/projects', 'projects', 'project:read', '经营协同'],
@@ -65,7 +68,7 @@ describe('导航数据源 NAV_GROUPS（5 组固定顺序 + 17 项）', () => {
       if (item.permission !== null) expect(known.has(item.permission), `${item.key} 权限点未登记`).toBe(true);
     }
     // key 唯一
-    expect(new Set(ALL_ITEMS.map((i) => i.key)).size).toBe(17);
+    expect(new Set(ALL_ITEMS.map((i) => i.key)).size).toBe(20);
   });
 
   it('图标名 ⊆ nav-icon.eta 现有 16 个命名图标（不新增图标名；共 17 个 svg 含 else 兜底）', () => {
@@ -84,7 +87,7 @@ describe('导航数据源 NAV_GROUPS（5 组固定顺序 + 17 项）', () => {
 });
 
 describe('buildNavVm：角色过滤（管理员 / auditor / engineer / viewer / 匿名 / 供应商）', () => {
-  it('管理员（全部权限）：5 组 17 项，含供应商协同与用户管理；底部 5 项顺序 首页/审批/设备/工单/档案', () => {
+  it('管理员（全部权限）：5 组 20 项，含供应商协同与用户管理；底部 5 项顺序 首页/审批/设备/工单/档案', () => {
     const vm = buildNavVm({ principal: SEED_PRINCIPAL(ROLE_CODES.ADMIN), path: '/' });
     expect(vm.groups.map((g) => g.title)).toEqual(['总览', '日常业务', '设备资产', '经营协同', '系统']);
     const items = allVisibleItems(vm);
@@ -95,6 +98,9 @@ describe('buildNavVm：角色过滤（管理员 / auditor / engineer / viewer / 
       '/inspections',
       '/notices',
       '/equipment',
+      '/non-medical-equipment',
+      '/terminals',
+      '/fixed-assets',
       '/lifecycle',
       '/incentive',
       '/projects',
@@ -118,20 +124,23 @@ describe('buildNavVm：角色过滤（管理员 / auditor / engineer / viewer / 
     expect(BOTTOM_NAV_KEYS).toEqual(['home', 'approvals', 'equipment', 'workorders', 'master-data']);
   });
 
-  it('auditor 种子权限（含 users:read + portal:read）：17 项全可见（与管理员同导航）', () => {
+  it('auditor 种子权限（含 users:read + portal:read + 三新台账 read）：20 项全可见（与管理员同导航）', () => {
     const vm = buildNavVm({ principal: SEED_PRINCIPAL(ROLE_CODES.AUDITOR), path: '/approvals' });
     const items = allVisibleItems(vm);
-    expect(items).toHaveLength(17);
+    expect(items).toHaveLength(20);
     expect(items.some((i) => i.href === '/users')).toBe(true);
     expect(items.some((i) => i.href === '/portal/suppliers')).toBe(true);
     expect(items.filter((i) => i.current).map((i) => i.key)).toEqual(['approvals']);
   });
 
-  it('engineer 种子权限：16 项（无用户管理，含供应商协同/公开门户）；空组不渲染', () => {
+  it('engineer 种子权限：19 项（无用户管理，含供应商协同/公开门户与新台账项）；空组不渲染', () => {
     const vm = buildNavVm({ principal: SEED_PRINCIPAL(ROLE_CODES.ENGINEER), path: '/portal/suppliers' });
     const items = allVisibleItems(vm);
-    expect(items).toHaveLength(16);
+    expect(items).toHaveLength(19);
     expect(items.some((i) => i.href === '/users')).toBe(false);
+    expect(items.some((i) => i.href === '/non-medical-equipment')).toBe(true);
+    expect(items.some((i) => i.href === '/terminals')).toBe(true);
+    expect(items.some((i) => i.href === '/fixed-assets')).toBe(true);
     expect(items.some((i) => i.href === '/portal/suppliers')).toBe(true);
     expect(items.some((i) => i.href === '/portal/public')).toBe(true);
     expect(vm.groups.find((g) => g.title === '系统')?.items.map((i) => i.key)).toEqual(['master-data', 'health', 'docs']);
@@ -140,12 +149,15 @@ describe('buildNavVm：角色过滤（管理员 / auditor / engineer / viewer / 
     expect(vm.bottom.map((b) => b.href)).toEqual(['/', '/approvals', '/equipment', '/workorders', '/master-data']);
   });
 
-  it('viewer 种子权限：16 项（无 /users，含 /portal/suppliers）；仅 approval:read 时只保留 工作台+审批中心+公开门户+系统状态+接口文档，底部取 首页+审批', () => {
+  it('viewer 种子权限：19 项（无 /users，含 /portal/suppliers 与新台账项）；仅 approval:read 时只保留 工作台+审批中心+公开门户+系统状态+接口文档，底部取 首页+审批', () => {
     const vm = buildNavVm({ principal: SEED_PRINCIPAL(ROLE_CODES.VIEWER), path: '/projects/PRJ-1' });
     const items = allVisibleItems(vm);
-    expect(items).toHaveLength(16);
+    expect(items).toHaveLength(19);
     expect(items.some((i) => i.href === '/users')).toBe(false);
     expect(items.some((i) => i.href === '/portal/suppliers')).toBe(true);
+    expect(items.some((i) => i.href === '/non-medical-equipment')).toBe(true);
+    expect(items.some((i) => i.href === '/terminals')).toBe(true);
+    expect(items.some((i) => i.href === '/fixed-assets')).toBe(true);
     expect(items.filter((i) => i.current).map((i) => i.key)).toEqual(['projects']);
     // 每个分组只保留可见项；无空组
     for (const g of vm.groups) expect(g.items.length).toBeGreaterThan(0);
@@ -221,6 +233,14 @@ describe('buildNavVm：角色过滤（管理员 / auditor / engineer / viewer / 
     const withPortal = { ...principal, permissions: [PERMISSIONS.PORTAL_READ] };
     expect(hasPermission(withPortal, PERMISSIONS.PORTAL_READ)).toBe(true);
     expect(allVisibleItems(buildNavVm({ principal: withPortal, path: '/' })).some((i) => i.href === '/portal/suppliers')).toBe(true);
+    // 0016：三个新台账权限点各自独立控制对应菜单项
+    for (const [perm, href] of [
+      [PERMISSIONS.NON_MEDICAL_EQUIPMENT_READ, '/non-medical-equipment'],
+      [PERMISSIONS.TERMINAL_READ, '/terminals'],
+      [PERMISSIONS.FIXED_ASSET_READ, '/fixed-assets'],
+    ] as const) {
+      expect(allVisibleItems(buildNavVm({ principal: { ...principal, permissions: [perm] }, path: '/' })).some((i) => i.href === href), perm).toBe(true);
+    }
   });
 });
 
@@ -243,6 +263,12 @@ describe('buildNavVm：aria-current 路径映射', () => {
     ['/notices/N-1/edit', 'notices'],
     ['/equipment', 'equipment'],
     ['/equipment/EQ-1', 'equipment'],
+    ['/non-medical-equipment', 'non-medical-equipment'],
+    ['/non-medical-equipment/NME-1', 'non-medical-equipment'],
+    ['/terminals', 'terminals'],
+    ['/terminals/TRM-1', 'terminals'],
+    ['/fixed-assets', 'fixed-assets'],
+    ['/fixed-assets/FAC-1', 'fixed-assets'],
     ['/lifecycle', 'lifecycle'],
     ['/lifecycle/spare-parts', 'lifecycle'],
     ['/incentive', 'incentive'],
@@ -258,6 +284,7 @@ describe('buildNavVm：aria-current 路径映射', () => {
     ['/negotiations/NEG-1/room', 'negotiations'],
     ['/finance', 'finance'],
     ['/finance/budgets', 'finance'],
+    ['/finance/fixed-assets', 'finance'],
     ['/finance/fixed-assets/FA-1', 'finance'],
     ['/finance/invoices/new', 'finance'],
     ['/portal', 'portal'],
@@ -293,7 +320,7 @@ describe('buildNavVm：aria-current 路径映射', () => {
     for (const [path, key] of cases) expect(resolveNavCurrentKey(path), path).toBe(key);
   });
 
-  it('buildNavVm：仅当前项 current=true（管理员）；公开门户与供应商协同独立高亮；/portal/suppliers 不高亮公开门户', () => {
+  it('buildNavVm：仅当前项 current=true（管理员）；公开门户与供应商协同独立高亮；/portal/suppliers 不高亮公开门户；/finance/fixed-assets 高亮 finance 而非 fixed-assets', () => {
     const admin = SEED_PRINCIPAL(ROLE_CODES.ADMIN);
     for (const path of ['/portal/suppliers', '/portal/announcements', '/portal']) {
       const vm = buildNavVm({ principal: admin, path });
@@ -306,6 +333,14 @@ describe('buildNavVm：aria-current 路径映射', () => {
     for (const path of ['/projects', '/key-projects', '/tenders/1']) {
       const vm = buildNavVm({ principal: admin, path });
       expect(vm.groups.flatMap((g) => g.items).filter((i) => i.current).map((i) => i.key), path).toEqual(['projects']);
+    }
+    for (const path of ['/finance/fixed-assets', '/finance/fixed-assets/FA-1']) {
+      const vm = buildNavVm({ principal: admin, path });
+      expect(vm.groups.flatMap((g) => g.items).filter((i) => i.current).map((i) => i.key), path).toEqual(['finance']);
+    }
+    for (const path of ['/non-medical-equipment', '/non-medical-equipment/NME-1', '/terminals/TRM-1', '/fixed-assets/FAC-1']) {
+      const vm = buildNavVm({ principal: admin, path });
+      expect(vm.groups.flatMap((g) => g.items).filter((i) => i.current).map((i) => i.key), path).toEqual([resolveNavCurrentKey(path)]);
     }
     // 未知路径不高亮；底部导航同键高亮
     const unknown = buildNavVm({ principal: admin, path: '/change-password' });

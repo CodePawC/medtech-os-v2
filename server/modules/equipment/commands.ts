@@ -1,7 +1,7 @@
 /**
  * equipment 写命令（全部走 kernel/command 的 runCommand：事务 + 行锁 + version 乐观锁 +
- * 幂等键 + 审计/outbox 同事务；医械新增/编辑/状态变更同事务写 equipment_history）。SQL 只出现在 repository.ts。
- * 写接口仅接受 asset_kind='medical'：非医疗设备/固定资产只读，422 EQUIPMENT_READONLY_ASSET。
+ * 幂等键 + 审计/outbox 同事务；医械新增/编辑/状态变更同事务写 medical_equipment_history）。SQL 只出现在 repository.ts。
+ * 0016 起医械台账独立为 medical_equipment：本模块写接口只操作医械台账（非医/终端/固定资产在各自模块）。
  */
 import type pg from 'pg';
 import { randomUUID } from 'node:crypto';
@@ -9,7 +9,7 @@ import { runCommand } from '../../kernel/command.js';
 import { AppError, ERROR_CODES, conflict, isUniqueViolation, unprocessable } from '../../shared/errors.js';
 import { HTTP_STATUS } from '../../config/constants.js';
 import type { RequestPrincipal } from '../../shared/request-auth.js';
-import { EQUIPMENT_COMMANDS, EQUIPMENT_ENTITY, EQUIPMENT_ID_PREFIX, type AssetKind } from './constants.js';
+import { EQUIPMENT_COMMANDS, EQUIPMENT_ENTITY, EQUIPMENT_ID_PREFIX } from './constants.js';
 import * as repo from './repository.js';
 import type { CommandDeps, CommandResultRef, RequestCtx } from './types.js';
 import type { CreateEquipmentBody, UpdateEquipmentBody } from './schema.js';
@@ -40,10 +40,6 @@ function isFkViolation(err: unknown): boolean {
 
 function notFound(): AppError {
   return new AppError(ERROR_CODES.EQUIPMENT_NOT_FOUND, HTTP_STATUS.notFound, '设备台账记录不存在');
-}
-
-function readOnly(): AppError {
-  return unprocessable(ERROR_CODES.EQUIPMENT_READONLY_ASSET, '非医疗设备/固定资产为只读视图，不支持新增或修改');
 }
 
 function versionConflict(expectedVersion: number): AppError {
@@ -89,7 +85,6 @@ export class EquipmentCommands {
   }
 
   async create(principal: RequestPrincipal, body: CreateEquipmentBody, reqCtx: RequestCtx): Promise<CommandResultRef> {
-    if ((body.assetKind as AssetKind) !== 'medical') throw readOnly();
     const res = await runCommand(
       this.runDeps,
       {
@@ -97,7 +92,6 @@ export class EquipmentCommands {
         operatorName: principal.displayName,
         assetCode: body.assetCode,
         name: body.name,
-        assetKind: body.assetKind,
         categoryId: body.categoryId,
         departmentId: nullIfEmpty(body.departmentId),
         supplierId: nullIfEmpty(body.supplierId),
@@ -121,7 +115,6 @@ export class EquipmentCommands {
               id,
               assetCode: cmd.assetCode,
               name: cmd.name,
-              assetKind: cmd.assetKind,
               categoryId: cmd.categoryId,
               departmentId: cmd.departmentId,
               supplierId: cmd.supplierId,
@@ -189,9 +182,8 @@ export class EquipmentCommands {
       {
         name: EQUIPMENT_COMMANDS.UPDATE,
         async execute(tx, cmd) {
-          const locked = await tx.lockById<repo.EquipmentRow>('equipment', cmd.equipmentId);
+          const locked = await tx.lockById<repo.EquipmentRow>('medical_equipment', cmd.equipmentId);
           if (!locked) throw notFound();
-          if ((locked.asset_kind as AssetKind) !== 'medical') throw readOnly();
           if (locked.version !== cmd.expectedVersion) throw versionConflict(cmd.expectedVersion);
           const fields = repo.equipmentFieldsSet({
             name: cmd.name,
@@ -211,7 +203,7 @@ export class EquipmentCommands {
           });
           let newVersion: number;
           try {
-            newVersion = await tx.updateWithVersion('equipment', cmd.equipmentId, locked.version, fields.setSql, fields.params);
+            newVersion = await tx.updateWithVersion('medical_equipment', cmd.equipmentId, locked.version, fields.setSql, fields.params);
           } catch (err) {
             const fk = fkError(err);
             if (fk) throw fk;

@@ -1,6 +1,6 @@
 /**
  * equipment 数据访问层：本模块唯一允许出现 SQL 的位置（蓝图 §2.2 硬规则 2）。
- * 设备台账 equipment（asset_kind 区分 medical/non_medical/fixed_asset）+ 设备履历 equipment_history。
+ * 医械台账 medical_equipment（0016 由 equipment 改名；id EQ-）+ 设备履历 medical_equipment_history。
  * 所有函数接受 pg.Pool（只读查询）或 pg.PoolClient（runCommand 事务内读写）。
  */
 import type pg from 'pg';
@@ -11,7 +11,6 @@ export interface EquipmentRow {
   id: string;
   asset_code: string;
   name: string;
-  asset_kind: string;
   category_id: string;
   category_name?: string;
   department_id: string | null;
@@ -36,7 +35,7 @@ export interface EquipmentRow {
 
 export interface EquipmentHistoryRow {
   id: string;
-  equipment_id: string;
+  medical_equipment_id: string;
   equipment_version: number;
   action: string;
   from_status: string | null;
@@ -50,20 +49,20 @@ export interface EquipmentHistoryRow {
 }
 
 const EQ_SELECT = `
-  SELECT e.id, e.asset_code, e.name, e.asset_kind, e.category_id, c.name AS category_name,
+  SELECT e.id, e.asset_code, e.name, e.category_id, c.name AS category_name,
          e.department_id, d.name AS department_name, e.supplier_id, s.name AS supplier_name,
          e.responsible_staff_id, st.name AS responsible_staff_name,
          e.model, e.serial_no, e.manufacturer, e.status, e.location,
          e.purchase_amount::text AS purchase_amount, e.purchased_at, e.warranty_until, e.remark,
          e.version, e.created_at, e.updated_at
-    FROM equipment e
-    JOIN equipment_categories c ON c.id = e.category_id
+    FROM medical_equipment e
+    JOIN asset_categories c ON c.id = e.category_id
     LEFT JOIN departments d ON d.id = e.department_id
     LEFT JOIN suppliers s ON s.id = e.supplier_id
     LEFT JOIN staff st ON st.id = e.responsible_staff_id`;
 
 const HISTORY_COLS =
-  'id, equipment_id, equipment_version, action, from_status, to_status, operator_id, operator_name, comment, decided_at, created_at, updated_at';
+  'id, medical_equipment_id, equipment_version, action, from_status, to_status, operator_id, operator_name, comment, decided_at, created_at, updated_at';
 
 function escapeLike(q: string): string {
   return q.trim().replace(/[\\%_]/g, '\\$&');
@@ -76,7 +75,6 @@ export interface ListFilter {
   readonly categoryId?: string;
   readonly departmentId?: string;
   readonly status?: string;
-  readonly assetKind?: string;
   readonly limit: number;
   readonly offset: number;
 }
@@ -88,7 +86,6 @@ export async function listEquipment(db: Db, f: ListFilter): Promise<{ rows: Equi
     params.push(value);
     where.push(sql.replace('?', `$${params.length}`));
   };
-  if (f.assetKind !== undefined) add('e.asset_kind = ?', f.assetKind);
   if (f.categoryId !== undefined) add('e.category_id = ?', f.categoryId);
   if (f.departmentId !== undefined) add('e.department_id = ?', f.departmentId);
   if (f.status !== undefined) add('e.status = ?', f.status);
@@ -98,7 +95,7 @@ export async function listEquipment(db: Db, f: ListFilter): Promise<{ rows: Equi
     where.push(`(e.asset_code ILIKE $${idx} OR e.name ILIKE $${idx} OR e.model ILIKE $${idx} OR e.serial_no ILIKE $${idx} OR e.manufacturer ILIKE $${idx})`);
   }
   const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
-  const total = await db.query<{ c: string }>(`SELECT count(*)::text AS c FROM equipment e ${clause}`, params);
+  const total = await db.query<{ c: string }>(`SELECT count(*)::text AS c FROM medical_equipment e ${clause}`, params);
   const res = await db.query<EquipmentRow>(
     `${EQ_SELECT} ${clause} ORDER BY e.updated_at DESC, e.id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
     [...params, f.limit, f.offset],
@@ -113,7 +110,7 @@ export async function findEquipmentById(db: Db, id: string): Promise<EquipmentRo
 
 export async function listEquipmentHistory(db: Db, equipmentId: string): Promise<EquipmentHistoryRow[]> {
   const res = await db.query<EquipmentHistoryRow>(
-    `SELECT ${HISTORY_COLS} FROM equipment_history WHERE equipment_id = $1 ORDER BY decided_at ASC, id ASC`,
+    `SELECT ${HISTORY_COLS} FROM medical_equipment_history WHERE medical_equipment_id = $1 ORDER BY decided_at ASC, id ASC`,
     [equipmentId],
   );
   return res.rows;
@@ -127,7 +124,7 @@ export interface OptionRow {
 }
 
 export async function listCategoryOptions(db: Db): Promise<OptionRow[]> {
-  const res = await db.query<OptionRow>(`SELECT id, name FROM equipment_categories WHERE is_active = true ORDER BY sort_order ASC, id ASC`);
+  const res = await db.query<OptionRow>(`SELECT id, name FROM asset_categories WHERE is_active = true AND ledger_type = 'medical' ORDER BY sort_order ASC, id ASC`);
   return res.rows;
 }
 
@@ -152,7 +149,6 @@ export interface InsertEquipmentInput {
   readonly id: string;
   readonly assetCode: string;
   readonly name: string;
-  readonly assetKind: string;
   readonly categoryId: string;
   readonly departmentId: string | null;
   readonly supplierId: string | null;
@@ -170,18 +166,17 @@ export interface InsertEquipmentInput {
 
 export async function insertEquipment(client: pg.PoolClient, i: InsertEquipmentInput): Promise<EquipmentRow> {
   const res = await client.query<EquipmentRow>(
-    `INSERT INTO equipment
-       (id, asset_code, name, asset_kind, category_id, department_id, supplier_id, responsible_staff_id,
+    `INSERT INTO medical_equipment
+       (id, asset_code, name, category_id, department_id, supplier_id, responsible_staff_id,
         model, serial_no, manufacturer, status, location, purchase_amount, purchased_at, warranty_until, remark, version)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::numeric, $15::timestamptz, $16::timestamptz, $17, 1)
-     RETURNING id, asset_code, name, asset_kind, category_id, department_id, supplier_id, responsible_staff_id,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::numeric, $14::timestamptz, $15::timestamptz, $16, 1)
+     RETURNING id, asset_code, name, category_id, department_id, supplier_id, responsible_staff_id,
                model, serial_no, manufacturer, status, location, purchase_amount::text AS purchase_amount,
                purchased_at, warranty_until, remark, version, created_at, updated_at`,
     [
       i.id,
       i.assetCode,
       i.name,
-      i.assetKind,
       i.categoryId,
       i.departmentId,
       i.supplierId,
@@ -258,8 +253,8 @@ export interface InsertHistoryInput {
 
 export async function insertEquipmentHistory(client: pg.PoolClient, h: InsertHistoryInput): Promise<void> {
   await client.query(
-    `INSERT INTO equipment_history
-       (equipment_id, equipment_version, action, from_status, to_status, operator_id, operator_name, comment)
+    `INSERT INTO medical_equipment_history
+       (medical_equipment_id, equipment_version, action, from_status, to_status, operator_id, operator_name, comment)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
     [h.equipmentId, h.equipmentVersion, h.action, h.fromStatus, h.toStatus, h.operatorId, h.operatorName, h.comment],
   );

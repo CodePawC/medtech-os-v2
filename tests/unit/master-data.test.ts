@@ -14,6 +14,7 @@ import {
   departmentFormSchema,
   dictionaryFormSchema,
   dictionaryKeyParamSchema,
+  listCategoriesQuerySchema,
   listDepartmentsQuerySchema,
   listDictionariesQuerySchema,
   listStaffQuerySchema,
@@ -114,6 +115,7 @@ const CAT_ROW: CategoryRow = {
   name: '影像设备',
   description: 'DR/CT',
   sort_order: 1,
+  ledger_type: 'medical',
   is_active: true,
   version: 1,
   created_at: NOW,
@@ -174,13 +176,23 @@ describe('master-data schema：.strict() 与字段校验', () => {
     expect(listDictionariesQuerySchema.safeParse({ category: 'Bad' }).success).toBe(false);
   });
 
-  it('设备分类：id 即 code（小写字母开头）；创建/更新校验', () => {
-    expect(createCategoryBodySchema.parse({ id: 'us_ultrasound', name: '超声' })).toMatchObject({ description: '', sortOrder: 0 });
+  it('资产分类：id 即 code（小写字母开头）；ledgerType 默认 medical / 合法三值 / 非法拒绝；创建/更新校验；列表按 ledgerType 筛选', () => {
+    expect(createCategoryBodySchema.parse({ id: 'us_ultrasound', name: '超声' })).toMatchObject({ description: '', sortOrder: 0, ledgerType: 'medical' });
+    expect(createCategoryBodySchema.parse({ id: 'nm_hvac', name: '空调通风', ledgerType: 'non_medical' })).toMatchObject({ ledgerType: 'non_medical' });
+    expect(createCategoryBodySchema.parse({ id: 'term_desktop', name: '台式电脑', ledgerType: 'terminal' })).toMatchObject({ ledgerType: 'terminal' });
+    expect(createCategoryBodySchema.safeParse({ id: 'x_cat', name: '非法类型', ledgerType: 'fixed_asset' }).success).toBe(false);
     expect(createCategoryBodySchema.safeParse({ id: 'Imaging', name: '影像' }).success).toBe(false);
     expect(createCategoryBodySchema.safeParse({ id: 'a', name: '影像' }).success).toBe(false);
     expect(createCategoryBodySchema.safeParse({ id: 'imaging', name: '影像', extra: true }).success).toBe(false);
     expect(updateCategoryBodySchema.safeParse({ expectedVersion: 2, name: '影像设备', isActive: false }).success).toBe(true);
+    expect(updateCategoryBodySchema.parse({ expectedVersion: 2, name: '影像设备', isActive: false })).not.toHaveProperty('ledgerType');
+    expect(updateCategoryBodySchema.parse({ expectedVersion: 2, name: '空调通风', ledgerType: 'non_medical' })).toMatchObject({ ledgerType: 'non_medical' });
+    expect(updateCategoryBodySchema.safeParse({ expectedVersion: 2, name: '影像设备', ledgerType: 'bad' }).success).toBe(false);
     expect(updateCategoryBodySchema.safeParse({ name: '影像设备' }).success).toBe(false);
+    expect(listCategoriesQuerySchema.parse({ ledgerType: 'non_medical' })).toMatchObject({ ledgerType: 'non_medical', page: 1, pageSize: 20 });
+    expect(listCategoriesQuerySchema.parse({})).toEqual({ page: 1, pageSize: 20 });
+    expect(listCategoriesQuerySchema.safeParse({ ledgerType: 'fixed_asset' }).success).toBe(false);
+    expect(listCategoriesQuerySchema.safeParse({ foo: 'bar' }).success).toBe(false);
   });
 
   it('列表查询：page/pageSize 强制转换与范围；isActive 字符串转布尔；未知参数拒绝', () => {
@@ -209,6 +221,9 @@ describe('master-data schema：.strict() 与字段校验', () => {
     expect(supplierFormSchema.safeParse({ code: 'S1', name: '供应商' }).success).toBe(true);
     expect(dictionaryFormSchema.safeParse({ category: 'device_category', code: 'ct', label: 'CT' }).success).toBe(true);
     expect(categoryFormSchema.safeParse({ id: 'imaging', name: '影像' }).success).toBe(true);
+    expect(categoryFormSchema.parse({ id: 'nm_hvac', name: '空调通风' })).toMatchObject({ ledgerType: 'medical' });
+    expect(categoryFormSchema.parse({ id: 'nm_hvac', name: '空调通风', ledgerType: 'non_medical' })).toMatchObject({ ledgerType: 'non_medical' });
+    expect(categoryFormSchema.safeParse({ id: 'nm_hvac', name: '空调通风', ledgerType: 'bad' }).success).toBe(false);
     expect(deactivateFormSchema.safeParse({ expectedVersion: '3' }).success).toBe(true);
     expect(deactivateFormSchema.safeParse({}).success).toBe(false);
   });
@@ -246,7 +261,8 @@ describe('master-data view-model：行 → 视图（Asia/Shanghai 时间、启�
     expect(toStaffView({ ...STAFF_ROW, department_id: null, department_name: undefined })).toMatchObject({ departmentId: null, departmentName: null });
     expect(toSupplierView(SUPPLIER_ROW)).toMatchObject({ id: 'SUP-ABCDEF123456', code: 'S1', address: '上海' });
     expect(toDictionaryView(DICT_ROW)).toMatchObject({ category: 'device_category', code: 'imaging', label: '影像设备' });
-    expect(toCategoryView(CAT_ROW)).toMatchObject({ id: 'imaging', name: '影像设备', description: 'DR/CT' });
+    expect(toCategoryView(CAT_ROW)).toMatchObject({ id: 'imaging', name: '影像设备', description: 'DR/CT', ledgerType: 'medical' });
+    expect(toCategoryView({ ...CAT_ROW, id: 'term_pda', name: 'PDA/手持终端', ledger_type: 'terminal' })).toMatchObject({ ledgerType: 'terminal' });
   });
 });
 
@@ -299,7 +315,20 @@ describe('master-data page-model：分区页 VM 纯函数', () => {
     const dict = dictionaryRow(toDictionaryView(DICT_ROW));
     expect(dict).toMatchObject({ title: '影像设备', editHref: '/master-data?tab=dictionaries&edit=device_category%3Aimaging' });
     expect(dict.deactivate?.action).toBe('/master-data/dictionaries/device_category%3Aimaging/deactivate');
-    expect(categoryRow(toCategoryView(CAT_ROW))).toMatchObject({ title: '影像设备', editHref: '/master-data?tab=categories&edit=imaging' });
+    const catRow = categoryRow(toCategoryView(CAT_ROW));
+    expect(catRow).toMatchObject({ title: '影像设备', editHref: '/master-data?tab=categories&edit=imaging' });
+    expect(catRow.rows).toEqual(
+      expect.arrayContaining([
+        { label: '分类编码', value: 'imaging' },
+        { label: '所属台账', value: '医疗设备' },
+      ]),
+    );
+    expect(categoryRow(toCategoryView({ ...CAT_ROW, id: 'nm_hvac', name: '空调通风', ledger_type: 'non_medical' })).rows).toEqual(
+      expect.arrayContaining([{ label: '所属台账', value: '非医设备' }]),
+    );
+    expect(categoryRow(toCategoryView({ ...CAT_ROW, id: 'term_desktop', name: '台式电脑', ledger_type: 'terminal' })).rows).toEqual(
+      expect.arrayContaining([{ label: '所属台账', value: '终端设备' }]),
+    );
   });
 
   it('表单 VM：新增/编辑模式字段、action、expectedVersion、下拉选项', () => {
@@ -324,6 +353,16 @@ describe('master-data page-model：分区页 VM 纯函数', () => {
     });
     const cf = categoryForm('create', null, 'k');
     expect(cf.fields.find((f) => f.name === 'id')).toMatchObject({ readOnly: false });
-    expect(categoryForm('edit', toCategoryView(CAT_ROW), 'k').fields.find((f) => f.name === 'id')).toMatchObject({ readOnly: true });
+    const lt = cf.fields.find((f) => f.name === 'ledgerType');
+    expect(lt).toMatchObject({ type: 'select', value: 'medical' });
+    expect(lt?.options).toEqual([
+      { value: 'medical', label: '医疗设备', selected: true },
+      { value: 'non_medical', label: '非医设备', selected: false },
+      { value: 'terminal', label: '终端设备', selected: false },
+    ]);
+    const cfEdit = categoryForm('edit', toCategoryView({ ...CAT_ROW, id: 'nm_hvac', name: '空调通风', ledger_type: 'non_medical' }), 'k');
+    expect(cfEdit.fields.find((f) => f.name === 'id')).toMatchObject({ readOnly: true });
+    expect(cfEdit.fields.find((f) => f.name === 'ledgerType')).toMatchObject({ value: 'non_medical' });
+    expect(cfEdit.fields.find((f) => f.name === 'ledgerType')?.options?.find((o) => o.value === 'non_medical')).toMatchObject({ selected: true });
   });
 });
