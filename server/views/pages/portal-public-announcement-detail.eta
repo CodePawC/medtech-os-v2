@@ -1,13 +1,15 @@
 <section class="hero portal-detail" aria-labelledby="portal-pub-ann-detail-title">
-  <p><a href="<%= it.backHref %>">← 返回公开公告</a></p>
-  <h1 id="portal-pub-ann-detail-title"><%= it.announcement.title %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.announcement.statusTone %>"><%= it.announcement.statusLabel %></span>
-    <span class="badge badge-muted"><%= it.announcement.categoryLabel %></span>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回公开公告</a></p>
+    <h1 id="portal-pub-ann-detail-title"><%= it.announcement.title %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.announcement.statusTone %>"><%= it.announcement.statusLabel %></span>
+      <span class="badge badge-muted"><%= it.announcement.categoryLabel %></span>
 <% if (it.announcement.isPinned) { %>
-    <span class="badge badge-ok">置顶</span>
+      <span class="badge badge-ok">置顶</span>
 <% } %>
-  </p>
+    </p>
+  </div>
 </section>
 
 <section class="panel" aria-labelledby="portal-pub-ann-info-title">

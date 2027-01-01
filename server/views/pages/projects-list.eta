@@ -1,8 +1,12 @@
 <section class="hero project-hero" aria-labelledby="projects-title">
-  <h1 id="projects-title">项目台账</h1>
-  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个项目</p>
+  <div class="hero-main">
+    <h1 id="projects-title">项目台账</h1>
+    <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个项目</p>
+  </div>
 <% if (it.canWrite) { %>
-  <p><a class="button" href="/projects/new">新建项目</a></p>
+  <div class="hero-actions">
+    <a class="button" href="/projects/new">新建项目</a>
+  </div>
 <% } %>
 </section>
 
@@ -12,7 +16,7 @@
 <% } %>
 </nav>
 
-<section class="panel" aria-labelledby="filter-title">
+<section class="panel filter-panel" aria-labelledby="filter-title">
   <h2 id="filter-title">筛选</h2>
   <form method="get" action="/projects" class="filters">
     <div class="field">
@@ -43,7 +47,9 @@
 <% } %>
       </select>
     </div>
-    <button type="submit" class="button">应用筛选</button>
+    <div class="filter-actions">
+      <button type="submit" class="button">应用筛选</button>
+    </div>
   </form>
 </section>
 
@@ -51,7 +57,7 @@
 <% if (it.rows.length === 0) { %>
   <p class="empty">暂无符合条件的项目。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const row of it.rows) { %>
     <article class="card project-card">
       <div class="card-head">

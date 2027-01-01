@@ -1,7 +1,9 @@
 <section class="hero portal-hero" aria-labelledby="portal-sup-msg-title">
-  <h1 id="portal-sup-msg-title">留言与反馈</h1>
-  <p class="lead"><strong><%= it.binding.displayName %></strong> · 仅本企业留言与反馈</p>
-  <p class="muted">留言可查看院内回复并继续回复；反馈由院内处理（开始处理 → 标记已解决 → 关闭反馈）。</p>
+  <div class="hero-main">
+    <h1 id="portal-sup-msg-title">留言与反馈</h1>
+    <p class="lead"><strong><%= it.binding.displayName %></strong> · 仅本企业留言与反馈</p>
+    <p class="muted">留言可查看院内回复并继续回复；反馈由院内处理（开始处理 → 标记已解决 → 关闭反馈）。</p>
+  </div>
 </section>
 <%~ include("../partials/portal-supplier-nav") %>
 
@@ -14,7 +16,7 @@
 <% if (it.messages.length === 0) { %>
   <p class="empty">暂无留言。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const m of it.messages) { %>
     <article class="card portal-card">
       <div class="card-head">
@@ -41,7 +43,7 @@
 <% if (it.feedback.length === 0) { %>
   <p class="empty">暂无反馈。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const f of it.feedback) { %>
     <article class="card portal-card">
       <div class="card-head">
@@ -68,7 +70,9 @@
   <h2 id="portal-sup-new-msg-title"><%= it.messageForm.title %></h2>
   <form method="post" action="<%= it.messageForm.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.messageForm.idempotencyKey %>">
+    <div class="form-cols">
 <%~ include("../partials/portal-form-fields", { fields: it.messageForm.fields, idPrefix: 'smsg' }) %>
+    </div>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.messageForm.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.messageForm.cancelHref %>">取消</a>
@@ -80,7 +84,9 @@
   <h2 id="portal-sup-new-fb-title"><%= it.feedbackForm.title %></h2>
   <form method="post" action="<%= it.feedbackForm.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.feedbackForm.idempotencyKey %>">
+    <div class="form-cols">
 <%~ include("../partials/portal-form-fields", { fields: it.feedbackForm.fields, idPrefix: 'sfb' }) %>
+    </div>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.feedbackForm.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.feedbackForm.cancelHref %>">取消</a>

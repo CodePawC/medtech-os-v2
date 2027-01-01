@@ -1,10 +1,12 @@
 <section class="hero portal-hero" aria-labelledby="portal-content-title">
-  <p><a href="<%= it.backHref %>">← 返回公开门户</a></p>
-  <h1 id="portal-content-title"><%= it.content.title %></h1>
-  <p class="lead">
-    <span class="badge badge-info"><%= it.content.sectionLabel %></span>
-    <span class="muted">发布时间：<%= it.content.publishedAtLabel %></span>
-  </p>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回公开门户</a></p>
+    <h1 id="portal-content-title"><%= it.content.title %></h1>
+    <p class="lead">
+      <span class="badge badge-info"><%= it.content.sectionLabel %></span>
+      <span class="muted">发布时间：<%= it.content.publishedAtLabel %></span>
+    </p>
+  </div>
 </section>
 
 <section class="panel" aria-labelledby="portal-content-body-title">

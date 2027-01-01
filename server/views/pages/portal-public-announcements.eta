@@ -1,10 +1,12 @@
 <section class="hero portal-hero" aria-labelledby="portal-pub-ann-title">
-  <p><a href="<%= it.backHref %>">← 返回公开门户</a></p>
-  <h1 id="portal-pub-ann-title">公开公告</h1>
-  <p class="lead">共 <strong><%= it.total %></strong> 条公开公告（仅展示已发布且在有效窗口内的公开公告）。</p>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回公开门户</a></p>
+    <h1 id="portal-pub-ann-title">公开公告</h1>
+    <p class="lead">共 <strong><%= it.total %></strong> 条公开公告（仅展示已发布且在有效窗口内的公开公告）。</p>
+  </div>
 </section>
 
-<section class="panel" aria-labelledby="portal-pub-ann-filter-title">
+<section class="panel filter-panel" aria-labelledby="portal-pub-ann-filter-title">
   <h2 id="portal-pub-ann-filter-title">筛选</h2>
   <form method="get" action="/portal/public/announcements" class="filters">
     <div class="field">
@@ -27,7 +29,9 @@
 <% } %>
       </select>
     </div>
-    <button type="submit" class="button">应用筛选</button>
+    <div class="filter-actions">
+      <button type="submit" class="button">应用筛选</button>
+    </div>
   </form>
 </section>
 
@@ -35,7 +39,7 @@
 <% if (it.rows.length === 0) { %>
   <p class="empty">暂无符合条件的公开公告。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const a of it.rows) { %>
     <article class="card portal-card<%= a.isPinned ? ' portal-pinned' : '' %>">
       <div class="card-head">

@@ -1,7 +1,9 @@
 <section class="hero portal-hero" aria-labelledby="portal-sup-profile-title">
-  <h1 id="portal-sup-profile-title">企业档案与资质</h1>
-  <p class="lead"><strong><%= it.profile.displayName %></strong> · 供应商编码 <strong><%= it.profile.supplierCode %></strong> · 当前用户：<strong><%= it.principalName %></strong></p>
-  <p class="muted">仅展示本企业协同档案与资质；供应商身份由服务端按登录账号解析，不接受客户端传入的供应商编号。</p>
+  <div class="hero-main">
+    <h1 id="portal-sup-profile-title">企业档案与资质</h1>
+    <p class="lead"><strong><%= it.profile.displayName %></strong> · 供应商编码 <strong><%= it.profile.supplierCode %></strong> · 当前用户：<strong><%= it.principalName %></strong></p>
+    <p class="muted">仅展示本企业协同档案与资质；供应商身份由服务端按登录账号解析，不接受客户端传入的供应商编号。</p>
+  </div>
 </section>
 <%~ include("../partials/portal-supplier-nav") %>
 
@@ -29,7 +31,7 @@
 <% if (it.qualifications.length === 0) { %>
   <p class="empty">尚未登记企业资质。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const q of it.qualifications) { %>
     <article class="card portal-card">
       <div class="card-head">
@@ -56,7 +58,9 @@
   <p class="hint">资质到期前 30 天进入工作台提醒；到期日不得早于发证日。</p>
   <form method="post" action="<%= it.form.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.form.idempotencyKey %>">
+    <div class="form-cols">
 <%~ include("../partials/portal-form-fields", { fields: it.form.fields, idPrefix: 'sq' }) %>
+    </div>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.form.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.form.cancelHref %>">取消</a>
