@@ -2,7 +2,7 @@
   <div class="hero-main">
     <h1 id="equipment-title">设备台账</h1>
     <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 当前视图：<strong><%= it.kindLabel %></strong> · 共 <strong><%= it.total %></strong> 条</p>
-    <p class="muted">医械台账可新增/编辑/状态变更（履历同事务记录）；非医疗设备与固定资产为只读视图。</p>
+    <p class="muted">医械台账可新增/编辑/状态变更；非医疗设备与固定资产为只读视图。</p>
   </div>
 <% if (it.canWrite) { %>
   <div class="hero-actions"><a class="button" href="/equipment/new">新增医疗设备</a></div>

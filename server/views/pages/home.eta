@@ -68,6 +68,9 @@
     <p class="lead">已登录：<strong><%= it.user.displayName %></strong></p>
   </div>
   <div class="hero-actions">
+<% if (it.workbench.canCreate) { %>
+    <a class="button button-primary" href="/approvals/new">发起申请</a>
+<% } %>
     <form method="post" action="/logout" class="inline-form">
       <button type="submit" class="button">退出登录</button>
     </form>
@@ -164,6 +167,7 @@
     </section>
 <% } %>
 
+<% if (it.workbench.entries.length > 0) { %>
     <section class="panel workbench-entries-panel" aria-labelledby="entries-title">
       <h2 id="entries-title">模块入口</h2>
       <div class="workbench-entries">
@@ -172,6 +176,7 @@
 <% } %>
       </div>
     </section>
+<% } %>
   </div>
 
   <details class="panel workbench-status">

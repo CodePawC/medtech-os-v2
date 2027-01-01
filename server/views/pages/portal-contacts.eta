@@ -2,7 +2,7 @@
   <div class="hero-main">
     <h1 id="portal-contacts-title">联系渠道与资质到期提醒</h1>
     <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 公开联系渠道 <strong><%= it.contacts.length %></strong> 条 · 即将到期/已过期资质 <strong><%= it.reminders.length %></strong> 条</p>
-    <p class="muted">联系渠道仅包含公开办公信息（科室/办公电话/办公邮箱/服务时间），不含个人隐私；资质到期阈值 30 天（服务端按北京时间计算）。</p>
+    <p class="muted">联系渠道仅包含公开办公信息（科室/办公电话/办公邮箱/服务时间），不含个人隐私；资质到期阈值 30 天。</p>
   </div>
   <div class="hero-actions">
     <a class="button button-secondary" href="/portal">门户内容管理</a>
@@ -65,7 +65,7 @@
   </form>
 </section>
 <% } else { %>
-<p class="readonly-notice" role="note">当前角色仅可查看联系渠道与到期提醒；新增联系渠道需要 portal:write 权限（管理员）。</p>
+<p class="readonly-notice" role="note">当前角色仅可查看联系渠道与到期提醒；新增联系渠道需要管理员权限。</p>
 <% } %>
 
 <section class="panel" aria-labelledby="portal-reminders-title">

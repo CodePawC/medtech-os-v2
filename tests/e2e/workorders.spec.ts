@@ -130,13 +130,13 @@ test.describe('S3-b 工单（engineer 报修/编辑 → admin 派工 → enginee
     });
     page.on('pageerror', (err) => consoleErrors.push(err.message));
 
-    // ---- engineer：登录 → 工作台工单池入口与报修入口 ----
+    // ---- engineer：登录 → 工作台工单池入口（首页不再有报修入口，报修入口在工单池列表页）----
     await login(page, ENG.username);
     const homeRes = await page.goto('/');
     expect(homeRes?.status()).toBe(200);
     assertCsp(homeRes, '/');
     await expect(page.locator('a[href="/workorders"]').first()).toBeVisible();
-    await expect(page.locator('a[href="/workorders/new"]').first()).toBeVisible();
+    await expect(page.locator('a[href="/workorders/new"]')).toHaveCount(0);
     await expect(page.locator('section[aria-labelledby="workorders-title"]')).toContainText('工单池');
     await assertCleanHtml(page, '/');
 

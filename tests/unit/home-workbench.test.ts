@@ -81,6 +81,9 @@ describe('首页视图模型：匿名 / mustChangePassword', () => {
     expect(vm.dbLabel).toBe('PostgreSQL 已连接');
     expect(vm.checks).toHaveLength(4);
     expect(vm.assets.approvalsCss).toBeUndefined();
+    // 匿名导航 VM：仅 工作台 + 公开门户（底部 2 项）；空组不渲染
+    expect(vm.nav.groups.map((g) => [g.title, g.items.map((i) => i.label)])).toEqual([['总览', ['工作台']], ['经营协同', ['公开门户']]]);
+    expect(vm.nav.bottom.map((b) => b.href)).toEqual(['/', '/portal/public']);
     const down = buildHomeViewModel(ENV, false, null);
     expect(down.statusState).toBe('warn');
     expect(down.statusLabel).toBe('数据库不可用');
@@ -99,6 +102,8 @@ describe('首页视图模型：匿名 / mustChangePassword', () => {
     expect(vm.user).toEqual({ displayName: '系统管理员', mustChangePassword: true });
     expect(vm.workbench).toBeNull();
     expect(vm.assets.approvalsCss).toBeUndefined();
+    // mustChangePassword：最小导航（等价匿名，仅 工作台 + 公开门户），不暴露模块
+    expect(vm.nav.groups.flatMap((g) => g.items.map((i) => i.href))).toEqual(['/', '/portal/public']);
   });
 });
 
@@ -134,36 +139,25 @@ describe('首页视图模型：工作台', () => {
     expect(wb.allSubmittedHref).toBe('/approvals?tab=my_submitted');
   });
 
-  it('模块入口按权限预计算：engineer 含发起申请/通知公告/工单池/报修/S5 模块/修改密码；viewer 无发起申请/报修入口；空态链接随 canCreate 变化；无 notice:read 不展示公告入口', () => {
+  it('模块入口由导航可见项推导：engineer/viewer 含通知公告/工单池/巡检管理/生命周期/项目台账/阳光议价/财务管理/报修积分/公开门户/系统状态/接口文档；无发起申请/报修/修改密码；空态链接随 canCreate 变化；无 notice:read 不展示公告入口', () => {
     const eng = buildHomeWorkbenchView({ principal: ENGINEER, pending: list([]), submitted: list([]), noticeUnread: 3, workorderTotal: 4 });
     expect(eng.canCreate).toBe(true);
     expect(eng.entries.map((e) => e.href)).toEqual([
       '/approvals',
-      '/approvals/new',
-      '/notices',
       '/workorders',
-      '/workorders/new',
       '/inspections',
+      '/notices',
       '/lifecycle',
-      '/projects',
-      '/finance',
-      '/negotiations',
-      '/portal/public',
       '/incentive',
+      '/projects',
+      '/negotiations',
+      '/finance',
+      '/portal/public',
       '/api/health',
       '/api/v2/docs',
-      '/change-password',
     ]);
-    expect(eng.entries.find((e) => e.href === '/notices')?.label).toBe('通知公告（未读 3）');
-    expect(eng.entries.find((e) => e.href === '/workorders')?.label).toBe('工单池（4）');
-    expect(eng.entries.find((e) => e.href === '/workorders/new')?.label).toBe('报修');
-    expect(eng.entries.find((e) => e.href === '/inspections')?.label).toBe('巡检');
-    expect(eng.entries.find((e) => e.href === '/lifecycle')?.label).toBe('全生命周期');
-    expect(eng.entries.find((e) => e.href === '/projects')?.label).toBe('项目');
-    expect(eng.entries.find((e) => e.href === '/finance')?.label).toBe('财务');
-    expect(eng.entries.find((e) => e.href === '/negotiations')?.label).toBe('阳光议价');
-    expect(eng.entries.find((e) => e.href === '/portal/public')?.label).toBe('公开门户');
-    expect(eng.entries.find((e) => e.href === '/incentive')?.label).toBe('报修积分');
+    expect(eng.entries.map((e) => e.label)).toEqual(['审批中心', '工单池（4）', '巡检管理', '通知公告（未读 3）', '生命周期', '报修积分', '项目台账', '阳光议价', '财务管理', '公开门户', '系统状态', '接口文档']);
+    expect(eng.entries.some((e) => e.href === '/approvals/new' || e.href === '/workorders/new' || e.href === '/change-password')).toBe(false);
     expect(eng.notices).toEqual({ canRead: true, unreadCount: 3, href: '/notices', summary: '未读公告 3 条' });
     expect(eng.workorders).toEqual({ canRead: true, total: 4, href: '/workorders', summary: '工单池共 4 条' });
     expect(eng.pending).toMatchObject({ total: 0, isEmpty: true, emptyText: '暂无待办', emptyLinkHref: '/approvals', emptyLinkLabel: '前往审批中心' });
@@ -173,31 +167,28 @@ describe('首页视图模型：工作台', () => {
     expect(viewer.canCreate).toBe(false);
     expect(viewer.entries.map((e) => e.href)).toEqual([
       '/approvals',
-      '/notices',
       '/workorders',
       '/inspections',
+      '/notices',
       '/lifecycle',
-      '/projects',
-      '/finance',
-      '/negotiations',
-      '/portal/public',
       '/incentive',
+      '/projects',
+      '/negotiations',
+      '/finance',
+      '/portal/public',
       '/api/health',
       '/api/v2/docs',
-      '/change-password',
     ]);
-    expect(viewer.entries.find((e) => e.href === '/notices')?.label).toBe('通知公告');
-    expect(viewer.entries.find((e) => e.href === '/workorders')?.label).toBe('工单池');
-    expect(viewer.entries.some((e) => e.href === '/workorders/new')).toBe(false);
+    expect(viewer.entries.map((e) => e.label)).toEqual(['审批中心', '工单池', '巡检管理', '通知公告', '生命周期', '报修积分', '项目台账', '阳光议价', '财务管理', '公开门户', '系统状态', '接口文档']);
     expect(viewer.notices).toEqual({ canRead: true, unreadCount: 0, href: '/notices', summary: '暂无未读公告' });
     expect(viewer.workorders).toEqual({ canRead: true, total: null, href: '/workorders', summary: '暂无工单' });
     expect(viewer.submitted.emptyLinkHref).toBe('/approvals');
     expect(viewer.submitted.emptyLinkLabel).toBe('前往审批中心');
   });
 
-  it('无 auth:change-password / notice:read 权限时不展示对应入口；无 workorder/S5 权限不展示对应入口（公开门户始终展示）；未读/工单查询失败降级为不展示数量', () => {
+  it('无 notice:read 权限时不展示公告入口；无 workorder/S5/设备/档案/门户/用户权限不展示对应入口（公开门户/系统状态/接口文档始终展示）；未读/工单查询失败降级为不展示数量', () => {
     const wb = buildHomeWorkbenchView({ principal: { userId: 'USR-X', role: 'viewer', permissions: ['approval:read'] }, pending: list([]), submitted: list([]), noticeUnread: 5, workorderTotal: 5 });
-    expect(wb.entries.map((e) => e.label)).toEqual(['审批中心', '公开门户', '健康检查', 'API 文档']);
+    expect(wb.entries.map((e) => e.label)).toEqual(['审批中心', '公开门户', '系统状态', '接口文档']);
     expect(wb.notices).toEqual({ canRead: false, unreadCount: null, href: '/notices', summary: '暂无未读公告' });
     expect(wb.workorders).toEqual({ canRead: false, total: null, href: '/workorders', summary: '暂无工单' });
     const degraded = buildHomeWorkbenchView({ principal: ENGINEER, pending: list([]), submitted: list([]), noticeUnread: null, workorderTotal: null });
@@ -221,6 +212,23 @@ describe('首页视图模型：工作台', () => {
     expect(eng.showUsersNav).toBe(false);
     expect(eng.workbench?.notices.unreadCount).toBe(2);
     expect(eng.workbench?.workorders.total).toBe(1);
+    // 工作台 nav VM 与 entries 同源（engineer fixture 无 equipment/master/portal/users 权限 → 12 项 + 工作台）
+    expect(eng.nav.groups.flatMap((g) => g.items.map((i) => i.href))).toEqual([
+      '/',
+      '/approvals',
+      '/workorders',
+      '/inspections',
+      '/notices',
+      '/lifecycle',
+      '/incentive',
+      '/projects',
+      '/negotiations',
+      '/finance',
+      '/portal/public',
+      '/api/health',
+      '/api/v2/docs',
+    ]);
+    expect(eng.nav.groups.flatMap((g) => g.items).filter((i) => i.current).map((i) => i.key)).toEqual(['home']);
     const noNotice = buildHomeViewModel(ENV, true, { displayName: '访客', mustChangePassword: false }, { principal: { userId: 'USR-Y', role: 'viewer', permissions: ['approval:read'] }, pending: list([]), submitted: list([]) });
     expect(noNotice.showNoticesNav).toBe(false);
     expect(noNotice.showWorkordersNav).toBe(false);
@@ -269,6 +277,8 @@ describe('首页视图模型：工作台', () => {
     expect(vm.workbench!.pending.isEmpty).toBe(true);
     expect(vm.workbench!.submitted.isEmpty).toBe(true);
     expect(vm.workbench!.canCreate).toBe(false);
+    // 缺省 principal（空 userId）按匿名处理：模块入口仅公开门户
+    expect(vm.workbench!.entries.map((e) => e.href)).toEqual(['/portal/public']);
     expect(vm.statusState).toBe('warn');
   });
 

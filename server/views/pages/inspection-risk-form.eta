@@ -2,7 +2,7 @@
   <div class="hero-main">
     <p><a href="<%= it.form.cancelHref %>">← 返回</a></p>
     <h1 id="risk-form-title"><%= it.form.title %></h1>
-    <p class="muted">风险登记后进入待处理（open）；经处理中 → 已整改 → 已验证（admin 验证）→ 已关闭（admin 关闭）形成隐患整改闭环；超过整改期限未验证/关闭将标记超期预警。</p>
+    <p class="muted">风险登记后进入待处理；经处理中 → 已整改 → 已验证（管理员）→ 已关闭（管理员）形成隐患整改闭环；超过整改期限未验证/关闭将标记超期预警。</p>
   </div>
 </section>
 
@@ -14,7 +14,7 @@
   <p class="readonly-notice" role="note">暂无可选设备台账记录，请先联系管理员维护设备台账后再登记风险。</p>
 <% } %>
 <% if (it.form.emptyAssignee) { %>
-  <p class="readonly-notice" role="note">暂无可指派处理人（需 admin/engineer 角色），请先配置人员角色。</p>
+  <p class="readonly-notice" role="note">暂无可指派处理人，请先配置人员角色。</p>
 <% } %>
 
 <section class="panel" aria-labelledby="risk-form-panel-title">

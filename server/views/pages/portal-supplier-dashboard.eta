@@ -1,6 +1,6 @@
 <section class="hero portal-hero" aria-labelledby="portal-sup-dash-title">
   <div class="hero-main">
-    <p class="muted">供应商协同门户 · 仅本企业数据（服务端按登录身份隔离）</p>
+    <p class="muted">供应商协同门户 · 仅本企业数据</p>
     <h1 id="portal-sup-dash-title">供应商协同工作台</h1>
     <p class="lead"><strong><%= it.binding.displayName %></strong> · 供应商编码 <strong><%= it.binding.supplierCode %></strong> · 当前用户：<strong><%= it.principalName %></strong></p>
   </div>

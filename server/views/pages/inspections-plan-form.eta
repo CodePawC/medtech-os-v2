@@ -2,7 +2,7 @@
   <div class="hero-main">
     <p><a href="<%= it.form.cancelHref %>">← 返回</a></p>
     <h1 id="plan-form-title"><%= it.form.title %></h1>
-    <p class="muted">巡检计划定义设备、周期与巡检项；启用中的计划可生成巡检任务。保存经命令处理器（行锁 + 版本 + 幂等 + 审计/outbox 同事务）。</p>
+    <p class="muted">巡检计划定义设备、周期与巡检项；启用中的计划可生成巡检任务。</p>
   </div>
 </section>
 
