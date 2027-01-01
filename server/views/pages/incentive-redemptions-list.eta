@@ -1,12 +1,14 @@
 <section class="hero" aria-labelledby="redemptions-title">
-  <h1 id="redemptions-title">兑换申请</h1>
-  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条兑换申请</p>
-  <p>
+  <div class="hero-main">
+    <h1 id="redemptions-title">兑换申请</h1>
+    <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条兑换申请</p>
+  </div>
 <% if (it.canRedeem) { %>
+  <div class="hero-actions">
     <a class="button" href="/incentive/rewards">去兑换商城</a>
     <a class="button button-secondary" href="/incentive/redemptions?mine=true">只看我的申请</a>
+  </div>
 <% } %>
-  </p>
 </section>
 
 <nav class="tabs" aria-label="积分模块导航">
@@ -15,7 +17,7 @@
 <% } %>
 </nav>
 
-<section class="panel" aria-labelledby="filter-title">
+<section class="panel filter-panel" aria-labelledby="filter-title">
   <h2 id="filter-title">筛选</h2>
   <form method="get" action="/incentive/redemptions" class="filters">
     <div class="field">
@@ -45,7 +47,9 @@
         <option value="true"<%= it.filters.mine === 'true' ? ' selected' : '' %>>仅我的申请</option>
       </select>
     </div>
-    <button type="submit" class="button">应用筛选</button>
+    <div class="filter-actions">
+      <button type="submit" class="button">应用筛选</button>
+    </div>
   </form>
 </section>
 
@@ -53,7 +57,7 @@
 <% if (it.rows.length === 0) { %>
   <p class="empty">暂无符合条件的兑换申请。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const row of it.rows) { %>
     <article class="card incentive-card">
       <div class="card-head">

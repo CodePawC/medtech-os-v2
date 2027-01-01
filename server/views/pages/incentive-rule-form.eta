@@ -1,7 +1,9 @@
 <section class="hero" aria-labelledby="form-title">
-  <p><a href="<%= it.form.cancelHref %>">← 返回</a></p>
-  <h1 id="form-title"><%= it.form.title %></h1>
-  <p class="muted">保存经命令处理器（行锁 + 版本 + 幂等 + 审计/outbox 同事务）；积分为整数。</p>
+  <div class="hero-main">
+    <p><a href="<%= it.form.cancelHref %>">← 返回</a></p>
+    <h1 id="form-title"><%= it.form.title %></h1>
+    <p class="muted">保存经命令处理器（行锁 + 版本 + 幂等 + 审计/outbox 同事务）；积分为整数。</p>
+  </div>
 </section>
 
 <nav class="tabs" aria-label="积分模块导航">
@@ -21,25 +23,33 @@
 <% if (it.form.expectedVersion !== null) { %>
     <input type="hidden" name="expectedVersion" value="<%= it.form.expectedVersion %>">
 <% } %>
+    <div class="form-cols">
 <% for (const field of it.form.fields) { %>
   <% if (field.type === 'textarea') { %>
-    <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
-    <textarea id="f-<%= field.name %>" name="<%= field.name %>" rows="4" maxlength="<%= field.maxLength %>" placeholder="<%= field.placeholder %>"<%= field.required ? ' required' : '' %>><%= field.value %></textarea>
-    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+      <div class="form-field form-field-wide">
+        <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+        <textarea id="f-<%= field.name %>" name="<%= field.name %>" rows="4" maxlength="<%= field.maxLength %>" placeholder="<%= field.placeholder %>"<%= field.required ? ' required' : '' %>><%= field.value %></textarea>
+        <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+      </div>
   <% } else if (field.type === 'select') { %>
-    <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
-    <select id="f-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+      <div class="form-field">
+        <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+        <select id="f-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
     <% for (const opt of field.options) { %>
-      <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+          <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
     <% } %>
-    </select>
-    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+        </select>
+        <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+      </div>
   <% } else { %>
-    <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
-    <input id="f-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><%= field.required ? ' required' : '' %>>
-    <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+      <div class="form-field">
+        <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+        <input id="f-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><%= field.required ? ' required' : '' %>>
+        <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+      </div>
   <% } %>
 <% } %>
+    </div>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.form.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.form.cancelHref %>">取消</a>

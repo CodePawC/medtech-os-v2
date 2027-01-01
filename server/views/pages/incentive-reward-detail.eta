@@ -1,16 +1,19 @@
 <section class="hero incentive-detail" aria-labelledby="detail-title">
-  <p><a href="<%= it.backHref %>">← 返回兑换商城</a></p>
-  <h1 id="detail-title"><%= it.reward.name %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.activeTone %>"><%= it.reward.isActive ? '已上架' : '已下架' %></span>
-    <span class="badge badge-muted"><%= it.reward.categoryLabel %></span>
-    <span class="badge badge-muted"><%= it.pointsCostLabel %></span>
-    <span class="muted">商品编号 <%= it.reward.code %> · 版本 v<%= it.reward.version %></span>
-  </p>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回兑换商城</a></p>
+    <h1 id="detail-title"><%= it.reward.name %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.activeTone %>"><%= it.reward.isActive ? '已上架' : '已下架' %></span>
+      <span class="badge badge-muted"><%= it.reward.categoryLabel %></span>
+      <span class="badge badge-muted"><%= it.pointsCostLabel %></span>
+      <span class="muted">商品编号 <%= it.reward.code %> · 版本 v<%= it.reward.version %></span>
+    </p>
 <% if (it.readOnlyNotice) { %>
-  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
 <% } %>
-  <div class="incentive-actions">
+  </div>
+<% if (it.redeemable || it.canWrite || it.statusActions.length > 0) { %>
+  <div class="hero-actions incentive-actions">
 <% if (it.redeemable) { %>
     <a class="button" href="<%= it.redeemHref %>">立即兑换</a>
 <% } %>
@@ -25,6 +28,7 @@
     </form>
 <% } %>
   </div>
+<% } %>
 </section>
 
 <nav class="tabs" aria-label="积分模块导航">
@@ -33,6 +37,7 @@
 <% } %>
 </nav>
 
+<div class="detail-stack">
 <section class="panel" aria-labelledby="info-title">
   <h2 id="info-title">商品信息</h2>
   <dl class="kv">
@@ -53,3 +58,4 @@
   <p class="incentive-text"><%= it.reward.description %></p>
 <% } %>
 </section>
+</div>
