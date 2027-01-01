@@ -18,6 +18,7 @@ import { registerNavLocals } from './shared/nav.js';
 import { registerApprovalModule } from './modules/approvals/index.js';
 import { registerMasterDataModule } from './modules/master-data/index.js';
 import { registerEquipmentModule } from './modules/equipment/index.js';
+import { registerNonMedicalEquipmentModule } from './modules/non-medical-equipment/index.js';
 import { registerNoticesModule } from './modules/notices/index.js';
 import { registerAttachmentsModule } from './modules/attachments/index.js';
 import { registerPortalModule } from './modules/portal/index.js';
@@ -112,6 +113,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   const approvalService = await registerApprovalModule(instance, { pool: opts.pool, eventBus });
   await registerMasterDataModule(instance, { pool: opts.pool, eventBus });
   await registerEquipmentModule(instance, { pool: opts.pool, eventBus });
+  await registerNonMedicalEquipmentModule(instance, { pool: opts.pool, eventBus });
   const noticesService = await registerNoticesModule(instance, { pool: opts.pool, eventBus });
   const workordersService = await registerWorkordersModule(instance, { pool: opts.pool, eventBus });
   await registerInspectionsModule(instance, { pool: opts.pool, eventBus });

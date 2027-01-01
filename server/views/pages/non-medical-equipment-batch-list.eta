@@ -1,0 +1,58 @@
+<section class="hero nme-hero" aria-labelledby="batch-title">
+  <div class="hero-main">
+    <h1 id="batch-title">非医设备入库批次</h1>
+    <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个批次</p>
+    <p class="muted">入库批次：草稿批次可挂设备；完成时重算设备数量与采购金额合计，已挂设备的草稿不可取消。</p>
+  </div>
+<% if (it.canWrite) { %>
+  <div class="hero-actions"><a class="button" href="/non-medical-equipment/intake-batches/new">新建入库批次</a></div>
+<% } %>
+</section>
+
+<nav class="tabs" aria-label="非医设备台账导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel filter-panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">筛选</h2>
+  <form method="get" action="/non-medical-equipment/intake-batches" class="filters">
+    <%~ include("../partials/filter-field", { field: { id: "nme-b-q", label: "搜索", name: "q", type: "search", value: it.filters.q, maxLength: 100, placeholder: "批次编号 / 备注" } }) %>
+    <%~ include("../partials/filter-select", { field: { id: "nme-b-status", label: "状态", name: "status", options: it.selects.statusOptions } }) %>
+    <%~ include("../partials/filter-select", { field: { id: "nme-b-supplier", label: "供应商", name: "supplierId", options: it.selects.supplierOptions } }) %>
+    <%~ include("../partials/filter-select", { field: { id: "nme-b-dept", label: "接收科室", name: "departmentId", options: it.selects.departmentOptions } }) %>
+    <div class="filter-actions">
+      <button type="submit" class="button">应用筛选</button>
+    </div>
+  </form>
+</section>
+
+<section aria-label="入库批次列表">
+<% if (it.rows.length === 0) { %>
+  <%~ include("../partials/empty-state", { empty: { text: "暂无符合条件的入库批次。", href: "", linkLabel: "" } }) %>
+<% } else { %>
+  <div class="cards cards-list">
+<% for (const row of it.rows) { %>
+    <article class="card nme-card">
+      <div class="card-head">
+        <h2><a class="nme-title-link" href="<%= row.detailHref %>"><%= row.batchNo %></a></h2>
+        <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>验收日期</dt><dd><%= row.intakeDate %></dd>
+        <dt>供应商</dt><dd><%= row.supplierName %></dd>
+        <dt>接收科室</dt><dd><%= row.departmentName %></dd>
+        <dt>设备数量</dt><dd><%= row.itemCount %></dd>
+        <dt>采购金额合计</dt><dd><%= row.totalAmountLabel %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button" href="<%= row.detailHref %>">查看详情</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<%~ include("../partials/pagination", { pagination: it.pagination }) %>

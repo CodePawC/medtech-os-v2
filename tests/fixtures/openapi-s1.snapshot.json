@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.14.0"
+    "version": "0.15.0"
   },
   "paths": {
     "/": {
@@ -2739,6 +2739,428 @@
           "200",
           "401",
           "503"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment": {
+      "get": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "非医设备台账列表（q 搜索 + 分类/科室/状态筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "新增非医设备（分类须为 non_medical 且启用；同事务写履历 + 审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/{id}": {
+      "get": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "非医设备详情（含分类/科室/供应商/责任人/批次名称）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "更新非医设备（expectedVersion 乐观锁；状态变更同事务写履历）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/{id}/history": {
+      "get": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "非医设备履历时间线（每版本一条）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/{id}/status": {
+      "post": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "非医设备状态变更（状态机校验；同事务写履历 + 审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/changes": {
+      "get": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "非医设备变动单列表（q 搜索 + 设备/类型/状态筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "新建非医设备变动单（pending；类型 transfer/assign/return/repair/scrap/dispose）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/changes/{id}": {
+      "get": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "非医设备变动单详情",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/changes/{id}/approve": {
+      "post": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "批准变动单（pending→approved 同事务执行设备字段变更并写履历）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/changes/{id}/cancel": {
+      "post": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "取消变动单（仅 pending→cancelled）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/changes/{id}/reject": {
+      "post": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "驳回变动单（仅 pending→rejected）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/intake-batches": {
+      "get": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "非医设备入库批次列表（q 搜索 + 状态/供应商/科室筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "新建非医设备入库批次（草稿；批次编号唯一；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/intake-batches/{id}": {
+      "get": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "非医设备入库批次详情",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/intake-batches/{id}/cancel": {
+      "post": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "取消入库批次（仅 draft；已挂设备 422 LEDGER_INVALID_STATE）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/intake-batches/{id}/complete": {
+      "post": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "完成入库批次（重算 item_count/total_amount 并置 completed；仅 draft 可完成）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/inventories": {
+      "get": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "非医设备盘点单列表（q 搜索 + 状态/科室筛选 + 服务端分页；含明细计数）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "新建非医设备盘点单（草稿；departmentId 可空表示全部未处置设备）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/inventories/{id}": {
+      "get": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "非医设备盘点单详情（含盘点明细 items 与计数）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/inventories/{id}/cancel": {
+      "post": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "取消盘点单（仅 draft/in_progress）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/inventories/{id}/complete": {
+      "post": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "完成盘点（in_progress→completed，写 completed_by/completed_at；不自动改设备）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/inventories/{id}/items/{itemId}": {
+      "put": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "登记盘点明细（result/actualLocation/remark；仅 in_progress；记录 checked_by/checked_at）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/non-medical-equipment/inventories/{id}/start": {
+      "post": {
+        "tags": [
+          "non-medical-equipment"
+        ],
+        "summary": "开始盘点（draft→in_progress，按科室或全部未处置设备快照生成明细；已有明细跳过）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
         ]
       }
     },
@@ -7226,6 +7648,304 @@
           "pages"
         ],
         "summary": "SSR 新建阳光议价表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 非医设备台账列表（筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新增非医设备表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 非医设备详情（含状态变更表单与履历时间线）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存非医设备修改（expectedVersion 乐观锁；状态变更同事务写履历）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑非医设备表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/{id}/status": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 非医设备状态变更（状态机校验；同事务写履历）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/changes": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 非医设备变动单列表（筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建设备变动单表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/changes/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 设备变动单详情（含批准/驳回/取消动作）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/changes/{id}/approve": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 批准设备变动单（同事务执行设备字段变更并写履历）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/changes/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 取消设备变动单（仅待处理）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/changes/{id}/reject": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 驳回设备变动单（仅待处理）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/changes/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建设备变动单表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/intake-batches": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 非医设备入库批次列表（筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建入库批次表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/intake-batches/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 入库批次详情（含已挂设备与完成/取消动作）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/intake-batches/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 取消入库批次（仅草稿且未挂设备）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/intake-batches/{id}/complete": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 完成入库批次（重算数量与金额）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/intake-batches/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建入库批次表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/inventories": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 非医设备盘点单列表（筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建盘点单表单提交",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/inventories/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 盘点单详情（含明细登记表单与开始/完成/取消动作）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/inventories/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 取消盘点单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/inventories/{id}/complete": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 完成盘点（记录完成人与时间；不自动改设备）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/inventories/{id}/items/{itemId}": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登记盘点明细（result/actualLocation/remark；仅 in_progress）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/inventories/{id}/start": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 开始盘点（生成快照明细）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/inventories/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建盘点单表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/non-medical-equipment/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新增非医设备表单",
         "responses": [
           "200"
         ]

@@ -1,0 +1,85 @@
+<section class="hero nme-hero" aria-labelledby="detail-title">
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回变动单</a></p>
+    <h1 id="detail-title"><%= it.change.changeTypeLabel %> · <%= it.equipmentLabel %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.change.statusLabel %></span>
+      <span class="badge badge-muted"><%= it.change.changeTypeLabel %></span>
+      <span class="muted">变动单号 <%= it.change.id %> · 版本 v<%= it.change.version %></span>
+    </p>
+<% if (it.readOnlyNotice) { %>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  </div>
+  <div class="hero-actions">
+    <a class="button button-secondary" href="<%= it.equipmentHref %>">查看设备</a>
+<% if (it.canDecide) { %>
+    <form method="post" action="/non-medical-equipment/changes/<%= it.change.id %>/approve" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.change.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.approveKey %>">
+      <button type="submit" class="button">批准并执行</button>
+    </form>
+    <form method="post" action="/non-medical-equipment/changes/<%= it.change.id %>/reject" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.change.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.rejectKey %>">
+      <button type="submit" class="button button-secondary">驳回</button>
+    </form>
+    <form method="post" action="/non-medical-equipment/changes/<%= it.change.id %>/cancel" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.change.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.cancelKey %>">
+      <button type="submit" class="button button-secondary">取消</button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="非医设备台账导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<div class="detail-stack">
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">变动单信息</h2>
+  <dl class="kv">
+    <dt>变动单号</dt><dd><%= it.change.id %></dd>
+    <dt>变动类型</dt><dd><%= it.change.changeTypeLabel %></dd>
+    <dt>设备</dt><dd><a href="<%= it.equipmentHref %>"><%= it.equipmentLabel %></a></dd>
+    <dt>设备编号</dt><dd><%= it.change.equipmentId %></dd>
+    <dt>变动前</dt><dd><%= it.fromLabel %></dd>
+    <dt>变动后</dt><dd><%= it.toLabel %></dd>
+    <dt>状态</dt><dd><%= it.change.statusLabel %></dd>
+    <dt>申请人</dt><dd><%= it.change.requestedByName ? it.change.requestedByName : it.change.requestedBy %></dd>
+    <dt>申请时间</dt><dd><%= it.change.createdAt %></dd>
+    <dt>审批人</dt><dd><%= it.change.decidedByName ? it.change.decidedByName : '—' %></dd>
+    <dt>审批时间</dt><dd><%= it.change.decidedAt ? it.change.decidedAt : '—' %></dd>
+    <dt>审批意见</dt><dd><%= it.change.decisionComment ? it.change.decisionComment : '—' %></dd>
+  </dl>
+  <p class="nme-text">变动原因：<%= it.change.reason %></p>
+</section>
+
+<% if (it.canDecide) { %>
+<section class="panel" aria-labelledby="decision-title">
+  <h2 id="decision-title">决策</h2>
+  <p class="muted">可用上方按钮直接批准/驳回/取消；决策意见可选，可填写在下方后一并提交。</p>
+  <details class="edit-details">
+    <summary>填写决策意见</summary>
+    <form method="post" action="/non-medical-equipment/changes/<%= it.change.id %>/approve" class="inline-edit-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.change.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.approveNoteKey %>">
+      <label for="nme-c-note">决策意见（可选）</label>
+      <input id="nme-c-note" name="decisionComment" type="text" maxlength="1000" value="">
+      <button type="submit" class="button">批准并执行</button>
+    </form>
+    <form method="post" action="/non-medical-equipment/changes/<%= it.change.id %>/reject" class="inline-edit-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.change.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= it.rejectNoteKey %>">
+      <label for="nme-c-note-r">驳回意见（可选）</label>
+      <input id="nme-c-note-r" name="decisionComment" type="text" maxlength="1000" value="">
+      <button type="submit" class="button button-secondary">驳回</button>
+    </form>
+  </details>
+</section>
+<% } %>
+</div>
