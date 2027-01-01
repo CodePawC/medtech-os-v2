@@ -65,6 +65,7 @@ export interface EquipmentFilterInput {
   readonly categoryId?: string;
   readonly departmentId?: string;
   readonly status?: string;
+  readonly intakeBatchId?: string;
 }
 
 export function buildEquipmentPagination(input: EquipmentFilterInput & { page: number; pageSize: number; total: number }): PaginationVm {
@@ -75,6 +76,7 @@ export function buildEquipmentPagination(input: EquipmentFilterInput & { page: n
     if (input.categoryId) p.set('categoryId', input.categoryId);
     if (input.departmentId) p.set('departmentId', input.departmentId);
     if (input.status) p.set('status', input.status);
+    if (input.intakeBatchId) p.set('intakeBatchId', input.intakeBatchId);
     p.set('page', String(page));
     return `/equipment?${p.toString()}`;
   };
@@ -100,12 +102,14 @@ export interface EquipmentOptionsInput {
   readonly departments: readonly OptionRow[];
   readonly suppliers: readonly OptionRow[];
   readonly staff: readonly OptionRow[];
+  readonly batches?: readonly OptionRow[];
 }
 
 export interface FilterSelectsVm {
   readonly categoryOptions: SelectOptionVm[];
   readonly departmentOptions: SelectOptionVm[];
   readonly statusOptions: SelectOptionVm[];
+  readonly batchOptions: SelectOptionVm[];
 }
 
 export function buildFilterSelects(filter: EquipmentFilterInput, opts: EquipmentOptionsInput): FilterSelectsVm {
@@ -121,6 +125,10 @@ export function buildFilterSelects(filter: EquipmentFilterInput, opts: Equipment
     statusOptions: [
       { value: '', label: '全部状态', selected: !filter.status },
       ...EQUIPMENT_STATUSES.map((s) => ({ value: s, label: EQUIPMENT_STATUS_LABELS[s], selected: s === filter.status })),
+    ],
+    batchOptions: [
+      { value: '', label: '全部批次', selected: !filter.intakeBatchId },
+      ...(opts.batches ?? []).map((b) => ({ value: b.id, label: b.name, selected: b.id === filter.intakeBatchId })),
     ],
   };
 }
@@ -184,14 +192,20 @@ export function buildEquipmentForm(mode: 'create' | 'edit', rec: EquipmentView |
   const departmentId = v?.departmentId ?? '';
   const supplierId = v?.supplierId ?? '';
   const staffId = v?.responsibleStaffId ?? '';
+  const categories = opts.categories;
+  const departments = opts.departments;
+  const suppliers = opts.suppliers;
+  const staff = opts.staff;
   const status = v?.status ?? 'in_stock';
+  const batchId = v?.intakeBatchId ?? '';
+  const batchOptions = selectOptions(opts.batches ?? [], batchId, '未关联入库批次');
   const fields: FormFieldVm[] = [
     fld('assetCode', '资产编码', 'text', v?.assetCode ?? '', { required: true, readOnly: edit, maxLength: 64, placeholder: '如 EQ-DR-001', hint: '全院唯一；创建后不可修改' }),
     fld('name', '设备名称', 'text', v?.name ?? '', { required: true, maxLength: 120 }),
-    fld('categoryId', '设备分类', 'select', categoryId, { required: true, options: selectOptions(opts.categories, categoryId, '请选择分类') }),
-    fld('departmentId', '使用科室', 'select', departmentId, { options: selectOptions(opts.departments, departmentId, '未指定科室') }),
-    fld('supplierId', '供应商', 'select', supplierId, { options: selectOptions(opts.suppliers, supplierId, '未指定供应商') }),
-    fld('responsibleStaffId', '责任人', 'select', staffId, { options: selectOptions(opts.staff, staffId, '未指定责任人') }),
+    fld('categoryId', '设备分类', 'select', categoryId, { required: true, options: selectOptions(categories, categoryId, '请选择分类') }),
+    fld('departmentId', '使用科室', 'select', departmentId, { options: selectOptions(departments, departmentId, '未指定科室') }),
+    fld('supplierId', '供应商', 'select', supplierId, { options: selectOptions(suppliers, supplierId, '未指定供应商') }),
+    fld('responsibleStaffId', '责任人', 'select', staffId, { options: selectOptions(staff, staffId, '未指定责任人') }),
     fld('status', '设备状态', 'select', status, {
       required: true,
       options: EQUIPMENT_STATUSES.map((s) => ({ value: s, label: EQUIPMENT_STATUS_LABELS[s], selected: s === status })),
@@ -203,6 +217,7 @@ export function buildEquipmentForm(mode: 'create' | 'edit', rec: EquipmentView |
     fld('purchaseAmount', '采购金额（元）', 'text', v?.purchaseAmount ?? '', { maxLength: 15, placeholder: '如 120000.00', hint: '最多两位小数，可留空' }),
     fld('purchasedAt', '采购日期', 'date', v?.purchasedAt ?? '', { hint: '可留空' }),
     fld('warrantyUntil', '保修截止', 'date', v?.warrantyUntil ?? '', { hint: '不早于采购日期，可留空' }),
+    fld('intakeBatchId', '入库批次', 'select', batchId, { options: batchOptions, hint: '仅草稿状态的入库批次可关联；可留空' }),
     fld('remark', '备注', 'textarea', v?.remark ?? '', { maxLength: 2000 }),
   ];
   if (edit) {
@@ -228,6 +243,7 @@ export interface EquipmentDetailVm {
   readonly history: readonly EquipmentHistoryItemView[];
   readonly backHref: string;
   readonly purchaseAmountLabel: string;
+  readonly intakeBatchHref: string | null;
 }
 
 export function buildEquipmentDetailVm(equipment: EquipmentView, history: readonly EquipmentHistoryItemView[], canWrite: boolean, amountLabel: string): EquipmentDetailVm {
@@ -239,5 +255,6 @@ export function buildEquipmentDetailVm(equipment: EquipmentView, history: readon
     history,
     backHref: '/equipment',
     purchaseAmountLabel: amountLabel,
+    intakeBatchHref: equipment.intakeBatchId ? `/equipment/intake-batches/${equipment.intakeBatchId}` : null,
   };
 }

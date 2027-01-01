@@ -11,6 +11,7 @@ import { HTTP_STATUS } from '../../config/constants.js';
 import type { RequestPrincipal } from '../../shared/request-auth.js';
 import { EQUIPMENT_COMMANDS, EQUIPMENT_ENTITY, EQUIPMENT_ID_PREFIX } from './constants.js';
 import * as repo from './repository.js';
+import * as batchRepo from './repository-batch.js';
 import type { CommandDeps, CommandResultRef, RequestCtx } from './types.js';
 import type { CreateEquipmentBody, UpdateEquipmentBody } from './schema.js';
 
@@ -48,6 +49,17 @@ function versionConflict(expectedVersion: number): AppError {
 
 function nullIfEmpty(v: string | null | undefined): string | null {
   return v === undefined || v === null || v === '' ? null : v;
+}
+
+/** 校验关联批次存在且为草稿（不存在 404 MEDICAL_EQUIPMENT_BATCH_NOT_FOUND；非草稿 422 LEDGER_INVALID_STATE）。 */
+async function assertDraftBatch(client: pg.PoolClient, batchId: string): Promise<void> {
+  const batch = await batchRepo.findBatchRowForUpdate(client, batchId);
+  if (!batch) {
+    throw new AppError(ERROR_CODES.MEDICAL_EQUIPMENT_BATCH_NOT_FOUND, HTTP_STATUS.notFound, '入库批次不存在');
+  }
+  if (batch.status !== 'draft') {
+    throw unprocessable(ERROR_CODES.LEDGER_INVALID_STATE, '仅草稿状态的入库批次可关联设备', { batchId, status: batch.status });
+  }
 }
 
 function fkError(err: unknown): AppError | null {
@@ -104,6 +116,7 @@ export class EquipmentCommands {
         purchaseAmount: nullIfEmpty(body.purchaseAmount),
         purchasedAt: nullIfEmpty(body.purchasedAt),
         warrantyUntil: nullIfEmpty(body.warrantyUntil),
+        intakeBatchId: nullIfEmpty(body.intakeBatchId),
         remark: body.remark,
       },
       {
@@ -111,6 +124,7 @@ export class EquipmentCommands {
         async execute(tx, cmd) {
           const id = newEquipmentId();
           try {
+            if (cmd.intakeBatchId) await assertDraftBatch(tx.client, cmd.intakeBatchId);
             await repo.insertEquipment(tx.client, {
               id,
               assetCode: cmd.assetCode,
@@ -127,6 +141,7 @@ export class EquipmentCommands {
               purchaseAmount: cmd.purchaseAmount,
               purchasedAt: cmd.purchasedAt,
               warrantyUntil: cmd.warrantyUntil,
+              intakeBatchId: cmd.intakeBatchId,
               remark: cmd.remark,
             });
           } catch (err) {
@@ -176,6 +191,8 @@ export class EquipmentCommands {
         purchaseAmount: nullIfEmpty(body.purchaseAmount),
         purchasedAt: nullIfEmpty(body.purchasedAt),
         warrantyUntil: nullIfEmpty(body.warrantyUntil),
+        /** undefined = 保留现有批次（不进入幂等指纹也无妨）；''/null = 解绑；非空 = 校验草稿批次。 */
+        intakeBatchId: body.intakeBatchId === undefined ? '__KEEP__' : nullIfEmpty(body.intakeBatchId),
         remark: body.remark,
         comment: body.comment,
       },
@@ -185,6 +202,14 @@ export class EquipmentCommands {
           const locked = await tx.lockById<repo.EquipmentRow>('medical_equipment', cmd.equipmentId);
           if (!locked) throw notFound();
           if (locked.version !== cmd.expectedVersion) throw versionConflict(cmd.expectedVersion);
+          const currentBatchId = locked.intake_batch_id ?? null;
+          let nextBatchId: string | null;
+          if (cmd.intakeBatchId === '__KEEP__') {
+            nextBatchId = currentBatchId;
+          } else {
+            nextBatchId = cmd.intakeBatchId;
+            if (nextBatchId !== currentBatchId && nextBatchId !== null) await assertDraftBatch(tx.client, nextBatchId);
+          }
           const fields = repo.equipmentFieldsSet({
             name: cmd.name,
             categoryId: cmd.categoryId,
@@ -199,6 +224,7 @@ export class EquipmentCommands {
             purchaseAmount: cmd.purchaseAmount,
             purchasedAt: cmd.purchasedAt,
             warrantyUntil: cmd.warrantyUntil,
+            intakeBatchId: nextBatchId,
             remark: cmd.remark,
           });
           let newVersion: number;

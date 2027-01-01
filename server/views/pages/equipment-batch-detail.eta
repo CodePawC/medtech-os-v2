@@ -1,0 +1,98 @@
+<section class="hero equipment-hero" aria-labelledby="batch-detail-title">
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回入库批次</a></p>
+    <h1 id="batch-detail-title"><%= it.batch.batchNo %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.batch.statusLabel %></span>
+      <span class="badge badge-muted">入库批次</span>
+      <span class="muted">入库日期 <%= it.batch.intakeDate %> · 版本 v<%= it.batch.version %></span>
+    </p>
+  </div>
+<% if (it.statusActions.length > 0) { %>
+  <div class="hero-actions">
+  <% for (const act of it.statusActions) { %>
+    <form method="post" action="/equipment/intake-batches/<%= it.batch.id %>/<%= act.action %>" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.batch.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= act.key %>">
+      <button type="submit" class="button<%= act.primary ? '' : ' button-secondary' %>"><%= act.label %></button>
+    </form>
+  <% } %>
+  </div>
+<% } %>
+</section>
+
+<% if (it.error) { %>
+  <%~ include("../partials/form-error", { error: it.error }) %>
+<% } %>
+
+<div class="detail-stack">
+<section class="panel" aria-labelledby="batch-info-title">
+  <h2 id="batch-info-title">批次信息</h2>
+  <dl class="kv batch-kv">
+    <dt>批次号</dt><dd><%= it.batch.batchNo %></dd>
+    <dt>入库日期</dt><dd><%= it.batch.intakeDate %></dd>
+    <dt>供应商</dt><dd><%= it.batch.supplierName ? it.batch.supplierName : '—' %></dd>
+    <dt>使用科室</dt><dd><%= it.batch.departmentName ? it.batch.departmentName : '—' %></dd>
+    <dt>设备数量</dt><dd><%= it.batch.itemCount %> 台</dd>
+    <dt>合计金额</dt><dd><%= it.totalAmountLabel %></dd>
+    <dt>状态</dt><dd><%= it.batch.statusLabel %></dd>
+    <dt>创建人</dt><dd><%= it.batch.createdByName ? it.batch.createdByName : '—' %></dd>
+    <dt>备注</dt><dd><%= it.batch.remark ? it.batch.remark : '—' %></dd>
+    <dt>更新时间</dt><dd><%= it.batch.updatedAt %></dd>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="batch-equipment-title">
+  <div class="batch-panel-head">
+    <h2 id="batch-equipment-title">关联设备（<%= it.equipmentCount %>）</h2>
+    <a class="button button-secondary" href="<%= it.equipmentListHref %>">在设备台账中查看</a>
+  </div>
+<% if (it.equipment.length === 0) { %>
+  <%~ include("../partials/empty-state", { empty: { text: "该批次尚未关联设备。", href: "", linkLabel: "" } }) %>
+<% } else { %>
+  <div class="batch-equipment-list">
+  <% for (const row of it.equipment) { %>
+    <article class="batch-equipment-item">
+      <div class="card-head">
+        <h3><a class="equipment-title-link" href="<%= row.detailHref %>"><%= row.name %></a></h3>
+        <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
+      </div>
+      <dl class="kv">
+        <dt>资产编码</dt><dd><%= row.assetCode %></dd>
+        <dt>设备分类</dt><dd><%= row.categoryName %></dd>
+        <dt>使用科室</dt><dd><%= row.departmentName %></dd>
+        <dt>规格型号</dt><dd><%= row.model %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button button-secondary" href="<%= row.detailHref %>">查看详情</a>
+      </div>
+    </article>
+  <% } %>
+  </div>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="batch-intake-title">
+  <h2 id="batch-intake-title">批量入库</h2>
+<% if (it.intakeError) { %>
+  <p class="form-error" role="alert"><%= it.intakeError %></p>
+<% } %>
+<% if (!it.showIntakeForm || !it.intakeForm) { %>
+  <p class="empty">当前批次状态不可批量入库（仅草稿状态的批次可入库）。</p>
+<% } else { %>
+  <form method="post" action="<%= it.intakeForm.action %>" class="form form-wide batch-intake-form">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.intakeForm.idempotencyKey %>">
+    <input type="hidden" name="expectedVersion" value="<%= it.intakeForm.expectedVersion %>">
+    <div class="form-field form-field-wide">
+      <label for="batch-rowsText"><%= it.intakeForm.rowsTextLabel %></label>
+      <textarea id="batch-rowsText" name="rowsText" rows="8" placeholder="<%= it.intakeForm.placeholder %>" required><%= it.intakeForm.rowsText %></textarea>
+      <p class="hint"><%= it.intakeForm.hint %></p>
+      <p class="hint batch-column-hint"><%= it.intakeForm.columnHint %></p>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="button button-primary"><%= it.intakeForm.submitLabel %></button>
+    </div>
+  </form>
+<% } %>
+</section>
+</div>

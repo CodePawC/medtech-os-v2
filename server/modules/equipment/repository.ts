@@ -27,6 +27,8 @@ export interface EquipmentRow {
   purchase_amount: string | null;
   purchased_at: Date | null;
   warranty_until: Date | null;
+  intake_batch_id?: string | null;
+  intake_batch_no?: string | null;
   remark: string;
   version: number;
   created_at: Date;
@@ -53,13 +55,15 @@ const EQ_SELECT = `
          e.department_id, d.name AS department_name, e.supplier_id, s.name AS supplier_name,
          e.responsible_staff_id, st.name AS responsible_staff_name,
          e.model, e.serial_no, e.manufacturer, e.status, e.location,
-         e.purchase_amount::text AS purchase_amount, e.purchased_at, e.warranty_until, e.remark,
+         e.purchase_amount::text AS purchase_amount, e.purchased_at, e.warranty_until,
+         e.intake_batch_id, b.batch_no AS intake_batch_no, e.remark,
          e.version, e.created_at, e.updated_at
     FROM medical_equipment e
     JOIN asset_categories c ON c.id = e.category_id
     LEFT JOIN departments d ON d.id = e.department_id
     LEFT JOIN suppliers s ON s.id = e.supplier_id
-    LEFT JOIN staff st ON st.id = e.responsible_staff_id`;
+    LEFT JOIN staff st ON st.id = e.responsible_staff_id
+    LEFT JOIN medical_equipment_intake_batches b ON b.id = e.intake_batch_id`;
 
 const HISTORY_COLS =
   'id, medical_equipment_id, equipment_version, action, from_status, to_status, operator_id, operator_name, comment, decided_at, created_at, updated_at';
@@ -75,6 +79,7 @@ export interface ListFilter {
   readonly categoryId?: string;
   readonly departmentId?: string;
   readonly status?: string;
+  readonly intakeBatchId?: string;
   readonly limit: number;
   readonly offset: number;
 }
@@ -89,6 +94,7 @@ export async function listEquipment(db: Db, f: ListFilter): Promise<{ rows: Equi
   if (f.categoryId !== undefined) add('e.category_id = ?', f.categoryId);
   if (f.departmentId !== undefined) add('e.department_id = ?', f.departmentId);
   if (f.status !== undefined) add('e.status = ?', f.status);
+  if (f.intakeBatchId !== undefined) add('e.intake_batch_id = ?', f.intakeBatchId);
   if (f.q !== undefined && f.q.trim() !== '') {
     params.push(`%${escapeLike(f.q)}%`);
     const idx = params.length;
@@ -161,6 +167,7 @@ export interface InsertEquipmentInput {
   readonly purchaseAmount: string | null;
   readonly purchasedAt: string | null;
   readonly warrantyUntil: string | null;
+  readonly intakeBatchId: string | null;
   readonly remark: string;
 }
 
@@ -168,11 +175,11 @@ export async function insertEquipment(client: pg.PoolClient, i: InsertEquipmentI
   const res = await client.query<EquipmentRow>(
     `INSERT INTO medical_equipment
        (id, asset_code, name, category_id, department_id, supplier_id, responsible_staff_id,
-        model, serial_no, manufacturer, status, location, purchase_amount, purchased_at, warranty_until, remark, version)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::numeric, $14::timestamptz, $15::timestamptz, $16, 1)
+        model, serial_no, manufacturer, status, location, purchase_amount, purchased_at, warranty_until, intake_batch_id, remark, version)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::numeric, $14::timestamptz, $15::timestamptz, $16, $17, 1)
      RETURNING id, asset_code, name, category_id, department_id, supplier_id, responsible_staff_id,
                model, serial_no, manufacturer, status, location, purchase_amount::text AS purchase_amount,
-               purchased_at, warranty_until, remark, version, created_at, updated_at`,
+               purchased_at, warranty_until, intake_batch_id, remark, version, created_at, updated_at`,
     [
       i.id,
       i.assetCode,
@@ -189,6 +196,7 @@ export async function insertEquipment(client: pg.PoolClient, i: InsertEquipmentI
       i.purchaseAmount,
       i.purchasedAt,
       i.warrantyUntil,
+      i.intakeBatchId,
       i.remark,
     ],
   );
@@ -211,6 +219,7 @@ export interface EquipmentFieldsInput {
   readonly purchaseAmount: string | null;
   readonly purchasedAt: string | null;
   readonly warrantyUntil: string | null;
+  readonly intakeBatchId: string | null;
   readonly remark: string;
 }
 
@@ -220,7 +229,8 @@ export function equipmentFieldsSet(f: EquipmentFieldsInput, startIndex = 3): { s
   return {
     setSql: `name = $${s}, category_id = $${s + 1}, department_id = $${s + 2}, supplier_id = $${s + 3}, responsible_staff_id = $${s + 4},
       model = $${s + 5}, serial_no = $${s + 6}, manufacturer = $${s + 7}, status = $${s + 8}, location = $${s + 9},
-      purchase_amount = $${s + 10}::numeric, purchased_at = $${s + 11}::timestamptz, warranty_until = $${s + 12}::timestamptz, remark = $${s + 13}`,
+      purchase_amount = $${s + 10}::numeric, purchased_at = $${s + 11}::timestamptz, warranty_until = $${s + 12}::timestamptz,
+      intake_batch_id = $${s + 13}, remark = $${s + 14}`,
     params: [
       f.name,
       f.categoryId,
@@ -235,6 +245,7 @@ export function equipmentFieldsSet(f: EquipmentFieldsInput, startIndex = 3): { s
       f.purchaseAmount,
       f.purchasedAt,
       f.warrantyUntil,
+      f.intakeBatchId,
       f.remark,
     ],
   };

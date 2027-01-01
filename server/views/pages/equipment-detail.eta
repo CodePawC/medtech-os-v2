@@ -34,6 +34,7 @@
         <dt>采购金额</dt><dd><%= it.purchaseAmountLabel ? it.purchaseAmountLabel : '—' %></dd>
         <dt>采购日期</dt><dd><%= it.equipment.purchasedAt ? it.equipment.purchasedAt : '—' %></dd>
         <dt>保修截止</dt><dd><%= it.equipment.warrantyUntil ? it.equipment.warrantyUntil : '—' %></dd>
+        <dt>入库批次</dt><dd><% if (it.intakeBatchHref) { %><a href="<%= it.intakeBatchHref %>"><%= it.equipment.intakeBatchNo ? it.equipment.intakeBatchNo : it.equipment.intakeBatchId %></a><% } else { %>—<% } %></dd>
         <dt>备注</dt><dd><%= it.equipment.remark ? it.equipment.remark : '—' %></dd>
         <dt>更新时间</dt><dd><%= it.equipment.updatedAt %></dd>
       </dl>

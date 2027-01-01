@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.15.0"
+    "version": "0.16.0"
   },
   "paths": {
     "/": {
@@ -487,6 +487,112 @@
           "equipment"
         ],
         "summary": "设备履历时间线（按时间正序；每版本一条）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/equipment/intake-batches": {
+      "get": {
+        "tags": [
+          "equipment"
+        ],
+        "summary": "医械入库批次列表（q 搜索批次号/备注/供应商/科室 + 状态筛选 + 服务端分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "equipment"
+        ],
+        "summary": "新建医械入库批次（batchNo 可省略自动生成；version=1；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/equipment/intake-batches/{id}": {
+      "get": {
+        "tags": [
+          "equipment"
+        ],
+        "summary": "医械入库批次详情（含供应商/科室/创建人名称、设备数量与合计金额）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/equipment/intake-batches/{id}/cancel": {
+      "post": {
+        "tags": [
+          "equipment"
+        ],
+        "summary": "取消医械入库批次（仅草稿可取消；已关联设备返回 422 LEDGER_INVALID_STATE）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/equipment/intake-batches/{id}/complete": {
+      "post": {
+        "tags": [
+          "equipment"
+        ],
+        "summary": "完成医械入库批次（仅草稿可完成；重算 item_count/total_amount；expectedVersion 乐观锁）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/equipment/intake-batches/{id}/intake": {
+      "post": {
+        "tags": [
+          "equipment"
+        ],
+        "summary": "批量入库（rows 数组；单事务整批原子，任一行失败返回 422 含行号/字段错误且不产生部分数据）",
         "responses": [
           "200",
           "400",
@@ -5837,6 +5943,81 @@
           "pages"
         ],
         "summary": "SSR 编辑医疗设备表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/equipment/intake-batches": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 入库批次列表（筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建入库批次表单提交（rowsText 非空则顺带批量入库）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/equipment/intake-batches/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 入库批次详情（含关联设备、状态动作、批量入库表单）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/equipment/intake-batches/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 取消入库批次（仅草稿；已关联设备 422）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/equipment/intake-batches/{id}/complete": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 完成入库批次（仅草稿；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/equipment/intake-batches/{id}/intake": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 批量入库表单提交（rowsText 一行一台设备；单事务整批原子）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/equipment/intake-batches/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建入库批次表单",
         "responses": [
           "200"
         ]
