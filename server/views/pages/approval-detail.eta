@@ -27,89 +27,95 @@
 <% } %>
 </section>
 
-<section class="panel" aria-labelledby="info-title">
-  <h2 id="info-title">申请信息</h2>
-  <dl class="detail-grid">
-    <dt>类型</dt><dd><%= it.approval.typeLabel %></dd>
-    <dt>科室</dt><dd><%= it.approval.department %></dd>
-    <dt>紧急度</dt><dd><%= it.approval.urgencyLabel %></dd>
-    <dt>申请人</dt><dd><%= it.approval.applicantName %></dd>
-    <dt>当前节点</dt><dd><%= it.approval.nodeLabel ? it.approval.nodeLabel : '—' %></dd>
-    <dt>摘要</dt><dd class="summary"><%= it.approval.summary %></dd>
-    <dt>发起时间</dt><dd><%= it.approval.createdAt %></dd>
-    <dt>提交时间</dt><dd><%= it.approval.submittedAt ? it.approval.submittedAt : '—' %></dd>
-    <dt>决策时间</dt><dd><%= it.approval.decidedAt ? it.approval.decidedAt : '—' %></dd>
-    <dt>归档时间</dt><dd><%= it.approval.archivedAt ? it.approval.archivedAt : '—' %></dd>
-  </dl>
-</section>
-
+<div class="approval-cols">
+  <div class="approval-main">
 <% for (const group of it.approval.groups) { %>
-<section class="panel" aria-labelledby="group-<%= group.title %>">
-  <h2 id="group-<%= group.title %>"><%= group.title %></h2>
-  <dl class="detail-grid">
-  <% for (const f of group.fields) { %>
-    <dt><%= f.label %></dt><dd><%= f.value %></dd>
-  <% } %>
-  </dl>
-</section>
+    <section class="panel" aria-labelledby="group-<%= group.title %>">
+      <h2 id="group-<%= group.title %>"><%= group.title %></h2>
+      <dl class="detail-grid">
+      <% for (const f of group.fields) { %>
+        <dt><%= f.label %></dt><dd><%= f.value %></dd>
+      <% } %>
+      </dl>
+    </section>
 <% } %>
 
 <% for (const table of it.approval.childTables) { %>
   <% if (table.rows.length > 0) { %>
-<section class="panel" aria-labelledby="child-<%= table.key %>">
-  <h2 id="child-<%= table.key %>"><%= table.title %></h2>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-        <% for (const col of table.columns) { %><th><%= col.label %></th><% } %>
-        </tr>
-      </thead>
-      <tbody>
-      <% for (const row of table.rows) { %>
-        <tr><% for (const col of table.columns) { %><td><%= row[col.key] %></td><% } %></tr>
-      <% } %>
-      </tbody>
-    </table>
-  </div>
-</section>
+    <section class="panel" aria-labelledby="child-<%= table.key %>">
+      <h2 id="child-<%= table.key %>"><%= table.title %></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+            <% for (const col of table.columns) { %><th><%= col.label %></th><% } %>
+            </tr>
+          </thead>
+          <tbody>
+          <% for (const row of table.rows) { %>
+            <tr><% for (const col of table.columns) { %><td><%= row[col.key] %></td><% } %></tr>
+          <% } %>
+          </tbody>
+        </table>
+      </div>
+    </section>
   <% } %>
 <% } %>
+  </div>
 
-<section class="panel" aria-labelledby="attachments-title">
-  <h2 id="attachments-title">附件</h2>
-  <% if (it.approval.attachments.length === 0) { %>
-    <p class="empty">暂无附件</p>
-  <% } else { %>
-  <ul class="attachments">
-  <% for (const att of it.approval.attachments) { %>
-    <li class="attachment">
-      <span class="badge"><%= att.categoryLabel %></span>
-      <span class="attachment-name"><%= att.fileName %></span>
-      <span class="muted"><%= att.sizeLabel %> · <%= att.uploadedByName %> · <%= att.createdAt %></span>
-      <% if (att.downloadUrl) { %><a href="<%= att.downloadUrl %>">下载</a><% } %>
-    </li>
-  <% } %>
-  </ul>
-  <% } %>
-</section>
+  <aside class="approval-side" aria-label="审批信息、时间线与附件">
+    <section class="panel" aria-labelledby="info-title">
+      <h2 id="info-title">申请信息</h2>
+      <dl class="detail-grid">
+        <dt>类型</dt><dd><%= it.approval.typeLabel %></dd>
+        <dt>科室</dt><dd><%= it.approval.department %></dd>
+        <dt>紧急度</dt><dd><%= it.approval.urgencyLabel %></dd>
+        <dt>申请人</dt><dd><%= it.approval.applicantName %></dd>
+        <dt>当前节点</dt><dd><%= it.approval.nodeLabel ? it.approval.nodeLabel : '—' %></dd>
+        <dt>摘要</dt><dd class="summary"><%= it.approval.summary %></dd>
+        <dt>发起时间</dt><dd><%= it.approval.createdAt %></dd>
+        <dt>提交时间</dt><dd><%= it.approval.submittedAt ? it.approval.submittedAt : '—' %></dd>
+        <dt>决策时间</dt><dd><%= it.approval.decidedAt ? it.approval.decidedAt : '—' %></dd>
+        <dt>归档时间</dt><dd><%= it.approval.archivedAt ? it.approval.archivedAt : '—' %></dd>
+      </dl>
+    </section>
 
-<section class="panel" aria-labelledby="timeline-title">
-  <h2 id="timeline-title">审批时间线</h2>
-  <% if (it.approval.timeline.length === 0) { %>
-    <p class="empty">暂无审批记录</p>
-  <% } else { %>
-  <ol class="timeline">
-  <% for (const ev of it.approval.timeline) { %>
-    <li class="timeline-item">
-      <div class="timeline-head">
-        <strong><%= ev.actionLabel %></strong>
-        <span class="muted">· <%= ev.operatorName %>（<%= ev.operatorRole %>） · <%= ev.decidedAt %></span>
-      </div>
-      <div class="timeline-meta"><%= ev.fromStatusLabel %> → <%= ev.toStatusLabel %><% if (ev.nodeLabel) { %> · <%= ev.nodeLabel %><% } %></div>
-      <% if (ev.comment) { %><p class="timeline-comment"><%= ev.comment %></p><% } %>
-    </li>
-  <% } %>
-  </ol>
-  <% } %>
-</section>
+    <section class="panel" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">审批时间线</h2>
+      <% if (it.approval.timeline.length === 0) { %>
+        <p class="empty">暂无审批记录</p>
+      <% } else { %>
+      <ol class="timeline">
+      <% for (const ev of it.approval.timeline) { %>
+        <li class="timeline-item">
+          <div class="timeline-head">
+            <strong><%= ev.actionLabel %></strong>
+            <span class="muted">· <%= ev.operatorName %>（<%= ev.operatorRole %>） · <%= ev.decidedAt %></span>
+          </div>
+          <div class="timeline-meta"><%= ev.fromStatusLabel %> → <%= ev.toStatusLabel %><% if (ev.nodeLabel) { %> · <%= ev.nodeLabel %><% } %></div>
+          <% if (ev.comment) { %><p class="timeline-comment"><%= ev.comment %></p><% } %>
+        </li>
+      <% } %>
+      </ol>
+      <% } %>
+    </section>
+
+    <section class="panel" aria-labelledby="attachments-title">
+      <h2 id="attachments-title">附件</h2>
+      <% if (it.approval.attachments.length === 0) { %>
+        <p class="empty">暂无附件</p>
+      <% } else { %>
+      <ul class="attachments">
+      <% for (const att of it.approval.attachments) { %>
+        <li class="attachment">
+          <span class="badge"><%= att.categoryLabel %></span>
+          <span class="attachment-name"><%= att.fileName %></span>
+          <span class="muted"><%= att.sizeLabel %> · <%= att.uploadedByName %> · <%= att.createdAt %></span>
+          <% if (att.downloadUrl) { %><a href="<%= att.downloadUrl %>">下载</a><% } %>
+        </li>
+      <% } %>
+      </ul>
+      <% } %>
+    </section>
+  </aside>
+</div>
