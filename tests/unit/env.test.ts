@@ -33,6 +33,11 @@ describe('config/env', () => {
     expect(env.LIVEKIT_WEBHOOK_SECRET).toBeUndefined();
     expect(env.LIVEKIT_EGRESS_ENABLED).toBe(false);
     expect(env.LIVEKIT_TOKEN_TTL_SECONDS).toBe(3600);
+    // 认证加固：IP 维度锁定阈值与登录路由级限流默认值
+    expect(env.AUTH_LOCKOUT_MAX_FAILURES).toBe(5);
+    expect(env.AUTH_LOCKOUT_IP_MAX_FAILURES).toBe(20);
+    expect(env.AUTH_LOGIN_RATE_LIMIT_MAX).toBe(10);
+    expect(env.AUTH_LOGIN_RATE_LIMIT_WINDOW).toBe('1 minute');
   });
 
   it('缺少 DATABASE_URL 抛 ConfigError 且错误信息不含变量值', () => {
@@ -53,6 +58,11 @@ describe('config/env', () => {
     expect(envSchema.safeParse({ ...minimal, APP_TRUST_PROXY: 'yes' }).success).toBe(false);
     expect(envSchema.safeParse({ ...minimal, LOG_LEVEL: 'verbose' }).success).toBe(false);
     expect(envSchema.safeParse({ ...minimal, PG_POOL_MAX: '0' }).success).toBe(false);
+    // 认证加固：IP 锁定阈值与登录限流阈值非法值被拒绝
+    expect(envSchema.safeParse({ ...minimal, AUTH_LOCKOUT_IP_MAX_FAILURES: '0' }).success).toBe(false);
+    expect(envSchema.safeParse({ ...minimal, AUTH_LOCKOUT_IP_MAX_FAILURES: '1001' }).success).toBe(false);
+    expect(envSchema.safeParse({ ...minimal, AUTH_LOGIN_RATE_LIMIT_MAX: '0' }).success).toBe(false);
+    expect(envSchema.safeParse({ ...minimal, AUTH_LOGIN_RATE_LIMIT_MAX: '100001' }).success).toBe(false);
   });
 
   it('布尔字符串转换 true/false/1/0', () => {

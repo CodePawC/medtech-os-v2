@@ -191,6 +191,9 @@ describe('SSR 未登录跳转登录页与 next 回跳', () => {
     expect(wrong.body).toContain('用户名或密码错误');
     expect(hiddenNext(wrong.body)).toBe('/approvals');
     expect(wrong.body).not.toContain('Wrong#Passw0rd!2026');
+    // SSR 失败提示不泄露剩余尝试次数
+    expect(wrong.body).not.toContain('remainingAttempts');
+    expect(wrong.body).not.toContain('剩余');
 
     // 非法 next 的表单校验失败回显：不回显原串
     const badNext = await h.app.inject({

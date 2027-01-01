@@ -145,6 +145,9 @@ describe('auth 集成：改密 / 首次强制改密 / 审计日志', () => {
       expect(badForm.statusCode).toBe(401);
       expect(badForm.body).toContain('form-error');
       expect(badForm.body).toContain('用户名或密码错误');
+      // SSR 失败页不泄露剩余尝试次数（仅展示 error 文案，不含 remainingAttempts/内部细节）
+      expect(badForm.body).not.toContain('remainingAttempts');
+      expect(badForm.body).not.toContain('剩余');
       // 未知字段拒绝（.strict()）
       expect((await h.app.inject({ method: 'POST', url: '/login', headers: formHeaders, payload: 'username=it_ssr&password=x&extra=1' })).statusCode).toBe(400);
 

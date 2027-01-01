@@ -113,7 +113,8 @@ const FORM_QUERY = { querystring: emptyQuerySchema } as const;
  * - GET/POST /login（登录表单；成功后 must_change_password ? /change-password : /）
  * - GET/POST /change-password（首次登录强制改密；成功后轮换会话 Cookie）
  * - POST /logout（表单登出）
- * 写请求（除登录外）由全局守卫强制 CSRF 校验（Origin 严格匹配；无 Origin 退回 X-Requested-With）。
+ * 写请求（含登录）一律由全局守卫强制 CSRF 校验（Origin 严格匹配；无 Origin 退回 X-Requested-With）。
+ * POST /login 另配路由级限流（AUTH_LOGIN_RATE_LIMIT_MAX/WINDOW），与 POST /api/v2/auth/login 计数独立。
  */
 export async function registerAuthPages(app: AppInstance, deps: AuthPagesDeps): Promise<void> {
   const auth = deps.authService;
@@ -126,7 +127,7 @@ export async function registerAuthPages(app: AppInstance, deps: AuthPagesDeps): 
     return reply.header('Cache-Control', 'no-store').view('pages/login', loginVm(env, null, next), AUTH_VIEW);
   });
 
-  app.post('/login', { config: { permission: PUBLIC_PERMISSION, csrf: false }, schema: { tags: ['pages'], summary: 'SSR 登录表单提交', querystring: FORM_QUERY.querystring } } as never, async (req, reply) => {
+  app.post('/login', { config: { permission: PUBLIC_PERMISSION, rateLimit: { max: env.AUTH_LOGIN_RATE_LIMIT_MAX, timeWindow: env.AUTH_LOGIN_RATE_LIMIT_WINDOW } }, schema: { tags: ['pages'], summary: 'SSR 登录表单提交', querystring: FORM_QUERY.querystring } } as never, async (req, reply) => {
     const r = req as unknown as FormRequest;
     if (!isFormPost(r)) {
       return reply.status(415).header('Cache-Control', 'no-store').type('text/plain; charset=utf-8').send('仅支持表单提交');

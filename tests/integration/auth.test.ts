@@ -6,8 +6,12 @@ import {
   authHeaders,
   sessionCookie,
   TEST_PASSWORD,
+  IT_ENV_SOURCE,
   type TestHarness,
 } from './auth-fixture.js';
+import { buildApp } from '../../server/app.js';
+import { loadEnv } from '../../server/config/env.js';
+import { createLogger } from '../../server/shared/logger.js';
 import { SESSION_COOKIE } from '../../server/modules/auth/constants.js';
 import { sha256Hex } from '../../server/shared/hash.js';
 import { ROLE_PERMISSION_SEED } from '../../server/shared/rbac.js';
@@ -80,17 +84,22 @@ describe('auth 集成：登录 / Cookie / 会话 / 锁定 / CSRF / 登出 / 轮�
     expect(bogus.statusCode).toBe(401);
   });
 
-  it('错误口令：401 AUTH_INVALID_CREDENTIALS（details.remainingAttempts 递减）+ 失败审计；未知用户同样 401 不区分', async () => {
+  it('错误口令：401 AUTH_INVALID_CREDENTIALS（details 不返回 remainingAttempts）+ 失败审计；未知用户同样 401 不区分', async () => {
     const before = await h.pool.query(`SELECT count(*)::int AS c FROM audit_logs WHERE action = 'auth.login.failed' AND entity_id = 'USR-T-ENG'`);
     const r1 = await rawLogin(h.app, 'it_engineer', { password: 'Wrong#Passw0rd!2026' });
     expect(r1.statusCode).toBe(401);
-    expect(r1.body).toMatchObject({ success: false, error: { code: 'AUTH_INVALID_CREDENTIALS', details: { remainingAttempts: 4 } } });
+    expect(r1.body).toMatchObject({ success: false, error: { code: 'AUTH_INVALID_CREDENTIALS' } });
+    expect(JSON.stringify(r1.body)).not.toContain('remainingAttempts');
+    expect((r1.body as { error: { details?: Record<string, unknown> } }).error.details?.remainingAttempts).toBeUndefined();
     expect(r1.setCookie).toBe('');
     const r2 = await rawLogin(h.app, 'it_engineer', { password: 'Wrong#Passw0rd!2026' });
-    expect(r2.body).toMatchObject({ success: false, error: { code: 'AUTH_INVALID_CREDENTIALS', details: { remainingAttempts: 3 } } });
+    expect(r2.statusCode).toBe(401);
+    expect(r2.body).toMatchObject({ success: false, error: { code: 'AUTH_INVALID_CREDENTIALS' } });
+    expect(JSON.stringify(r2.body)).not.toContain('remainingAttempts');
     const unknown = await rawLogin(h.app, 'no_such_user', { password: 'Wrong#Passw0rd!2026' });
     expect(unknown.statusCode).toBe(401);
     expect(unknown.body).toMatchObject({ success: false, error: { code: 'AUTH_INVALID_CREDENTIALS' } });
+    expect(JSON.stringify(unknown.body)).not.toContain('remainingAttempts');
     const after = await h.pool.query(`SELECT count(*)::int AS c FROM audit_logs WHERE action = 'auth.login.failed' AND entity_id = 'USR-T-ENG'`);
     expect(after.rows[0].c).toBe(before.rows[0].c + 2);
     const user = await h.pool.query('SELECT failed_login_count FROM users WHERE id = $1', ['USR-T-ENG']);
@@ -118,9 +127,11 @@ describe('auth 集成：登录 / Cookie / 会话 / 锁定 / CSRF / 登出 / 轮�
       const fifth = await rawLogin(h.app, 'it_lock', { password: 'Wrong#Passw0rd!2026' });
       expect(fifth.statusCode).toBe(429);
       expect(fifth.body).toMatchObject({ success: false, error: { code: 'AUTH_ACCOUNT_LOCKED', details: { retryAfterMs: expect.any(Number) } } });
+      expect(JSON.stringify(fifth.body)).not.toContain('remainingAttempts');
       const locked = await rawLogin(h.app, 'it_lock');
       expect(locked.statusCode).toBe(429);
       expect(locked.body).toMatchObject({ success: false, error: { code: 'AUTH_ACCOUNT_LOCKED' } });
+      expect(JSON.stringify(locked.body)).not.toContain('remainingAttempts');
       const row = await h.pool.query('SELECT failed_login_count, locked_until FROM users WHERE id = $1', [id]);
       expect(row.rows[0].locked_until).not.toBeNull();
       const audit = await h.pool.query(`SELECT count(*)::int AS c FROM audit_logs WHERE action = 'auth.login.failed' AND entity_id = $1`, [id]);
@@ -148,6 +159,109 @@ describe('auth 集成：登录 / Cookie / 会话 / 锁定 / CSRF / 登出 / 轮�
     expect(nullOrigin.json()).toMatchObject({ success: false, error: { code: 'AUTH_CSRF_FAILED' } });
     const okXhr = await h.app.inject({ method: 'POST', url: '/api/v2/auth/logout', headers: { ...base, 'x-requested-with': 'XMLHttpRequest' } });
     expect(okXhr.statusCode).toBe(200);
+  });
+
+  it('登录 CSRF：POST /api/v2/auth/login 与 POST /login 统一走 verifyCsrf（缺头/恶意 Origin/Origin:null → 403 AUTH_CSRF_FAILED；同源 Origin 或 X-Requested-With 放行）', async () => {
+    // API 登录：无 Origin 且无 X-Requested-With → 403，且不消耗登录计数/不返回 401
+    const apiNoCsrf = await h.app.inject({ method: 'POST', url: '/api/v2/auth/login', payload: { username: 'it_admin', password: TEST_PASSWORD } });
+    expect(apiNoCsrf.statusCode).toBe(403);
+    expect(apiNoCsrf.json()).toMatchObject({ success: false, error: { code: 'AUTH_CSRF_FAILED', details: { reason: 'missing_origin_and_header' } } });
+    const apiBadOrigin = await h.app.inject({ method: 'POST', url: '/api/v2/auth/login', headers: { origin: 'http://evil.example' }, payload: { username: 'it_admin', password: TEST_PASSWORD } });
+    expect(apiBadOrigin.statusCode).toBe(403);
+    expect(apiBadOrigin.json()).toMatchObject({ success: false, error: { code: 'AUTH_CSRF_FAILED', details: { reason: 'origin_mismatch' } } });
+    const apiNullOrigin = await h.app.inject({ method: 'POST', url: '/api/v2/auth/login', headers: { origin: 'null' }, payload: { username: 'it_admin', password: TEST_PASSWORD } });
+    expect(apiNullOrigin.statusCode).toBe(403);
+    expect(apiNullOrigin.json()).toMatchObject({ success: false, error: { code: 'AUTH_CSRF_FAILED', details: { reason: 'origin_invalid' } } });
+    const apiXhr = await h.app.inject({ method: 'POST', url: '/api/v2/auth/login', headers: { 'x-requested-with': 'XMLHttpRequest' }, payload: { username: 'it_admin', password: TEST_PASSWORD } });
+    expect(apiXhr.statusCode).toBe(200);
+    const apiOrigin = await h.app.inject({ method: 'POST', url: '/api/v2/auth/login', headers: { origin: 'http://localhost:80' }, payload: { username: 'it_admin', password: TEST_PASSWORD } });
+    expect(apiOrigin.statusCode).toBe(200);
+
+    // SSR 登录表单：同样受 CSRF 保护
+    const form = { 'content-type': 'application/x-www-form-urlencoded' };
+    const ssrNoCsrf = await h.app.inject({ method: 'POST', url: '/login', headers: form, payload: 'username=it_admin&password=x' });
+    expect(ssrNoCsrf.statusCode).toBe(403);
+    expect(ssrNoCsrf.json()).toMatchObject({ success: false, error: { code: 'AUTH_CSRF_FAILED', details: { reason: 'missing_origin_and_header' } } });
+    const ssrBadOrigin = await h.app.inject({ method: 'POST', url: '/login', headers: { ...form, origin: 'http://evil.example' }, payload: 'username=it_admin&password=x' });
+    expect(ssrBadOrigin.statusCode).toBe(403);
+    expect(ssrBadOrigin.json()).toMatchObject({ success: false, error: { code: 'AUTH_CSRF_FAILED', details: { reason: 'origin_mismatch' } } });
+    const ssrOrigin = await h.app.inject({ method: 'POST', url: '/login', headers: { ...form, origin: 'http://localhost:80' }, payload: `username=it_admin&password=${encodeURIComponent(TEST_PASSWORD)}` });
+    expect(ssrOrigin.statusCode).toBe(302);
+    const ssrXhr = await h.app.inject({ method: 'POST', url: '/login', headers: { ...form, 'x-requested-with': 'XMLHttpRequest' }, payload: `username=it_admin&password=${encodeURIComponent(TEST_PASSWORD)}` });
+    expect(ssrXhr.statusCode).toBe(302);
+  });
+
+  it('IP 维度锁定：同一 IP 跨多个不存在用户名连续失败达阈值 → 429 AUTH_ACCOUNT_LOCKED + retryAfterMs；其他 IP 不受影响', async () => {
+    // 复用同一 PG 池的独立 app（小阈值 IP 锁定 5），不重新 seed/清理共享夹具数据
+    const env = loadEnv({ ...IT_ENV_SOURCE, AUTH_LOCKOUT_IP_MAX_FAILURES: '5' });
+    const ipApp = await buildApp({ env, logger: createLogger({ level: 'silent' }), pool: h.pool });
+    ipApp.decorate('pg', h.pool);
+    await ipApp.ready();
+    try {
+      const attackerIp = '198.51.100.77';
+      const otherIp = '198.51.100.88';
+      const expectedIpMax = 5;
+      for (let i = 1; i <= expectedIpMax; i += 1) {
+        const r = await rawLogin(ipApp, `ghost_${i}`, { password: 'Wrong#Passw0rd!2026', ip: attackerIp });
+        if (i < expectedIpMax) {
+          expect(r.statusCode, `attempt ${i}`).toBe(401);
+          expect(r.body).toMatchObject({ success: false, error: { code: 'AUTH_INVALID_CREDENTIALS' } });
+          expect(JSON.stringify(r.body)).not.toContain('remainingAttempts');
+        } else {
+          expect(r.statusCode).toBe(429);
+          expect(r.body).toMatchObject({ success: false, error: { code: 'AUTH_ACCOUNT_LOCKED', details: { retryAfterMs: expect.any(Number) } } });
+          expect(JSON.stringify(r.body)).not.toContain('remainingAttempts');
+        }
+      }
+      // 锁定期内该 IP 即使使用正确账号+正确口令也 429
+      const blocked = await rawLogin(ipApp, 'it_admin', { ip: attackerIp });
+      expect(blocked.statusCode).toBe(429);
+      expect(blocked.body).toMatchObject({ success: false, error: { code: 'AUTH_ACCOUNT_LOCKED', details: { retryAfterMs: expect.any(Number) } } });
+      // 其他 IP 不受影响（错误口令返回 401，不泄露 remainingAttempts）
+      const other = await rawLogin(ipApp, 'it_viewer', { password: 'Wrong#Passw0rd!2026', ip: otherIp });
+      expect(other.statusCode).toBe(401);
+      expect(other.body).toMatchObject({ success: false, error: { code: 'AUTH_INVALID_CREDENTIALS' } });
+      // 正确口令登录成功仅重置用户名计数、不重置 IP 计数：attackerIp 仍被锁定
+      const okOtherIp = await rawLogin(ipApp, 'it_admin', { ip: otherIp });
+      expect(okOtherIp.statusCode).toBe(200);
+      const stillBlocked = await rawLogin(ipApp, 'it_admin', { ip: attackerIp });
+      expect(stillBlocked.statusCode).toBe(429);
+    } finally {
+      await ipApp.close();
+    }
+  });
+
+  it('登录路由级限流：POST /api/v2/auth/login 与 POST /login 超过 AUTH_LOGIN_RATE_LIMIT_MAX 返回 429 RATE_LIMITED（两路由计数独立）', async () => {
+    const env = loadEnv({ ...IT_ENV_SOURCE, AUTH_LOGIN_RATE_LIMIT_MAX: '2' });
+    const limited = await buildApp({ env, logger: createLogger({ level: 'silent' }), pool: h.pool });
+    limited.decorate('pg', h.pool);
+    await limited.ready();
+    try {
+      const headers = { 'x-requested-with': 'XMLHttpRequest', origin: 'http://localhost:80' };
+      // 前 2 次成功登录（it_admin 存在且口令正确）
+      for (let i = 0; i < 2; i += 1) {
+        const r = await limited.inject({ method: 'POST', url: '/api/v2/auth/login', headers, payload: { username: 'it_admin', password: TEST_PASSWORD } });
+        expect(r.statusCode).toBe(200);
+      }
+      // 第 3 次超限 → 429 RATE_LIMITED（统一失败包）
+      const third = await limited.inject({ method: 'POST', url: '/api/v2/auth/login', headers, payload: { username: 'it_admin', password: TEST_PASSWORD } });
+      expect(third.statusCode).toBe(429);
+      expect(third.json()).toMatchObject({ success: false, error: { code: 'RATE_LIMITED' } });
+      expect(third.headers['retry-after']).toBeDefined();
+      expect(third.headers['cache-control']).toBe('no-store');
+
+      // SSR 表单路由计数独立：仍可访问（前 2 次 302，第 3 次 429）
+      const form = { 'content-type': 'application/x-www-form-urlencoded', origin: 'http://localhost:80' };
+      for (let i = 0; i < 2; i += 1) {
+        const r = await limited.inject({ method: 'POST', url: '/login', headers: form, payload: `username=it_admin&password=${encodeURIComponent(TEST_PASSWORD)}` });
+        expect(r.statusCode).toBe(302);
+      }
+      const ssrThird = await limited.inject({ method: 'POST', url: '/login', headers: form, payload: `username=it_admin&password=${encodeURIComponent(TEST_PASSWORD)}` });
+      expect(ssrThird.statusCode).toBe(429);
+      expect(ssrThird.json()).toMatchObject({ success: false, error: { code: 'RATE_LIMITED' } });
+    } finally {
+      await limited.close();
+    }
   });
 
   it('登出：撤销当前会话 + 审计 auth.logout + outbox；清 Cookie 属性与写入一致；旧 token 立即 401（不缓存）', async () => {

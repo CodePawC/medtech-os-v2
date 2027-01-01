@@ -12,7 +12,7 @@ import { SESSION_COOKIE } from '../../server/modules/auth/constants.js';
 const { Pool } = pg;
 let pool: pg.Pool;
 let app: AppInstance;
-const env = loadEnv({ ...process.env, APP_ENV: 'test', APP_DOCS_ENABLED: 'true', LOG_LEVEL: 'silent', RATE_LIMIT_MAX: '1000' });
+const env = loadEnv({ ...process.env, APP_ENV: 'test', APP_DOCS_ENABLED: 'true', LOG_LEVEL: 'silent', RATE_LIMIT_MAX: '1000', AUTH_LOGIN_RATE_LIMIT_MAX: '10000' });
 
 // 测试专用账号（集成测试夹具，bcrypt 之外的快速 scrypt 参数仅用于加速；必须满足 users_password_hash_format CHECK）
 // 约束要求 scrypt$N=32768,r=8,p=1$ 前缀，因此测试夹具同样使用规范参数哈希（哈希一次复用）。

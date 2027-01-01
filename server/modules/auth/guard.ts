@@ -2,7 +2,7 @@
  * 统一路由守卫（全局 preValidation，注册于所有业务路由之前；在 body/query 校验前完成认证与权限判定）：
  * 1) 跳过静态资源 / OpenAPI 文档路由；
  * 2) 写请求（非 GET/HEAD/OPTIONS）默认强制 CSRF 校验（Origin 严格匹配；无 Origin 退回 X-Requested-With），
- *    路由 config.csrf === false 仅用于登录等尚无 Cookie 会话的入口；
+ *    路由 config.csrf === false 仅用于服务端签名验签等无 Cookie 的机器入口（如 LiveKit Webhook）；
  * 3) 读取路由 config.permission：
  *    - 未声明 → 默认拒绝（403 FORBIDDEN），配合 scripts/check-routes.mjs 在 lint 阶段拦截（硬规则 4）；
  *    - 'public' → 公开；若携带有效会话 Cookie 仍尝试解析（用于首页/登录页展示登录态，失败忽略）；
@@ -24,7 +24,7 @@ import type { AuthServiceLike } from './auth.types.js';
 export interface RouteGuardConfig {
   /** 权限点 key 或 'public'；每个路由必须显式声明（硬规则 4）。 */
   readonly permission: string;
-  /** 写请求 CSRF 校验；默认 true（仅登录等无会话入口可设 false）。 */
+  /** 写请求 CSRF 校验；默认 true（仅服务端签名验签等机器入口可设 false，登录路由不得豁免）。 */
   readonly csrf?: boolean;
   /** must_change_password=true 时是否允许访问（仅改密/登出/me/会话管理）。 */
   readonly allowPasswordChangeRequired?: boolean;

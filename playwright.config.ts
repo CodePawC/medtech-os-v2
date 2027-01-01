@@ -32,6 +32,8 @@ export default defineConfig({
           OUTBOX_WORKER_ENABLED: 'false',
           // 全量 e2e 串行共用一个进程内限流窗口（默认 600/min），规格增多后会触发 429；测试环境放宽（与集成夹具一致）
           RATE_LIMIT_MAX: '5000',
+          // 登录路由级限流（默认 10/min）在全量 e2e 串行下偏紧；测试环境放宽，专门的安全用例用 APIRequestContext 验证 CSRF
+          AUTH_LOGIN_RATE_LIMIT_MAX: '10000',
         },
       },
 });
