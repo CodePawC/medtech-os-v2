@@ -14,6 +14,17 @@ import {
 import { NEGOTIATION_SKIP_ALLOW, negotiationConcretePath, negotiationProbePayload } from './rbac-matrix-negotiation.js';
 import { LIFECYCLE_SKIP_ALLOW, lifecycleConcretePath, lifecycleProbePayload } from './rbac-matrix-lifecycle.js';
 import { USERS_SKIP_ALLOW, usersConcretePath, usersProbePayload } from './users-matrix-probe.js';
+import { FIXED_ASSETS_SKIP_ALLOW, fixedAssetsConcretePath, fixedAssetsProbePayload } from './fixed-assets-matrix-probe.js';
+
+/** 按优先级拼接各模块探针路径（具体前缀优先，最后回落通用 :id 映射）。 */
+function probePath(path: string, role: string | null): string {
+  return fixedAssetsConcretePath(path) ?? lifecycleConcretePath(path) ?? negotiationConcretePath(path) ?? usersConcretePath(path) ?? concretePath(path, role);
+}
+
+/** 按优先级拼接各模块探针载荷。 */
+function probePayload(method: string, path: string, role: string | null): unknown {
+  return fixedAssetsProbePayload(method, path, role) ?? lifecycleProbePayload(method, path, role) ?? negotiationProbePayload(method, path, role) ?? usersProbePayload(method, path, role) ?? payloadFor(method, path, role);
+}
 
 let h: TestHarness;
 
@@ -30,10 +41,10 @@ describe('RBAC 权限矩阵集成（每接口 × 每角色：匿名页面 302 / 
     for (const ep of PERMISSION_MATRIX) {
       if (ep.expected.anonymous === 'allow') continue;
       if (ep.method === 'GET' && ep.path === '/api/v2/events') continue; // SSE 在下方单独验证
-      const url = lifecycleConcretePath(ep.path) ?? negotiationConcretePath(ep.path) ?? usersConcretePath(ep.path) ?? concretePath(ep.path, null);
+      const url = probePath(ep.path, null);
       const isSsrPageGet = ep.method === 'GET' && !ep.path.startsWith('/api/');
       const headers = isSsrPageGet ? { ...headersFor(ep.method, ep.path, null), accept: 'text/html' } : headersFor(ep.method, ep.path, null);
-      const probe = lifecycleProbePayload(ep.method, ep.path, null) ?? negotiationProbePayload(ep.method, ep.path, null) ?? usersProbePayload(ep.method, ep.path, null) ?? payloadFor(ep.method, ep.path, null);
+      const probe = probePayload(ep.method, ep.path, null);
       const res = await h.app.inject({ method: ep.method, url, headers, payload: probe as never });
       if (isSsrPageGet) {
         expect(res.statusCode, `${ep.method} ${ep.path}`).toBe(302);
@@ -46,8 +57,8 @@ describe('RBAC 权限矩阵集成（每接口 × 每角色：匿名页面 302 / 
     }
     for (const ep of PERMISSION_MATRIX.filter((e) => e.expected.anonymous === 'allow')) {
       if (ep.path === '/api/v2/events' || ep.path === '/login') continue; // 登录表单 POST 单独在 auth 集成测试验证
-      const probe = lifecycleProbePayload(ep.method, ep.path, null) ?? negotiationProbePayload(ep.method, ep.path, null) ?? usersProbePayload(ep.method, ep.path, null) ?? payloadFor(ep.method, ep.path, null);
-      const res = await h.app.inject({ method: ep.method, url: lifecycleConcretePath(ep.path) ?? negotiationConcretePath(ep.path) ?? usersConcretePath(ep.path) ?? concretePath(ep.path, null), headers: headersFor(ep.method, ep.path, null), payload: probe as never });
+      const probe = probePayload(ep.method, ep.path, null);
+      const res = await h.app.inject({ method: ep.method, url: probePath(ep.path, null), headers: headersFor(ep.method, ep.path, null), payload: probe as never });
       expect([401, 403], `${ep.method} ${ep.path} -> ${res.statusCode} ${res.body}`).not.toContain(res.statusCode);
     }
   });
@@ -61,9 +72,9 @@ describe('RBAC 权限矩阵集成（每接口 × 每角色：匿名页面 302 / 
         if (ep.method === 'GET' && ep.path === '/api/v2/events') continue;
         const res = await h.app.inject({
           method: ep.method,
-          url: lifecycleConcretePath(ep.path) ?? negotiationConcretePath(ep.path) ?? usersConcretePath(ep.path) ?? concretePath(ep.path, role),
+          url: probePath(ep.path, role),
           headers: headersFor(ep.method, ep.path, tokens[role]!),
-          payload: (lifecycleProbePayload(ep.method, ep.path, role) ?? negotiationProbePayload(ep.method, ep.path, role) ?? usersProbePayload(ep.method, ep.path, role) ?? payloadFor(ep.method, ep.path, role)) as never,
+          payload: probePayload(ep.method, ep.path, role) as never,
         });
         expect(res.statusCode, `${role} ${ep.method} ${ep.path}`).toBe(403);
         expect(res.json(), `${role} ${ep.method} ${ep.path}`).toMatchObject({ success: false, error: { code: 'FORBIDDEN', details: { requiredPermission: ep.permission } } });
@@ -82,10 +93,11 @@ describe('RBAC 权限矩阵集成（每接口 × 每角色：匿名页面 302 / 
         if (NEGOTIATION_SKIP_ALLOW.includes(`${ep.method} ${ep.path}`)) continue;
         if (LIFECYCLE_SKIP_ALLOW.includes(`${ep.method} ${ep.path}`)) continue;
         if (USERS_SKIP_ALLOW.includes(`${ep.method} ${ep.path}`)) continue;
-        const payload = ep.path === '/api/v2/roles/:code/permissions' ? { permissions: [...ROLE_PERMISSION_SEED.viewer] } : (lifecycleProbePayload(ep.method, ep.path, role) ?? negotiationProbePayload(ep.method, ep.path, role) ?? usersProbePayload(ep.method, ep.path, role) ?? payloadFor(ep.method, ep.path, role));
+        if (FIXED_ASSETS_SKIP_ALLOW.includes(`${ep.method} ${ep.path}`)) continue;
+        const payload = ep.path === '/api/v2/roles/:code/permissions' ? { permissions: [...ROLE_PERMISSION_SEED.viewer] } : probePayload(ep.method, ep.path, role);
         const res = await h.app.inject({
           method: ep.method,
-          url: lifecycleConcretePath(ep.path) ?? negotiationConcretePath(ep.path) ?? usersConcretePath(ep.path) ?? concretePath(ep.path, role),
+          url: probePath(ep.path, role),
           headers: headersFor(ep.method, ep.path, tokens[role]!),
           payload: payload as never,
         });

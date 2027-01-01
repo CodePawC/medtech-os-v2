@@ -4,11 +4,12 @@ import pg from 'pg';
 import { setupRolesAndDatabase, grantAppDml } from './db-setup-roles.js';
 import * as T from './migration-drill-tables.js';
 import { assertUp0016, assertDown0016 } from './migration-drill-0016.js';
+import { assertUp0019, assertDown0019 } from './migration-drill-0019.js';
 
 const { Client } = pg;
 const { S1_CORE, S2_CORE, S3_CORE, S3_SIX, S4_LEGACY_CORE, S5_CORE, S5B_CORE, S6_CORE, S7_CORE, INS_CORE, LIFE_CORE, FIN_CORE, NEG_CORE, PORTAL_CORE, INC_CORE } = T;
-const { ALL_TABLES, LEDGER_0008, LEDGER_0009, LEDGER_0010, LEDGER_0011, LEDGER_0012, LEDGER_0013, LEDGER_0014, LEDGER_0016 } = T;
-const { VERSIONS_0008, VERSIONS_0009, VERSIONS_0010, VERSIONS_0011, VERSIONS_0012, VERSIONS_0013, VERSIONS_0014, VERSIONS_0016 } = T;
+const { ALL_TABLES, LEDGER_0008, LEDGER_0009, LEDGER_0010, LEDGER_0011, LEDGER_0012, LEDGER_0013, LEDGER_0014, LEDGER_0019 } = T;
+const { VERSIONS_0008, VERSIONS_0009, VERSIONS_0010, VERSIONS_0011, VERSIONS_0012, VERSIONS_0013, VERSIONS_0014, VERSIONS_0019 } = T;
 const MIGRATION_DIR = 'server/db/migrations';
 const MIGRATIONS_TABLE = 'pgmigrations';
 
@@ -105,10 +106,18 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     for (const t of ['pgmigrations', ...ALL_TABLES]) {
       assert(names.includes(t), `up 后缺少表 ${t}（实际：${names.join(',')}）`);
     }
-    assertLedger(await ledgerRows(owner), LEDGER_0016, 'up 后');
-    assertVersions(await versionRows(owner), VERSIONS_0016, 'schema_versions');
-    await assertUp0016(owner);
-    steps.push('owner up: S1+S2+S3+S4+S5+S6+S7+INS+LIFE+S5-b+FIN+S5-c+portal+incentive+asset-ledgers tables + pgmigrations ledger (16) + schema_versions (0001,0002,0003,0004,0005,0006,0007,0008,0009,0010,0011,0012,0013,0014,0015,0016) + seed counts OK');
+    assertLedger(await ledgerRows(owner), LEDGER_0019, 'up 后');
+    assertVersions(await versionRows(owner), VERSIONS_0019, 'schema_versions');
+    await assertUp0016(owner, { skipLedger: true });
+    await assertUp0019(owner);
+    steps.push('owner up: S1+S2+S3+S4+S5+S6+S7+INS+LIFE+S5-b+FIN+S5-c+portal+incentive+asset-ledgers tables + pgmigrations ledger (17) + schema_versions (0001,0002,0003,0004,0005,0006,0007,0008,0009,0010,0011,0012,0013,0014,0015,0016,0019) + seed counts OK');
+  });
+
+  // down 一条：仅回滚 0019（验证 0019.down 可逆：对账 status CHECK 恢复 0016 原定义；20 张台账表保留）
+  runMigrate('down', ownerUrl, 1);
+  await withOwner(ownerUrl, async (ownerFix) => {
+    await assertDown0019(ownerFix);
+    steps.push('owner down 1 (0019_fixed_asset_ops): reconciliation status CHECK restored to 0016 + schema_versions 0019 removed + ledger back to 0016 OK');
   });
 
   // down 一条：仅回滚 0016（验证 0016.down 可逆：20 张台账新表 + 6 权限点移除；3 张表改回旧名与旧列/约束/索引；种子回 17→5 分类、58/154→52/136）
@@ -318,8 +327,9 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
 
   runMigrate('up', ownerUrl);
   await withOwner(ownerUrl, async (owner3) => {
-    assertLedger(await ledgerRows(owner3), LEDGER_0016, '再次 up 后');
-    assertVersions(await versionRows(owner3), VERSIONS_0016, '再次 up 后 schema_versions');
+    assertLedger(await ledgerRows(owner3), LEDGER_0019, '再次 up 后');
+    assertVersions(await versionRows(owner3), VERSIONS_0019, '再次 up 后 schema_versions');
+    await assertUp0019(owner3);
     steps.push('owner up (again): OK');
   });
 

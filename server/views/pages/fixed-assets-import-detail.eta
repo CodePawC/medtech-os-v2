@@ -1,0 +1,110 @@
+<section class="hero finance-detail" aria-labelledby="detail-title">
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回导入批次</a></p>
+    <h1 id="detail-title"><%= it.batch.batchNo %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.batch.statusLabel %></span>
+      <span class="badge badge-muted"><%= it.batch.id %></span>
+      <span class="muted">版本 v<%= it.batch.version %></span>
+    </p>
+<% if (it.readOnlyNotice) { %>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  </div>
+  <div class="hero-actions finance-actions fa-hero-actions">
+<% for (const act of it.actions) { %>
+    <form method="post" action="<%= act.href %>" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.batch.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= act.key %>">
+      <button type="submit" class="button<%= act.primary ? '' : ' button-secondary' %>"><%= act.label %></button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="固定资产台账导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="fa-stats" aria-label="导入处理统计">
+  <div class="fa-stat">
+    <span class="fa-stat-label">总行数</span>
+    <span class="fa-stat-value"><%= it.batch.totalRows %> 行</span>
+  </div>
+  <div class="fa-stat fa-stat-ok">
+    <span class="fa-stat-label">已匹配</span>
+    <span class="fa-stat-value"><%= it.batch.matchedCount %> 行</span>
+  </div>
+  <div class="fa-stat">
+    <span class="fa-stat-label">新建卡片</span>
+    <span class="fa-stat-value"><%= it.batch.createdCount %> 行</span>
+  </div>
+  <div class="fa-stat fa-stat-danger">
+    <span class="fa-stat-label">错误行</span>
+    <span class="fa-stat-value"><%= it.batch.errorCount %> 行</span>
+  </div>
+</section>
+
+<div class="detail-stack">
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">批次信息</h2>
+  <dl class="kv">
+    <dt>批次编号</dt><dd><%= it.batch.id %></dd>
+    <dt>批次号</dt><dd><%= it.batch.batchNo %></dd>
+    <dt>来源文件名</dt><dd><%= it.batch.sourceFilename ? it.batch.sourceFilename : '—' %></dd>
+    <dt>创建人</dt><dd><%= it.batch.createdByName %></dd>
+    <dt>创建时间</dt><dd><%= it.batch.createdAt %></dd>
+    <dt>更新时间</dt><dd><%= it.batch.updatedAt %></dd>
+  </dl>
+<% if (it.batch.remark) { %>
+  <p class="finance-text"><%= it.batch.remark %></p>
+<% } %>
+  <div class="fa-hint-block">
+    匹配规则：待处理行按卡片编号精确匹配已有卡片（1:1）；同一卡片编号出现多行时按多对一（many_to_one）合并匹配；无卡片编号或编号未匹配时，若资产名称精确匹配 ≥2 张原值合计相等的卡片则按一对多（one_to_many）匹配；否则新建固定资产卡片（写履历 action=import）；校验失败的行记为 error 并保留错误信息。
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="rows-title">
+  <h2 id="rows-title">导入明细（<%= it.rows.length %>）</h2>
+<% if (it.rows.length === 0) { %>
+  <p class="empty">该批次没有导入行。</p>
+<% } else { %>
+  <div class="table-wrap fa-table-wrap">
+    <table class="fa-table">
+      <thead>
+        <tr>
+          <th scope="col">行号</th>
+          <th scope="col">卡片编号</th>
+          <th scope="col">资产名称</th>
+          <th scope="col">分类</th>
+          <th scope="col" class="fa-num">原值</th>
+          <th scope="col">启用日期</th>
+          <th scope="col">状态</th>
+          <th scope="col">匹配方式</th>
+          <th scope="col">匹配 / 新建卡片</th>
+          <th scope="col">错误信息</th>
+        </tr>
+      </thead>
+      <tbody>
+<% for (const row of it.rows) { %>
+        <tr<%= row.hasError ? ' class="fa-row-error"' : '' %>>
+          <td class="fa-nowrap"><%= row.rowNo %></td>
+          <td class="fa-nowrap"><%= row.cardNo %></td>
+          <td><%= row.assetName %></td>
+          <td class="fa-nowrap"><%= row.categoryLabel %></td>
+          <td class="fa-num"><%= row.originalValueLabel %></td>
+          <td class="fa-nowrap"><%= row.startDate %></td>
+          <td class="fa-nowrap"><span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span></td>
+          <td class="fa-nowrap"><%= row.matchTypeLabel %></td>
+          <td class="fa-nowrap"><%= row.matchedLabel %> / <%= row.createdLabel %></td>
+          <td<%= row.hasError ? ' class="fa-err"' : '' %>><%= row.errorMessage ? row.errorMessage : '—' %></td>
+        </tr>
+<% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+</section>
+</div>

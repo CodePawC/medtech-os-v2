@@ -1,0 +1,76 @@
+<section class="hero" aria-labelledby="fa-imp-title">
+  <div class="hero-main">
+    <h1 id="fa-imp-title">导入批次</h1>
+    <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 个导入批次</p>
+  </div>
+<% if (it.canWrite) { %>
+  <div class="hero-actions fa-hero-actions">
+    <a class="button" href="/fixed-assets/import-batches/new">新建导入批次</a>
+  </div>
+<% } %>
+</section>
+
+<nav class="tabs" aria-label="固定资产台账导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="panel filter-panel" aria-labelledby="filter-title">
+  <h2 id="filter-title">筛选</h2>
+  <form method="get" action="/fixed-assets/import-batches" class="filters">
+    <div class="field">
+      <label for="filter-q">搜索</label>
+      <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="批次号 / 来源文件名 / 备注">
+    </div>
+    <div class="field">
+      <label for="filter-status">状态</label>
+      <select id="filter-status" name="status">
+<% for (const opt of it.selects.statusOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="button">应用筛选</button>
+    </div>
+  </form>
+</section>
+
+<section aria-label="导入批次列表">
+<% if (it.rows.length === 0) { %>
+  <p class="empty fa-list-empty">暂无符合条件的导入批次。</p>
+<% } else { %>
+  <div class="cards cards-list">
+<% for (const row of it.rows) { %>
+    <article class="card finance-card fa-card">
+      <div class="card-head">
+        <h2><a class="finance-title-link" href="<%= row.detailHref %>"><%= row.batchNo %></a></h2>
+        <span class="badge badge-<%= row.statusTone %>"><%= row.statusLabel %></span>
+      </div>
+      <div class="fa-card-meta">
+        <span class="badge badge-muted"><%= row.id %></span>
+        <span class="badge badge-muted"><%= row.sourceFilename %></span>
+      </div>
+      <dl class="kv">
+        <dt>处理统计</dt><dd><%= row.statsLabel %></dd>
+        <dt>创建人 / 时间</dt><dd><%= row.createdByName %> · <%= row.createdAt %></dd>
+      </dl>
+      <div class="action-bar">
+        <a class="button" href="<%= row.detailHref %>">查看详情</a>
+      </div>
+    </article>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="pagination" aria-label="分页">
+  <span class="muted">第 <%= it.pagination.page %> / <%= it.pagination.totalPages %> 页（共 <%= it.pagination.total %> 条）</span>
+<% if (it.pagination.hasPrev) { %>
+  <a class="button button-secondary" href="<%= it.pagination.prevHref %>">上一页</a>
+<% } %>
+<% if (it.pagination.hasNext) { %>
+  <a class="button button-secondary" href="<%= it.pagination.nextHref %>">下一页</a>
+<% } %>
+</nav>

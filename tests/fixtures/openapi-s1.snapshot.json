@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.16.0"
+    "version": "0.17.0"
   },
   "paths": {
     "/": {
@@ -1018,6 +1018,570 @@
           "finance"
         ],
         "summary": "发票状态动作（verify/reject/write_off/pay/reopen；expectedVersion 乐观锁；同事务审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产台账卡片列表（q 搜索 + 分类/状态/使用科室筛选 + 服务端分页；含累计折旧/净值）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "新建固定资产卡片（card_no 留空自动生成；同事务写履历 action=create + 审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/{id}": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产卡片详情（含折旧计提明细列表）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "put": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "编辑固定资产卡片（净值=原值-累计折旧且不得为负；已处置 422 只读；expectedVersion 乐观锁；同事务写履历）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/{id}/depreciate": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "计提月度折旧（同资产同期间唯一；已处置/已提足 422；期间不得早于启用月份；同步更新卡片累计折旧/净值/version 并写履历）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/{id}/depreciations": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产折旧计提明细列表（按期间倒序）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/{id}/history": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产卡片履历时间线（只追加；按 decided_at, id 升序）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/{id}/status": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "变更固定资产状态（在用/闲置/待报废/已处置；已处置终态只读；expectedVersion 乐观锁；同事务写履历）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/changes": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产变更申请列表（q 搜索 + 资产/类型/状态筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "发起固定资产变更申请（调拨/拆分/合并/追加/处置/重估/调整；pending；同事务写卡片履历 action=change）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/changes/{id}": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产变更申请详情",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/changes/{id}/approve": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "批准变更申请（pending→approved；同事务执行调拨/处置/重估/追加/调整/拆分/合并并写卡片履历）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/changes/{id}/cancel": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "撤销变更申请（pending→cancelled）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/changes/{id}/reject": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "驳回变更申请（pending→rejected）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/import-batches": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产导入批次列表（q 搜索 + 状态筛选 + 分页；含行数/匹配/新建/错误计数）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "新建导入批次（JSON rows 数组 1–500 行；row_no 从 1 起；draft；同事务写批次+行+审计/outbox）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/import-batches/{id}": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产导入批次详情（含导入行列表）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/import-batches/{id}/cancel": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "取消导入批次（draft/processing→cancelled）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/import-batches/{id}/process": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "执行导入批次匹配处理（draft/processing→completed；1:1 卡片编号匹配 / many_to_one / one_to_many / 新建卡片 / error 行；同事务）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/inventories": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产盘点单列表（q 搜索 + 状态筛选 + 分页；含明细/已盘/差异计数）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "新建固定资产盘点单（draft）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/inventories/{id}": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产盘点单详情（含盘点明细列表）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/inventories/{id}/cancel": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "取消盘点单（draft/in_progress→cancelled）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/inventories/{id}/complete": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "完成盘点（in_progress→completed；全部明细须已登记结果；写 completed_by/at）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/inventories/{id}/items/{itemId}": {
+      "put": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "登记盘点明细结果（仅盘点中；matched/mismatch/missing/surplus + 实际位置 + 备注）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/inventories/{id}/start": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "开始盘点（draft→in_progress；快照全部未处置卡片为明细，expected_department=使用科室，result=pending；已有明细跳过）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/reconciliations": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产对账单列表（q 搜索 + 期间/状态筛选 + 分页）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      },
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "新建固定资产对账单（draft；期间 YYYY-MM）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/reconciliations/{id}": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产对账单详情",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/reconciliations/{id}/cancel": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "取消对账单（非 closed/cancelled→cancelled）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/reconciliations/{id}/close": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "关闭对账单（balanced/unbalanced→closed；写 closed_by/at）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/reconciliations/{id}/compute": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "计算对账结果（仅 draft/in_progress；台账口径=启用且未处置卡片数量+原值；财务口径=期末净值；difference=ledger-finance；balanced/unbalanced）",
         "responses": [
           "200",
           "400",
@@ -6363,6 +6927,390 @@
           "pages"
         ],
         "summary": "SSR 登记发票表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 固定资产卡片列表（关键词/分类/状态/使用科室筛选 + 分页 + 累计折旧/净值）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建固定资产卡片表单提交（cardNo 留空自动生成；同事务写履历 create）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 固定资产详情（卡片信息 + 履历时间线 + 折旧计提明细 + 关联变更）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 保存固定资产修改（净值=原值-累计折旧且不得为负；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/{id}/depreciate": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 计提月度折旧（同资产同期间唯一；同步更新累计折旧/净值/version 并写履历）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/{id}/edit": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 编辑固定资产卡片（已处置 422 只读）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/{id}/status": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 固定资产状态变更（在用/闲置/待报废/已处置；已处置终态只读；expectedVersion 乐观锁）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/changes": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 固定资产变更申请列表（关键词/资产/类型/状态筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建变更申请表单提交（同事务写卡片履历 change）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/changes/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 变更申请详情（批准/驳回/撤销动作与审批意见表单）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/changes/{id}/approve": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 批准变更申请（仅待审批可操作；批准同事务应用到卡片并写履历）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/changes/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 撤销变更申请（仅待审批可操作；批准同事务应用到卡片并写履历）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/changes/{id}/reject": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 驳回变更申请（仅待审批可操作；批准同事务应用到卡片并写履历）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/changes/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建变更申请表单（可带 assetId 预选资产）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/import-batches": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 固定资产导入批次列表（关键词/状态筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建导入批次表单提交（解析 CSV 为行；校验失败回填）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/import-batches/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 导入批次详情（统计 + 行列表 + 处理/取消动作）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/import-batches/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 取消导入批次",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/import-batches/{id}/process": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 执行导入批次匹配处理（1:1 / 多对一 / 一对多 / 新建 / 错误行）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/import-batches/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建导入批次表单（粘贴 CSV/TSV 文本）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/inventories": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 固定资产盘点单列表（关键词/状态筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建盘点单表单提交（草稿）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/inventories/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 盘点单详情（开始/完成/取消动作 + 盘点明细列表与登记表单）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/inventories/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 取消盘点",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/inventories/{id}/complete": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 完成盘点",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/inventories/{id}/items/{itemId}": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 登记盘点明细结果（相符/不符/盘亏/盘盈 + 实际位置 + 说明）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/inventories/{id}/start": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 开始盘点（快照全部未处置卡片）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/inventories/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建盘点单表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建固定资产卡片表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/reconciliations": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 固定资产对账单列表（关键词/期间/状态筛选 + 分页）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建对账单表单提交（草稿）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/reconciliations/{id}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 对账单详情（台账口径/财务口径/差异 + 计算/关闭/取消动作）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/reconciliations/{id}/cancel": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 取消对账单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/reconciliations/{id}/close": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 关闭对账单（仅平衡/不平衡）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/reconciliations/{id}/compute": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 执行对账计算（仅草稿/对账中）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/fixed-assets/reconciliations/new": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 新建对账单表单",
         "responses": [
           "200"
         ]

@@ -132,7 +132,7 @@ export const TABLES: readonly TableRegistration[] = [
   { name: 'finance_fixed_asset_inventory_items', migration: '0016_asset_ledgers', backup: BACKUP_STRATEGY, description: '固定资产盘点明细（inventory_id FK CASCADE；asset_id FK；UNIQUE(inventory_id, asset_id)；result 五值）' },
   { name: 'finance_fixed_asset_import_batches', migration: '0016_asset_ledgers', backup: BACKUP_STRATEGY, description: '固定资产导入批次（FIM-xxxx；batch_no 唯一；total_rows/matched_count/created_count/error_count 非负；status draft/processing/completed/cancelled；version 乐观锁）' },
   { name: 'finance_fixed_asset_import_rows', migration: '0016_asset_ledgers', backup: BACKUP_STRATEGY, description: '固定资产导入明细行（batch_id FK CASCADE；row_no>0；UNIQUE(batch_id, row_no)；match_type 四值；matched/created_asset_id FK SET NULL）' },
-  { name: 'finance_fixed_asset_reconciliations', migration: '0016_asset_ledgers', backup: BACKUP_STRATEGY, description: '固定资产对账单（FAR-xxxx；period YYYY-MM；status draft/in_progress/balanced/unbalanced/closed；difference = ledger_total - finance_total；version 乐观锁）' },
+  { name: 'finance_fixed_asset_reconciliations', migration: '0016_asset_ledgers', backup: BACKUP_STRATEGY, description: '固定资产对账单（FAR-xxxx；period YYYY-MM；status draft/in_progress/balanced/unbalanced/closed/cancelled（0019 放开 cancelled）；difference = ledger_total - finance_total；version 乐观锁）' },
   { name: 'pgmigrations', migration: 'node-pg-migrate ledger', backup: BACKUP_STRATEGY, description: '迁移账本（工具维护）' },
 ];
 
@@ -274,6 +274,11 @@ export const MIGRATIONS: readonly { readonly version: string; readonly file: str
       'finance_fixed_asset_import_rows',
       'finance_fixed_asset_reconciliations',
     ],
+  },
+  {
+    version: '0019',
+    file: '0019_fixed_asset_ops.ts',
+    tables: [],
   },
 ];
 

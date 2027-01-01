@@ -15,7 +15,8 @@ describe('migration drill (owner up→down→up + app smoke + DDL denied 42501 +
   it('完整演练通过（s1-gates §2 第 1–3 步 + S2 0002 迁移）', async () => {
     const result = await runDrill(ownerUrl, appUrl, adminUrl, dbName);
     const steps = result.steps.join('\n');
-    expect(steps).toContain('owner up: S1+S2+S3+S4+S5+S6+S7+INS+LIFE+S5-b+FIN+S5-c+portal+incentive+asset-ledgers tables + pgmigrations ledger (16) + schema_versions (0001,0002,0003,0004,0005,0006,0007,0008,0009,0010,0011,0012,0013,0014,0015,0016) + seed counts OK');
+    expect(steps).toContain('owner up: S1+S2+S3+S4+S5+S6+S7+INS+LIFE+S5-b+FIN+S5-c+portal+incentive+asset-ledgers tables + pgmigrations ledger (17) + schema_versions (0001,0002,0003,0004,0005,0006,0007,0008,0009,0010,0011,0012,0013,0014,0015,0016,0019) + seed counts OK');
+    expect(steps).toContain('owner down 1 (0019_fixed_asset_ops): reconciliation status CHECK restored to 0016 + schema_versions 0019 removed + ledger back to 0016 OK');
     expect(steps).toContain('owner down 1 (0016_asset_ledgers): 20 asset-ledger tables + 6 ledger permissions dropped + schema_versions 0016 removed + equipment/equipment_history/equipment_categories restored + ledger back to 0015 + permissions 52/136 + cats 5 OK');
     expect(steps).toContain('owner down 1 (0015_repair_incentive): S5 P1 repair-incentive 5 tables + incentive permissions dropped + schema_versions 0015 removed + S1/S2/S3/S4/S5/S6/S7/S5-a/S5-b/FIN/S5-c/portal tables kept + ledger has 0001..0009 + 0011 + 0012 + 0013 + 0014 + permissions 48/127 OK');
     expect(steps).toContain('owner down 1 (0014_portal): S5 P1 portal 11 tables + portal permissions dropped + schema_versions 0014 removed + S1/S2/S3/S4/S5/S6/S7/S5-a/S5-b/S5-c tables kept + ledger has 0001..0009 + 0011 + 0012 + 0013 OK');
