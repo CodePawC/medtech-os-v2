@@ -1,16 +1,18 @@
 <section class="hero notice-detail" aria-labelledby="detail-title">
-  <p><a href="<%= it.backHref %>">← 返回通知公告</a></p>
-  <h1 id="detail-title"><%= it.notice.title %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.statusTone %>"><%= it.notice.statusLabel %></span>
-    <span class="badge badge-<%= it.levelTone %>"><%= it.notice.levelLabel %></span>
-    <span class="badge badge-muted"><%= it.notice.categoryLabel %></span>
-    <span class="muted">公告编号 <%= it.notice.id %> · 版本 v<%= it.notice.version %></span>
-  </p>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回通知公告</a></p>
+    <h1 id="detail-title"><%= it.notice.title %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.notice.statusLabel %></span>
+      <span class="badge badge-<%= it.levelTone %>"><%= it.notice.levelLabel %></span>
+      <span class="badge badge-muted"><%= it.notice.categoryLabel %></span>
+      <span class="muted">公告编号 <%= it.notice.id %> · 版本 v<%= it.notice.version %></span>
+    </p>
 <% if (it.readOnlyNotice) { %>
-  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
 <% } %>
-  <div class="notice-actions">
+  </div>
+  <div class="hero-actions notice-actions">
 <% if (it.canEdit) { %>
     <a class="button button-secondary" href="<%= it.editHref %>">编辑公告</a>
 <% } %>

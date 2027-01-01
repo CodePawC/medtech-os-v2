@@ -1,7 +1,9 @@
 <section class="hero ins-hero" aria-labelledby="plan-form-title">
-  <p><a href="<%= it.form.cancelHref %>">← 返回</a></p>
-  <h1 id="plan-form-title"><%= it.form.title %></h1>
-  <p class="muted">巡检计划定义设备、周期与巡检项；启用中的计划可生成巡检任务。保存经命令处理器（行锁 + 版本 + 幂等 + 审计/outbox 同事务）。</p>
+  <div class="hero-main">
+    <p><a href="<%= it.form.cancelHref %>">← 返回</a></p>
+    <h1 id="plan-form-title"><%= it.form.title %></h1>
+    <p class="muted">巡检计划定义设备、周期与巡检项；启用中的计划可生成巡检任务。保存经命令处理器（行锁 + 版本 + 幂等 + 审计/outbox 同事务）。</p>
+  </div>
 </section>
 
 <% if (it.error) { %>
@@ -19,12 +21,16 @@
 <% if (it.form.expectedVersion !== null) { %>
     <input type="hidden" name="expectedVersion" value="<%= it.form.expectedVersion %>">
 <% } %>
+    <div class="form-cols">
 <% for (const field of it.form.fields) { %>
   <% if (field.type === 'textarea') { %>
+    <div class="form-field form-field-wide">
     <label for="n-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
     <textarea id="n-<%= field.name %>" name="<%= field.name %>" rows="5" maxlength="<%= field.maxLength %>" placeholder="<%= field.placeholder %>"<%= field.required ? ' required' : '' %>><%= field.value %></textarea>
     <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+    </div>
   <% } else if (field.type === 'select') { %>
+    <div class="form-field">
     <label for="n-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
     <select id="n-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
     <% for (const opt of field.options) { %>
@@ -32,12 +38,16 @@
     <% } %>
     </select>
     <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+    </div>
   <% } else { %>
+    <div class="form-field">
     <label for="n-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
     <input id="n-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<%= field.maxLength ? ` maxlength="${field.maxLength}"` : '' %><%= field.placeholder ? ` placeholder="${field.placeholder}"` : '' %><%= field.required ? ' required' : '' %>>
     <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+    </div>
   <% } %>
 <% } %>
+    </div>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.form.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.form.cancelHref %>">取消</a>

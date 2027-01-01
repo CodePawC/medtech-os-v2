@@ -1,9 +1,11 @@
 <section class="hero ins-hero" aria-labelledby="risks-title">
-  <p><a href="/inspections">← 返回巡检工作台</a></p>
-  <h1 id="risks-title">风险待办</h1>
-  <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条风险待办</p>
+  <div class="hero-main">
+    <p><a href="/inspections">← 返回巡检工作台</a></p>
+    <h1 id="risks-title">风险待办</h1>
+    <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条风险待办</p>
+  </div>
 <% if (it.canWrite) { %>
-  <p><a class="button" href="/inspection-risks/new">登记风险待办</a></p>
+  <div class="hero-actions"><a class="button" href="/inspection-risks/new">登记风险待办</a></div>
 <% } %>
 </section>
 
@@ -14,7 +16,7 @@
   <a href="/inspection-risks?overdue=1">超期预警</a>
 </nav>
 
-<section class="panel" aria-labelledby="filter-title">
+<section class="panel filter-panel" aria-labelledby="filter-title">
   <h2 id="filter-title">筛选</h2>
   <form method="get" action="/inspection-risks" class="filters">
     <div class="field">
@@ -44,7 +46,9 @@
         <option value="1"<%= it.filters.overdue ? ' selected' : '' %>>仅超期未闭环</option>
       </select>
     </div>
-    <button type="submit" class="button">应用筛选</button>
+    <div class="filter-actions">
+      <button type="submit" class="button">应用筛选</button>
+    </div>
   </form>
 </section>
 
@@ -52,7 +56,7 @@
 <% if (it.rows.length === 0) { %>
   <p class="empty">暂无符合条件的风险待办。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const row of it.rows) { %>
     <article class="card ins-card">
       <div class="card-head">

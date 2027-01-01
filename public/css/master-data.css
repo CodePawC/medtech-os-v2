@@ -1,57 +1,62 @@
-/* 基础档案样式（S4）：公共原语已迁入 tokens.css；本文件仅保留基础档案卡片特化。
- * 触控热区 ≥44px；Chrome 109 兼容。 */
+/* 基础档案样式（S4 + UI 2.0「临床数据台」）：
+ * 公共原语由 tokens.css 提供；本文件自带 UI 2.0 页头/列表/筛选/表单规则（与 tokens.css 合并后为无害覆盖），
+ * 颜色仅用既有 --color-* 令牌；触控热区 ≥44px；Chrome 109 兼容（禁 :has/color-mix/嵌套）。 */
 
-/* 基础档案页头与面板层级（仅作用于基础档案页：hero 之后的兄弟 panel/section） */
-.master-hero {
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
+/* ---- 页头：标题 + lead + 说明（.hero 在 tokens.css 中为块级，基础档案页无 hero-actions） ---- */
+.master-hero { padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border); }
+.hero-main { min-width: 0; }
+.master-hero h1 { margin: 0 0 var(--space-1); font-size: 1.625rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.master-hero .lead { margin: 0 0 var(--space-1); color: var(--color-muted); font-size: 0.9375rem; }
+.master-hero .lead strong { color: var(--color-text); }
+.master-hero .muted { margin: var(--space-1) 0 0; font-size: 0.875rem; }
+
+/* ---- 列表：多列自适应卡片栅格（≥2000px 放宽，≤768 单列） ---- */
+.cards-list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-4); align-items: start; }
+.card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); }
+.card-head { align-items: flex-start; margin-bottom: 0; }
+.card-head h2 { margin: 0; font-size: 1.0625rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.card .kv { gap: 4px var(--space-3); margin: 0; font-size: 0.875rem; }
+.card .kv dt { color: var(--color-muted); }
+.card .action-bar { margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+.panel h2 { font-size: 1.0625rem; font-weight: 700; }
+
+/* ---- 筛选区：标题小号 muted，按钮独立成组不被拉宽 ---- */
+.filter-panel { padding: var(--space-3) var(--space-4); }
+.filter-panel h2 { margin: 0 0 var(--space-2); color: var(--color-muted); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.04em; }
+.filter-actions { display: flex; flex: 0 0 auto; align-self: flex-end; gap: 8px; }
+.filter-actions .button { min-width: 112px; min-height: var(--touch-min); }
+
+/* ---- 表单：宽屏 920px + 双列栅格（≥1024px），textarea/复选行通栏 ---- */
+.form-wide { max-width: 920px; }
+.form-cols { display: flex; flex-direction: column; gap: var(--space-3); }
+.form-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.form-field label { margin-top: 0; }
+.form .form-actions { margin-top: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+
+/* ---- 基础档案卡片特化 ---- */
+.master-card .inline-form { margin: 0; }
+.master-card:hover { border-color: var(--color-primary); }
+
+/* ---- 宽屏断点（≥2000 卡片放宽；≥1100 卡片 kv 双列；≥1024 表单双列） ---- */
+@media (min-width: 2000px) {
+  .cards-list { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
 }
 
-.master-hero ~ .panel h2 {
-  font-size: 1.125rem;
-}
-
-.master-hero ~ .empty,
-.master-hero ~ section .empty {
-  border-color: var(--color-border);
-}
-
-.master-card .action-bar {
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
-}
-
-.master-card .inline-form {
-  margin: 0;
-}
-
-.master-card h2 {
-  overflow-wrap: anywhere;
-}
-
-.master-card .card-head h2 {
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-.master-card .kv {
-  margin-top: var(--space-2);
-}
-
-.master-card:hover {
-  border-color: var(--color-primary);
-}
-
-/* ---- 宽屏断点（≥1100px）：基础档案详情 kv 双列舒展 ---- */
 @media (min-width: 1100px) {
-  .master-hero ~ section .master-card .kv {
-    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
-  }
+  .master-card .kv { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); }
 }
 
+@media (min-width: 1024px) {
+  .form-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-4); align-items: start; }
+  .form-field-wide { grid-column: 1 / -1; }
+}
+
+/* ---- 移动端单断点（≤768px）：单列卡片、按钮铺满、筛选按钮全宽 ---- */
 @media (max-width: 768px) {
-  .master-card .action-bar .button {
-    flex: 1 1 auto;
-  }
+  .cards-list { grid-template-columns: 1fr; }
+  .filter-actions { flex: 1 1 100%; }
+  .filter-actions .button { flex: 1 1 auto; }
+
+  .card .action-bar .button,
+  .form .form-actions .button { flex: 1 1 auto; }
 }

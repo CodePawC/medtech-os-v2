@@ -1,14 +1,16 @@
 <section class="hero ins-detail" aria-labelledby="task-title">
-  <p><a href="<%= it.backHref %>">← 返回巡检任务</a></p>
-  <h1 id="task-title"><%= it.task.title %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.statusTone %>"><%= it.task.statusLabel %></span>
-    <span class="muted">任务编号 <%= it.task.id %> · 版本 v<%= it.task.version %></span>
-  </p>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回巡检任务</a></p>
+    <h1 id="task-title"><%= it.task.title %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.task.statusLabel %></span>
+      <span class="muted">任务编号 <%= it.task.id %> · 版本 v<%= it.task.version %></span>
+    </p>
 <% if (it.readOnlyNotice) { %>
-  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
 <% } %>
-  <div class="ins-actions">
+  </div>
+  <div class="hero-actions ins-actions">
 <% if (it.canStart) { %>
     <form method="post" action="/inspections/tasks/<%= it.task.id %>/start" class="inline-form">
       <input type="hidden" name="expectedVersion" value="<%= it.task.version %>">
