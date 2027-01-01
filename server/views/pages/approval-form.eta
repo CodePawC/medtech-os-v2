@@ -15,7 +15,7 @@
   <%~ include("../partials/form-error", { error: it.error }) %>
 <% } %>
 
-<section class="panel" aria-labelledby="form-panel-title">
+<section class="panel approval-form-panel" aria-labelledby="form-panel-title">
   <h2 id="form-panel-title"><%= it.panelTitle %></h2>
   <form method="post" action="<%= it.formAction %>" class="form form-wide">
     <input type="hidden" name="type" value="<%= it.type %>">
@@ -24,10 +24,11 @@
     <input type="hidden" name="expectedVersion" value="<%= it.expectedVersion %>">
 <% } %>
 <% for (const group of it.groups) { %>
-  <fieldset class="form-group">
+  <fieldset class="form-group form-cols">
     <legend><%= group.title %></legend>
 <% for (const field of group.fields) { %>
   <% if (field.type === 'textarea') { %>
+    <div class="form-field form-field-wide">
     <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
     <textarea id="f-<%= field.name %>" name="<%= field.name %>" rows="3" maxlength="<%= field.maxLength || 4000 %>"<%= field.required ? ' required' : '' %>><%= it.values[field.name] || '' %></textarea>
     <% if (field.quickFill) { %>
@@ -38,7 +39,9 @@
     </div>
     <% } %>
     <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+    </div>
   <% } else if (field.type === 'select') { %>
+    <div class="form-field">
     <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
     <select id="f-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
     <% for (const opt of field.options || []) { %>
@@ -46,14 +49,19 @@
     <% } %>
     </select>
     <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+    </div>
   <% } else if (field.type === 'image') { %>
+    <div class="form-field form-field-wide">
     <label for="upload-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
     <input id="upload-<%= field.name %>" name="<%= field.name %>" type="file" accept="image/*" capture="environment"<%= field.required ? ' required' : '' %>>
     <p class="hint"><%= field.hint || '现场照片（拍照上传占位：文件直传与附件模块在后续 PR 接入）' %></p>
+    </div>
   <% } else { %>
+    <div class="form-field">
     <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
     <input id="f-<%= field.name %>" name="<%= field.name %>" type="<%= field.type === 'money' ? 'text' : field.type %>" value="<%= it.values[field.name] || '' %>"<% if (field.inputMode) { %> inputmode="<%= field.inputMode %>"<% } %><% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.min !== undefined) { %> min="<%= field.min %>"<% } %><% if (field.max !== undefined) { %> max="<%= field.max %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><%= field.required ? ' required' : '' %>>
     <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+    </div>
   <% } %>
 <% } %>
   </fieldset>
