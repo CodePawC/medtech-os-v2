@@ -1,4 +1,16 @@
 <section class="login-shell" aria-labelledby="login-title">
+  <aside class="login-aside" aria-label="平台介绍">
+    <div class="login-aside-brand">
+      <span class="brand-mark" aria-hidden="true"><%~ include("../partials/brand-logo") %></span>
+      <span>MEDTECH OS v2</span>
+    </div>
+    <h2 class="login-aside-title">医院设备与运营管理平台</h2>
+    <ul class="login-aside-points">
+      <li>设备全生命周期台账</li>
+      <li>审批与议价全程留痕</li>
+      <li>数据可追溯 · 权限分级</li>
+    </ul>
+  </aside>
   <div class="login-card">
     <div class="login-brand">
       <span class="brand-mark" aria-hidden="true"><%~ include("../partials/brand-logo") %></span>

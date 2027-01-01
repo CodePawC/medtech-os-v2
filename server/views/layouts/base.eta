@@ -45,6 +45,9 @@
 <% if (it.assets.usersCss) { %>
   <link rel="stylesheet" href="<%= it.assets.usersCss %>">
 <% } %>
+<% if (it.assets.workbenchCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.workbenchCss %>">
+<% } %>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -120,6 +123,7 @@
           <span class="brand-mark" aria-hidden="true"><%~ include("../partials/brand-logo") %></span>
           <span>MEDTECH OS v2</span>
         </div>
+        <span class="topbar-env"><%= it.environment %></span>
       </header>
       <main id="main-content" class="page">
         <%~ it.body %>

@@ -19,7 +19,7 @@ export interface HomeViewModel {
   readonly statusLabel: string;
   readonly dbLabel: string;
   readonly checks: ReadonlyArray<{ readonly label: string; readonly value: string; readonly state: 'ok' | 'warn' }>;
-  readonly assets: { readonly css: string; readonly htmx: string; readonly htmxInit: string; readonly appJs: string; readonly approvalsCss?: string };
+  readonly assets: { readonly css: string; readonly htmx: string; readonly htmxInit: string; readonly appJs: string; readonly approvalsCss?: string; readonly workbenchCss?: string };
   readonly showNoticesNav: boolean;
   /** 当前页导航高亮键（纯展示；匿名/mustChangePassword 为 home）。 */
   readonly navKey: string;
@@ -287,7 +287,7 @@ export function buildHomeViewModel(
     ],
     assets: {
       css: '/public/css/tokens.css',
-      ...(workbench ? { approvalsCss: '/public/css/approvals.css' } : {}),
+      ...(workbench ? { approvalsCss: '/public/css/approvals.css', workbenchCss: '/public/css/workbench.css' } : {}),
       htmx: '/public/htmx/htmx.min.js',
       htmxInit: '/public/js/htmx-init.js',
       appJs: '/public/js/app.js',
