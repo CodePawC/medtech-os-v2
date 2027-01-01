@@ -3,6 +3,8 @@
 # 镜像为 alpine（BusyBox ash），#!/bin/ash 支持 set -o pipefail。
 # 生产环境由用户本人执行 deploy/postgres/init-roles.sql（或等价脚本）；本脚本不包含真实密钥。
 # 说明：占位口令仅用于本地开发，部署时务必替换为部署机 .env 中的强口令。
+# 安全整改 M-4（2027-01-01）：容器内默认角色全部 LOGIN + 密码（scram-sha-256）；不创建可登录的 bootstrap 超级用户；
+#   官方 entrypoint 的 POSTGRES_USER（本地默认 medtech_v2_owner）仍为超级用户，仅用于首次建库/角色，生产按 deploy/README.md 收敛。
 set -euo pipefail
 
 OWNER_ROLE="${MEDTECH_OWNER_ROLE:-medtech_v2_owner}"
