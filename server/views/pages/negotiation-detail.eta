@@ -1,17 +1,19 @@
 <section class="hero neg-detail" aria-labelledby="detail-title">
-  <p><a href="/negotiations">← 返回阳光议价</a></p>
-  <h1 id="detail-title"><%= it.negotiation.title %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.negotiation.statusTone %>"><%= it.negotiation.statusLabel %></span>
-    <span class="muted">议价编号 <%= it.negotiation.id %> · 主持人 <%= it.negotiation.hostName %> · 版本 v<%= it.negotiation.version %></span>
-  </p>
+  <div class="hero-main">
+    <p><a href="/negotiations">← 返回阳光议价</a></p>
+    <h1 id="detail-title"><%= it.negotiation.title %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.negotiation.statusTone %>"><%= it.negotiation.statusLabel %></span>
+      <span class="muted">议价编号 <%= it.negotiation.id %> · 主持人 <%= it.negotiation.hostName %> · 版本 v<%= it.negotiation.version %></span>
+    </p>
 <% if (it.readOnlyNotice) { %>
-  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
 <% } %>
 <% if (it.livekitNotice) { %>
-  <p class="neg-notice" role="note"><%= it.livekitNotice %></p>
+    <p class="neg-notice" role="note"><%= it.livekitNotice %></p>
 <% } %>
-  <div class="neg-actions">
+  </div>
+  <div class="hero-actions neg-actions">
     <a class="button" href="/negotiations/<%= it.negotiation.id %>/room">进入议价房间</a>
 <% if (it.canEdit) { %>
     <a class="button button-secondary" href="/negotiations/<%= it.negotiation.id %>/edit">编辑</a>

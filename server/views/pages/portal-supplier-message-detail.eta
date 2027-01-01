@@ -1,11 +1,13 @@
 <section class="hero portal-hero" aria-labelledby="portal-sup-msg-detail-title">
-  <p><a href="/portal/supplier/messages">← 返回留言与反馈</a></p>
-  <h1 id="portal-sup-msg-detail-title"><%= it.root.subject %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.root.statusTone %>"><%= it.root.statusLabel %></span>
-    <span class="badge badge-muted"><%= it.root.categoryLabel %></span>
-    <span class="badge badge-info"><%= it.root.senderTypeLabel %></span>
-  </p>
+  <div class="hero-main">
+    <p><a href="/portal/supplier/messages">← 返回留言与反馈</a></p>
+    <h1 id="portal-sup-msg-detail-title"><%= it.root.subject %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.root.statusTone %>"><%= it.root.statusLabel %></span>
+      <span class="badge badge-muted"><%= it.root.categoryLabel %></span>
+      <span class="badge badge-info"><%= it.root.senderTypeLabel %></span>
+    </p>
+  </div>
 </section>
 <%~ include("../partials/portal-supplier-nav") %>
 
@@ -28,7 +30,7 @@
 <% if (it.replies.length === 0) { %>
   <p class="empty">暂无回复。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const r of it.replies) { %>
     <article class="portal-reply">
       <div class="card-head">
@@ -50,7 +52,9 @@
   <h2 id="portal-sup-msg-reply-form-title"><%= it.replyForm.title %></h2>
   <form method="post" action="<%= it.replyForm.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.replyForm.idempotencyKey %>">
+    <div class="form-cols">
 <%~ include("../partials/portal-form-fields", { fields: it.replyForm.fields, idPrefix: 'srep' }) %>
+    </div>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.replyForm.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.replyForm.cancelHref %>">取消</a>

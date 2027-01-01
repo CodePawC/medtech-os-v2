@@ -1,11 +1,13 @@
 <section class="hero portal-hero" aria-labelledby="portal-sup-orders-title">
-  <h1 id="portal-sup-orders-title">订单协同</h1>
-  <p class="lead"><strong><%= it.binding.displayName %></strong> · 共 <strong><%= it.total %></strong> 条订单（仅本企业）</p>
-  <p class="muted">订单流转：待确认 → 已确认 → 已发货 → 已送达；待确认/已确认可取消。流转提交 expectedVersion 乐观锁，由院内管理员或供应商确认。</p>
+  <div class="hero-main">
+    <h1 id="portal-sup-orders-title">订单协同</h1>
+    <p class="lead"><strong><%= it.binding.displayName %></strong> · 共 <strong><%= it.total %></strong> 条订单（仅本企业）</p>
+    <p class="muted">订单流转：待确认 → 已确认 → 已发货 → 已送达；待确认/已确认可取消。流转提交 expectedVersion 乐观锁，由院内管理员或供应商确认。</p>
+  </div>
 </section>
 <%~ include("../partials/portal-supplier-nav") %>
 
-<section class="panel" aria-labelledby="portal-sup-orders-filter-title">
+<section class="panel filter-panel" aria-labelledby="portal-sup-orders-filter-title">
   <h2 id="portal-sup-orders-filter-title">筛选</h2>
   <form method="get" action="/portal/supplier/orders" class="filters">
     <div class="field">
@@ -20,7 +22,9 @@
 <% } %>
       </select>
     </div>
-    <button type="submit" class="button">应用筛选</button>
+    <div class="filter-actions">
+      <button type="submit" class="button">应用筛选</button>
+    </div>
   </form>
 </section>
 
@@ -28,7 +32,7 @@
 <% if (it.orders.length === 0) { %>
   <p class="empty">暂无订单。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const o of it.orders) { %>
     <article class="card portal-card">
       <div class="card-head">

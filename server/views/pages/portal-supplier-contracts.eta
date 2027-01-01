@@ -1,7 +1,9 @@
 <section class="hero portal-hero" aria-labelledby="portal-sup-contracts-title">
-  <h1 id="portal-sup-contracts-title">合同与发票</h1>
-  <p class="lead"><strong><%= it.binding.displayName %></strong> · 合同 <strong><%= it.contractsTotal %></strong> 份 · 发票 <strong><%= it.invoicesTotal %></strong> 张</p>
-  <p class="muted">仅展示本企业合同与发票；提交发票时关联订单必须属于本企业，跨企业订单将返回 404。</p>
+  <div class="hero-main">
+    <h1 id="portal-sup-contracts-title">合同与发票</h1>
+    <p class="lead"><strong><%= it.binding.displayName %></strong> · 合同 <strong><%= it.contractsTotal %></strong> 份 · 发票 <strong><%= it.invoicesTotal %></strong> 张</p>
+    <p class="muted">仅展示本企业合同与发票；提交发票时关联订单必须属于本企业，跨企业订单将返回 404。</p>
+  </div>
 </section>
 <%~ include("../partials/portal-supplier-nav") %>
 
@@ -13,7 +15,9 @@
   <h2 id="portal-sup-invoice-form-title"><%= it.form.title %></h2>
   <form method="post" action="<%= it.form.action %>" class="form form-wide">
     <input type="hidden" name="_idempotencyKey" value="<%= it.form.idempotencyKey %>">
+    <div class="form-cols">
 <%~ include("../partials/portal-form-fields", { fields: it.form.fields, idPrefix: 'sinv' }) %>
+    </div>
     <div class="form-actions">
       <button type="submit" class="button"><%= it.form.submitLabel %></button>
       <a class="button button-ghost" href="<%= it.form.cancelHref %>">取消</a>
@@ -26,7 +30,7 @@
 <% if (it.invoices.length === 0) { %>
   <p class="empty">暂无发票。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const i of it.invoices) { %>
     <article class="card portal-card">
       <div class="card-head">
@@ -56,12 +60,14 @@
       <label for="filter-q">搜索合同</label>
       <input id="filter-q" name="q" type="search" value="<%= it.filters.q %>" maxlength="100" placeholder="合同编号 / 标题">
     </div>
-    <button type="submit" class="button">应用筛选</button>
+    <div class="filter-actions">
+      <button type="submit" class="button">应用筛选</button>
+    </div>
   </form>
 <% if (it.contracts.length === 0) { %>
   <p class="empty">暂无合同。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const c of it.contracts) { %>
     <article class="card portal-card">
       <div class="card-head">

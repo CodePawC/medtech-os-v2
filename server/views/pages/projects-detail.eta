@@ -1,19 +1,21 @@
 <section class="hero project-detail" aria-labelledby="detail-title">
-  <p><a href="<%= it.backHref %>">← 返回项目台账</a></p>
-  <h1 id="detail-title"><%= it.project.name %></h1>
-  <p class="lead">
-    <span class="badge badge-<%= it.statusTone %>"><%= it.project.statusLabel %></span>
-    <span class="badge badge-<%= it.warningTone %>">预警：<%= it.project.warningLabel %></span>
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回项目台账</a></p>
+    <h1 id="detail-title"><%= it.project.name %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.project.statusLabel %></span>
+      <span class="badge badge-<%= it.warningTone %>">预警：<%= it.project.warningLabel %></span>
 <% if (it.isKey) { %>
-    <span class="badge badge-ok">重点项目</span>
+      <span class="badge badge-ok">重点项目</span>
 <% } %>
-    <span class="badge badge-muted"><%= it.project.projectTypeLabel %></span>
-    <span class="muted">项目编号 <%= it.project.id %> · 版本 v<%= it.project.version %></span>
-  </p>
+      <span class="badge badge-muted"><%= it.project.projectTypeLabel %></span>
+      <span class="muted">项目编号 <%= it.project.id %> · 版本 v<%= it.project.version %></span>
+    </p>
 <% if (it.readOnlyNotice) { %>
-  <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
 <% } %>
-  <div class="project-actions">
+  </div>
+  <div class="hero-actions project-actions">
 <% if (it.canEdit) { %>
     <a class="button button-secondary" href="<%= it.editHref %>">编辑项目</a>
 <% } %>
@@ -55,7 +57,7 @@
 <% if (it.milestones.length === 0) { %>
   <p class="empty">暂无里程碑。</p>
 <% } else { %>
-  <div class="cards">
+  <div class="cards cards-list">
 <% for (const m of it.milestones) { %>
     <article class="card milestone-card">
       <div class="card-head">
