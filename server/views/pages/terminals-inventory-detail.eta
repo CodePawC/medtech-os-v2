@@ -1,0 +1,121 @@
+<section class="hero terminals-hero" aria-labelledby="terminals-detail-title">
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← <%= it.backLabel %></a></p>
+    <h1 id="terminals-detail-title"><%= it.heading %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.statusLabel %></span>
+      <span class="muted"><%= it.lead %></span>
+    </p>
+<% if (it.readOnlyNotice) { %>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  </div>
+</section>
+
+<nav class="terminals-subnav" aria-label="终端台账分区">
+<% for (const n of it.subnav) { %>
+  <a href="<%= n.href %>"<% if (n.current) { %> aria-current="page"<% } %>><%= n.label %></a>
+<% } %>
+</nav>
+
+<% if (it.error) { %>
+  <%~ include("../partials/form-error", { error: it.error }) %>
+<% } %>
+
+<section class="panel" aria-labelledby="terminals-inv-info-title">
+  <h2 id="terminals-inv-info-title">盘点信息</h2>
+  <dl class="kv">
+<% for (const item of it.kv) { %>
+    <dt><%= item.label %></dt><dd><%= item.value %></dd>
+<% } %>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="terminals-inv-items-title">
+  <h2 id="terminals-inv-items-title"><%= it.itemsTitle %></h2>
+<% if (it.items.length === 0) { %>
+  <p class="empty"><%= it.itemsEmptyText %></p>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="detail-table inventory-table">
+      <thead>
+        <tr>
+          <th scope="col">资产编码</th>
+          <th scope="col">设备名称</th>
+          <th scope="col">类型</th>
+          <th scope="col">期望科室</th>
+          <th scope="col">实际位置</th>
+          <th scope="col">结果</th>
+          <th scope="col">登记人</th>
+          <th scope="col">备注</th>
+          <th scope="col">登记</th>
+        </tr>
+      </thead>
+      <tbody>
+<% for (const item of it.items) { %>
+        <tr>
+          <td><%= item.deviceAssetCode ? item.deviceAssetCode : '—' %></td>
+          <td><%= item.deviceName ? item.deviceName : '—' %></td>
+          <td><%= item.deviceTypeLabel ? item.deviceTypeLabel : '—' %></td>
+          <td><%= item.expectedDepartmentName ? item.expectedDepartmentName : '—' %></td>
+          <td><%= item.actualLocation ? item.actualLocation : '—' %></td>
+          <td><span class="badge badge-<%= item.resultTone %>"><%= item.resultLabel %></span></td>
+          <td><%= item.checkedByName ? item.checkedByName : '—' %></td>
+          <td><%= item.remark ? item.remark : '—' %></td>
+          <td>
+<% if (item.canEdit) { %>
+            <form method="post" action="<%= item.updateAction %>" class="item-form">
+              <label class="sr-only" for="item-result-<%= item.id %>">盘点结果</label>
+              <select id="item-result-<%= item.id %>" name="result" required>
+<% for (const opt of item.resultOptions) { %>
+                <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+              </select>
+              <label class="sr-only" for="item-loc-<%= item.id %>">实际位置</label>
+              <input id="item-loc-<%= item.id %>" name="actualLocation" type="text" value="<%= item.actualLocation %>" maxlength="200" placeholder="实际位置">
+              <label class="sr-only" for="item-remark-<%= item.id %>">备注</label>
+              <input id="item-remark-<%= item.id %>" name="remark" type="text" value="<%= item.remark %>" maxlength="1000" placeholder="备注">
+              <button type="submit" class="button button-secondary">登记</button>
+            </form>
+<% } else { %>
+            <span class="muted">不可登记</span>
+<% } %>
+          </td>
+        </tr>
+<% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+</section>
+
+<div class="terminals-side">
+<% if (it.actions.length === 0) { %>
+  <section class="panel" aria-label="可执行动作">
+    <h2>可执行动作</h2>
+    <p class="empty">当前状态或权限下没有可执行动作。</p>
+  </section>
+<% } %>
+<% for (const act of it.actions) { %>
+  <section class="panel action-card" aria-label="<%= act.title %>">
+    <h2><%= act.title %></h2>
+    <p class="muted"><%= act.description %></p>
+    <form method="post" action="<%= act.action %>" class="action-form">
+<% for (const h of act.hiddenFields) { %>
+      <input type="hidden" name="<%= h.name %>" value="<%= h.value %>">
+<% } %>
+<% for (const field of act.fields) { %>
+  <% if (field.type === 'textarea') { %>
+      <div class="form-field">
+        <label for="a-<%= act.key %>-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+        <textarea id="a-<%= act.key %>-<%= field.name %>" name="<%= field.name %>" rows="3"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %>><%= field.value %></textarea>
+      </div>
+  <% } %>
+<% } %>
+      <div class="form-actions">
+        <button type="submit" class="button<%= act.danger ? ' button-danger' : '' %>"><%= act.submitLabel %></button>
+      </div>
+    </form>
+  </section>
+<% } %>
+</div>

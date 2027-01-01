@@ -4,6 +4,7 @@
  */
 import { PERMISSIONS } from '../../server/shared/rbac.js';
 import { byPermission, type MatrixEndpoint } from './permission-matrix-base.js';
+import { TERMINALS_MATRIX } from './permission-matrix-terminals.js';
 
 export const LEDGER_MATRIX: readonly MatrixEndpoint[] = [
   // ---- 设备台账（S3-a）：API ----
@@ -19,4 +20,6 @@ export const LEDGER_MATRIX: readonly MatrixEndpoint[] = [
   { method: 'GET', path: '/equipment/:id', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
   { method: 'GET', path: '/equipment/:id/edit', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
   { method: 'POST', path: '/equipment/:id', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  // ---- 终端台账（0016 terminal_devices 等 7 表）：API 24 + SSR 28 = 52 ----
+  ...TERMINALS_MATRIX,
 ];

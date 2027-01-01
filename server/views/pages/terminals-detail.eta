@@ -1,0 +1,147 @@
+<section class="hero terminals-hero" aria-labelledby="terminals-detail-title">
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← <%= it.backLabel %></a></p>
+    <h1 id="terminals-detail-title"><%= it.heading %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.statusLabel %></span>
+      <span class="muted"><%= it.lead %></span>
+    </p>
+<% if (it.readOnlyNotice) { %>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  </div>
+<% if (it.links.length > 0 || it.editHref) { %>
+  <div class="hero-actions terminals-actions">
+<% if (it.editHref) { %>
+    <a class="button button-secondary" href="<%= it.editHref %>">编辑设备</a>
+<% } %>
+<% for (const l of it.links) { %>
+    <a class="button<%= l.primary ? '' : ' button-neutral' %>" href="<%= l.href %>"><%= l.label %></a>
+<% } %>
+  </div>
+<% } %>
+</section>
+
+<nav class="terminals-subnav" aria-label="终端台账分区">
+<% for (const n of it.subnav) { %>
+  <a href="<%= n.href %>"<% if (n.current) { %> aria-current="page"<% } %>><%= n.label %></a>
+<% } %>
+</nav>
+
+<% if (it.error) { %>
+  <%~ include("../partials/form-error", { error: it.error }) %>
+<% } %>
+
+<div class="terminals-cols">
+  <div class="terminals-main">
+    <section class="panel" aria-labelledby="terminals-info-title">
+      <h2 id="terminals-info-title">基本信息</h2>
+      <dl class="kv">
+<% for (const item of it.kv) { %>
+        <dt><%= item.label %></dt><dd><%= item.value %></dd>
+<% } %>
+      </dl>
+    </section>
+
+<% for (const sec of it.sections) { %>
+    <section class="panel" aria-label="<%= sec.title %>">
+      <h2><%= sec.title %></h2>
+<% if (sec.rows.length === 0) { %>
+      <p class="empty"><%= sec.emptyText %></p>
+<% } else { %>
+      <div class="table-wrap">
+        <table class="detail-table">
+          <thead>
+            <tr>
+<% for (const col of sec.columns) { %>
+              <th scope="col"><%= col %></th>
+<% } %>
+            </tr>
+          </thead>
+          <tbody>
+<% for (const row of sec.rows) { %>
+            <tr>
+<% for (const cell of row.cells) { %>
+              <td><%= cell %></td>
+<% } %>
+            </tr>
+<% } %>
+          </tbody>
+        </table>
+      </div>
+<% } %>
+    </section>
+<% } %>
+  </div>
+
+  <div class="terminals-side">
+<% if (it.actions.length === 0) { %>
+    <section class="panel" aria-label="可执行动作">
+      <h2>可执行动作</h2>
+      <p class="empty">当前状态或权限下没有可执行动作。</p>
+    </section>
+<% } %>
+<% for (const act of it.actions) { %>
+    <section class="panel action-card" aria-label="<%= act.title %>">
+      <h2><%= act.title %></h2>
+      <p class="muted"><%= act.description %></p>
+      <form method="post" action="<%= act.action %>" class="action-form">
+<% for (const h of act.hiddenFields) { %>
+        <input type="hidden" name="<%= h.name %>" value="<%= h.value %>">
+<% } %>
+<% for (const field of act.fields) { %>
+  <% if (field.type === 'textarea') { %>
+        <div class="form-field">
+          <label for="a-<%= act.key %>-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+          <textarea id="a-<%= act.key %>-<%= field.name %>" name="<%= field.name %>" rows="3"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %>><%= field.value %></textarea>
+        </div>
+  <% } else if (field.type === 'select') { %>
+        <div class="form-field">
+          <label for="a-<%= act.key %>-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+          <select id="a-<%= act.key %>-<%= field.name %>" name="<%= field.name %>"<% if (field.required) { %> required<% } %>>
+    <% for (const opt of field.options) { %>
+            <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+    <% } %>
+          </select>
+        </div>
+  <% } else { %>
+        <div class="form-field">
+          <label for="a-<%= act.key %>-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+          <input id="a-<%= act.key %>-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><% if (field.required) { %> required<% } %>>
+        </div>
+  <% } %>
+<% } %>
+        <div class="form-actions">
+          <button type="submit" class="button<%= act.danger ? ' button-danger' : '' %>"><%= act.submitLabel %></button>
+        </div>
+      </form>
+    </section>
+<% } %>
+  </div>
+</div>
+
+<% if (it.device && it.history) { %>
+<section class="panel" aria-label="设备履历">
+  <h2 id="terminals-history-title">设备履历（<%= it.history.length %>）</h2>
+<% if (it.history.length === 0) { %>
+  <p class="empty">暂无履历记录。</p>
+<% } else { %>
+  <ol class="timeline">
+  <% for (const ev of it.history) { %>
+    <li class="timeline-item">
+      <div class="timeline-head">
+        <strong><%= ev.actionLabel %></strong>
+        <span class="muted"><%= ev.decidedAt %></span>
+      </div>
+      <div class="timeline-meta">
+        <%= ev.fromStatusLabel ? `${ev.fromStatusLabel} → ` : '' %><%= ev.toStatusLabel %> · 版本 v<%= ev.deviceVersion %> · 操作人：<%= ev.operatorName %>
+      </div>
+      <% if (ev.comment) { %>
+      <p class="timeline-comment">说明：<%= ev.comment %></p>
+      <% } %>
+    </li>
+  <% } %>
+  </ol>
+<% } %>
+</section>
+<% } %>
