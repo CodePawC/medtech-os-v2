@@ -59,14 +59,16 @@ async function seedCounts(c: pg.Client): Promise<{ perms: number; role_perms: nu
   return r.rows[0] as { perms: number; role_perms: number; cats: number; medical: number; non_medical: number; terminal: number };
 }
 
-/** 0016 up 后断言：20 新表 + 3 张改名表 + 种子 17 分类 / 58 权限点 / 154 角色映射。 */
-export async function assertUp0016(owner: pg.Client): Promise<void> {
+/** 0016 up 后断言：20 新表 + 3 张改名表 + 种子 17 分类 / 58 权限点 / 154 角色映射（skipLedger：由最新迁移断言账本/版本）。 */
+export async function assertUp0016(owner: pg.Client, opts?: { skipLedger?: boolean }): Promise<void> {
   const names = await tableNames(owner);
   for (const t of [...S4_CORE, ...ASSET_LEDGER_CORE]) assert(names.includes(t), `0016 up 后缺少表 ${t}`);
   for (const t of ['equipment', 'equipment_history', 'equipment_categories']) assert(!names.includes(t), `0016 up 后旧表 ${t} 应已改名`);
 
-  assertLedger(await ledgerNames(owner), LEDGER_0016, '0016 up 后');
-  assert((await versionList(owner)) === VERSIONS_0016, `0016 up 后 schema_versions 应为 ${VERSIONS_0016}`);
+  if (!opts?.skipLedger) {
+    assertLedger(await ledgerNames(owner), LEDGER_0016, '0016 up 后');
+    assert((await versionList(owner)) === VERSIONS_0016, `0016 up 后 schema_versions 应为 ${VERSIONS_0016}`);
+  }
 
   const sc = await seedCounts(owner);
   assert(

@@ -1,0 +1,122 @@
+<section class="hero finance-detail" aria-labelledby="detail-title">
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回盘点单</a></p>
+    <h1 id="detail-title"><%= it.inventory.title %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.inventory.statusLabel %></span>
+      <span class="badge badge-muted"><%= it.inventory.id %></span>
+      <span class="muted">版本 v<%= it.inventory.version %></span>
+    </p>
+<% if (it.readOnlyNotice) { %>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  </div>
+  <div class="hero-actions finance-actions fa-hero-actions">
+<% for (const act of it.actions) { %>
+    <form method="post" action="<%= act.href %>" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.inventory.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= act.key %>">
+      <button type="submit" class="button<%= act.primary ? '' : ' button-secondary' %>"><%= act.label %></button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="固定资产台账导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="fa-stats" aria-label="盘点进度概览">
+  <div class="fa-stat">
+    <span class="fa-stat-label">盘点明细</span>
+    <span class="fa-stat-value"><%= it.inventory.itemCount %> 条</span>
+  </div>
+  <div class="fa-stat fa-stat-ok">
+    <span class="fa-stat-label">已登记</span>
+    <span class="fa-stat-value"><%= it.inventory.checkedCount %> 条</span>
+  </div>
+  <div class="fa-stat fa-stat-warn">
+    <span class="fa-stat-label">不符 / 盘盈</span>
+    <span class="fa-stat-value"><%= it.inventory.mismatchCount %> 条</span>
+  </div>
+  <div class="fa-stat fa-stat-danger">
+    <span class="fa-stat-label">盘亏</span>
+    <span class="fa-stat-value"><%= it.inventory.missingCount %> 条</span>
+  </div>
+</section>
+
+<div class="detail-stack">
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">盘点单信息</h2>
+  <dl class="kv">
+    <dt>盘点单编号</dt><dd><%= it.inventory.id %></dd>
+    <dt>盘点单标题</dt><dd><%= it.inventory.title %></dd>
+    <dt>发起人</dt><dd><%= it.inventory.startedByName %></dd>
+    <dt>发起时间</dt><dd><%= it.inventory.createdAt %></dd>
+    <dt>完成人</dt><dd><%= it.inventory.completedByName ? it.inventory.completedByName : '—' %></dd>
+    <dt>完成时间</dt><dd><%= it.inventory.completedAt ? it.inventory.completedAt : '—' %></dd>
+    <dt>更新时间</dt><dd><%= it.inventory.updatedAt %></dd>
+  </dl>
+<% if (it.inventory.remark) { %>
+  <p class="finance-text"><%= it.inventory.remark %></p>
+<% } %>
+</section>
+
+<section class="panel" aria-labelledby="items-title">
+  <h2 id="items-title">盘点明细（<%= it.items.length %>）</h2>
+<% if (it.items.length === 0) { %>
+  <p class="empty">暂无盘点明细。草稿状态点击「开始盘点」后按当前未处置固定资产卡片生成明细快照。</p>
+<% } else { %>
+  <div class="table-wrap fa-table-wrap">
+    <table class="fa-table">
+      <thead>
+        <tr>
+          <th scope="col">资产</th>
+          <th scope="col">期望科室</th>
+          <th scope="col">实际位置</th>
+          <th scope="col">盘点结果</th>
+          <th scope="col">盘点人 / 时间</th>
+          <th scope="col">说明</th>
+        </tr>
+      </thead>
+      <tbody>
+<% for (const item of it.items) { %>
+        <tr>
+          <td><a href="<%= item.assetHref %>"><%= item.assetLabel %></a></td>
+          <td><%= item.expectedDepartment %></td>
+          <td><%= item.actualLocation %></td>
+          <td>
+            <span class="badge badge-<%= item.resultTone %>"><%= item.resultLabel %></span>
+<% if (it.canCheckItems && item.isPending) { %>
+            <form method="post" action="<%= item.checkAction %>" class="fa-check-form">
+<% for (const field of it.itemForm.fields) { %>
+  <% if (field.type === 'select') { %>
+              <label for="chk-<%= item.id %>-<%= field.name %>"><%= field.label %>
+                <select id="chk-<%= item.id %>-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+    <% for (const opt of field.options) { %>
+                  <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+    <% } %>
+                </select>
+              </label>
+  <% } else { %>
+              <label for="chk-<%= item.id %>-<%= field.name %>"><%= field.label %>
+                <input id="chk-<%= item.id %>-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><%= field.required ? ' required' : '' %>>
+              </label>
+  <% } %>
+<% } %>
+              <button type="submit" class="button">保存盘点结果</button>
+            </form>
+<% } %>
+          </td>
+          <td><%= item.checkedLabel %></td>
+          <td><%= item.remark ? item.remark : '—' %></td>
+        </tr>
+<% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+</section>
+</div>

@@ -1,0 +1,74 @@
+<section class="hero finance-detail" aria-labelledby="detail-title">
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回对账单</a></p>
+    <h1 id="detail-title"><%= it.rec.title %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.rec.statusLabel %></span>
+      <span class="badge badge-muted"><%= it.rec.period %></span>
+      <span class="badge badge-muted"><%= it.rec.id %></span>
+      <span class="muted">版本 v<%= it.rec.version %></span>
+    </p>
+<% if (it.readOnlyNotice) { %>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  </div>
+  <div class="hero-actions finance-actions fa-hero-actions">
+<% for (const act of it.actions) { %>
+    <form method="post" action="<%= act.href %>" class="inline-form">
+      <input type="hidden" name="expectedVersion" value="<%= it.rec.version %>">
+      <input type="hidden" name="_idempotencyKey" value="<%= act.key %>">
+      <button type="submit" class="button<%= act.primary ? '' : ' button-secondary' %>"><%= act.label %></button>
+    </form>
+<% } %>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="固定资产台账导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<section class="fa-stats" aria-label="对账结果概览">
+  <div class="fa-stat">
+    <span class="fa-stat-label">台账口径</span>
+    <span class="fa-stat-value"><%= it.ledgerLabel %></span>
+  </div>
+  <div class="fa-stat">
+    <span class="fa-stat-label">财务口径（账面净值）</span>
+    <span class="fa-stat-value"><%= it.financeLabel %></span>
+  </div>
+  <div class="fa-stat fa-stat-warn">
+    <span class="fa-stat-label">差异（台账 − 财务）</span>
+    <span class="fa-stat-value"><%= it.differenceLabel %></span>
+  </div>
+  <div class="fa-stat">
+    <span class="fa-stat-label">对账期间</span>
+    <span class="fa-stat-value"><%= it.rec.period %></span>
+  </div>
+</section>
+
+<div class="detail-stack">
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">对账单信息</h2>
+  <dl class="kv">
+    <dt>对账单编号</dt><dd><%= it.rec.id %></dd>
+    <dt>对账单标题</dt><dd><%= it.rec.title %></dd>
+    <dt>对账期间</dt><dd><%= it.rec.period %></dd>
+    <dt>台账口径</dt><dd><%= it.ledgerLabel %></dd>
+    <dt>财务口径</dt><dd><%= it.financeLabel %></dd>
+    <dt>差异</dt><dd><%= it.differenceLabel %></dd>
+    <dt>创建人</dt><dd><%= it.rec.createdByName %></dd>
+    <dt>创建时间</dt><dd><%= it.rec.createdAt %></dd>
+    <dt>关闭人</dt><dd><%= it.rec.closedByName ? it.rec.closedByName : '—' %></dd>
+    <dt>关闭时间</dt><dd><%= it.rec.closedAt ? it.rec.closedAt : '—' %></dd>
+    <dt>更新时间</dt><dd><%= it.rec.updatedAt %></dd>
+  </dl>
+<% if (it.rec.note) { %>
+  <p class="finance-text"><%= it.rec.note %></p>
+<% } %>
+  <div class="fa-hint-block">
+    口径说明：台账口径统计启用日期不晚于对账期间期末日且状态不为「已处置」的固定资产卡片数量与原值合计；财务口径统计同一范围卡片的账面净值（原值 − 截至该期间的累计折旧计提金额，单卡不低于 0）合计；差异 = 台账口径合计 − 财务口径合计。计算结果平衡（差异为 0）记为 balanced，否则记为 unbalanced；仅 balanced/unbalanced 可关闭。
+  </div>
+</section>
+</div>

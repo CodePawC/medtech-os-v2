@@ -1,0 +1,62 @@
+<section class="hero finance-detail" aria-labelledby="detail-title">
+  <div class="hero-main">
+    <p><a href="<%= it.backHref %>">← 返回变更申请</a></p>
+    <h1 id="detail-title"><%= it.change.changeTypeLabel %> · <%= it.change.id %></h1>
+    <p class="lead">
+      <span class="badge badge-<%= it.statusTone %>"><%= it.change.statusLabel %></span>
+      <span class="badge badge-muted"><%= it.amountLabel %></span>
+      <span class="muted">版本 v<%= it.change.version %></span>
+    </p>
+<% if (it.readOnlyNotice) { %>
+    <p class="readonly-notice" role="note"><%= it.readOnlyNotice %></p>
+<% } %>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="固定资产台账导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<div class="detail-stack">
+<section class="panel" aria-labelledby="info-title">
+  <h2 id="info-title">变更信息</h2>
+  <dl class="kv">
+    <dt>申请编号</dt><dd><%= it.change.id %></dd>
+    <dt>变更类型</dt><dd><%= it.change.changeTypeLabel %></dd>
+    <dt>固定资产</dt><dd><a class="finance-title-link" href="<%= it.assetHref %>"><%= it.assetLabel %></a></dd>
+    <dt>目标资产</dt><dd><% if (it.targetHref) { %><a class="finance-title-link" href="<%= it.targetHref %>"><%= it.targetLabel %></a><% } else { %>—<% } %></dd>
+    <dt>变更金额</dt><dd><%= it.amountLabel %></dd>
+    <dt>原科室 / 责任人</dt><dd><%= it.fromLabel %></dd>
+    <dt>新科室 / 责任人</dt><dd><%= it.toLabel %></dd>
+    <dt>申请人</dt><dd><%= it.change.requestedByName %></dd>
+    <dt>申请时间</dt><dd><%= it.change.createdAt %></dd>
+    <dt>审批结果</dt><dd><%= it.decidedLabel %></dd>
+    <dt>审批意见</dt><dd><%= it.change.decisionComment ? it.change.decisionComment : '—' %></dd>
+  </dl>
+  <p class="finance-text">变更原因：<%= it.change.reason %></p>
+</section>
+
+<% if (it.decisionForm) { %>
+<section class="panel" aria-labelledby="decide-title">
+  <h2 id="decide-title">审批操作</h2>
+  <p class="fa-actions-note">填写审批意见后点击「批准 / 驳回 / 撤销」提交；批准将同事务应用到固定资产卡片并写入履历，驳回/撤销仅关闭申请。</p>
+  <form method="post" action="/fixed-assets/changes/<%= it.change.id %>/approve" class="form fa-form">
+    <input type="hidden" name="expectedVersion" value="<%= it.change.version %>">
+<% for (const field of it.decisionForm.fields) { %>
+    <div class="form-field form-field-wide">
+      <label for="dec-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+      <textarea id="dec-<%= field.name %>" name="<%= field.name %>" rows="3" maxlength="<%= field.maxLength %>" placeholder="<%= field.placeholder %>"><%= field.value %></textarea>
+      <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+    </div>
+<% } %>
+    <div class="fa-actions-panel">
+<% for (const act of it.actions) { %>
+      <button type="submit" formaction="<%= act.href %>" name="_idempotencyKey" value="<%= act.key %>" class="button<%= act.primary ? '' : ' button-secondary' %>"><%= act.label %></button>
+<% } %>
+    </div>
+  </form>
+</section>
+<% } %>
+</div>

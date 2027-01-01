@@ -22,7 +22,7 @@ export async function registerDocs(app: AppInstance): Promise<void> {
   await app.register(fastifySwagger, {
     openapi: {
       openapi: '3.1.0',
-      info: { title: 'MEDTECH OS v2 API', version: '0.16.0', description: 'S2 auth/RBAC/audit + S2-b approvals + S3-a master-data/equipment + S3-b workorders + S3-d notices + S3-e attachments + S5-a inspections + S5-a lifecycle（维保/强检/计量/报废/应急调配/备件库存） + S5-b projects/key-projects/tenders + S5-b finance（合同/发票/预算/固定资产/折旧） + S5-c negotiation + S5 P1 portal + S5 P1 repair-incentive（积分规则/账户/榜单/兑换） + 0016 asset ledgers（医械/非医/终端/固定资产台账） + 终端台账（电脑/PDA 终端设备/验收入库批次/变动单/盘点单） + 非医设备台账（设备/入库批次/变动单/盘点） + 医械入库批次 契约（内网文档）' },
+      info: { title: 'MEDTECH OS v2 API', version: '0.17.0', description: 'S2 auth/RBAC/audit + S2-b approvals + S3-a master-data/equipment + S3-b workorders + S3-d notices + S3-e attachments + S5-a inspections + S5-a lifecycle（维保/强检/计量/报废/应急调配/备件库存） + S5-b projects/key-projects/tenders + S5-b finance（合同/发票/预算/固定资产/折旧） + S5-c negotiation + S5 P1 portal + S5 P1 repair-incentive（积分规则/账户/榜单/兑换） + 0016 asset ledgers（医械/非医/终端/固定资产台账） + 终端台账（电脑/PDA 终端设备/验收入库批次/变动单/盘点单） + 非医设备台账（设备/入库批次/变动单/盘点） + 医械入库批次 + P5 固定资产台账（卡片/履历/变动单/盘点/导入批次/对账） 契约（内网文档）' },
     },
   });
   await app.register(fastifySwaggerUi, { routePrefix: DOCS_PATH.replace(/^\//, '') });
