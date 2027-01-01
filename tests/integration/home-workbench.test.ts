@@ -110,7 +110,7 @@ describe('首页工作台（集成）', () => {
     expect(sidebar).toContain('<span>接口文档</span>');
     expect(sidebar).not.toContain('用户管理');
     expect(sidebar).toContain('<a aria-current="page" href="/">');
-    expect((sidebar.match(/<a\b/g) ?? []).length).toBe(16);
+    expect((sidebar.match(/<a\b/g) ?? []).length).toBe(19);
     expect(html).toMatch(/<details[^>]*>[\s\S]*<summary>系统状态<\/summary>[\s\S]*运行正常/);
     expect(html).not.toContain('审批数据暂时不可用');
     // P2 工作台统计卡：4 张卡渲染，数值来自现有工作台数据
@@ -160,7 +160,7 @@ describe('首页工作台（集成）', () => {
     expect(html).not.toContain(approvalId);
   });
 
-  it('admin：我发起的显示自己提交的申请与全部链接；侧栏 17 项、模块入口 16 项（与侧栏同序，去掉工作台自身）', async () => {
+  it('admin：我发起的显示自己提交的申请与全部链接；侧栏 20 项、模块入口 19 项（与侧栏同序，去掉工作台自身；0016 起设备资产组含四类台账）', async () => {
     const res = await h.app.inject({ method: 'GET', url: '/', headers: sessionCookie(admin) });
     expect(res.statusCode).toBe(200);
     const html = res.body;
@@ -172,7 +172,7 @@ describe('首页工作台（集成）', () => {
     // admin 不能审批本人申请：待办列表不含自己发起的
     expect(html).toContain('暂无待办');
     const sidebar = html.slice(html.indexOf('<nav class="nav"'), html.indexOf('</nav>', html.indexOf('<nav class="nav"')));
-    expect((sidebar.match(/<a\b/g) ?? []).length).toBe(17);
+    expect((sidebar.match(/<a\b/g) ?? []).length).toBe(20);
     expect(sidebar).toContain('<span>用户管理</span>');
     expect(sidebar).toContain('<span>供应商协同</span>');
     expect(sidebar).toContain('<a aria-current="page" href="/">');
@@ -183,6 +183,9 @@ describe('首页工作台（集成）', () => {
       '/inspections',
       '/notices',
       '/equipment',
+      '/non-medical-equipment',
+      '/terminals',
+      '/fixed-assets',
       '/lifecycle',
       '/incentive',
       '/projects',
@@ -357,7 +360,7 @@ describe('首页工作台（集成）', () => {
       expect(res.body).toContain('workbench-stat-value">—</strong>');
       expect(res.body).toContain('审批数据暂不可用');
       expect(res.body).toContain('查询暂不可用');
-      // 侧栏仍为 engineer 完整 16 项（降级不影响导航）；entries 的工单池不带计数
+      // 侧栏仍为 engineer 完整 19 项（降级不影响导航）；entries 的工单池不带计数
       expect(res.body).toContain('<span>工单池</span>');
       expect(res.body).toContain('href="/workorders"');
       expect(res.body).toContain('<span>系统状态</span>');

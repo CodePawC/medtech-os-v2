@@ -3,7 +3,7 @@
  * 五类基础档案：科室 / 人员 / 供应商 / 字典 / 设备分类；列表分页 page/pageSize + meta.total。
  */
 import { z } from 'zod';
-import { MASTER_RESOURCES } from './constants.js';
+import { ASSET_LEDGER_TYPES, MASTER_RESOURCES } from './constants.js';
 
 export { MASTER_RESOURCES, type MasterResource } from './constants.js';
 
@@ -111,6 +111,7 @@ export const categoryViewSchema = z.object({
   name: z.string(),
   description: z.string(),
   sortOrder: z.number(),
+  ledgerType: z.enum(ASSET_LEDGER_TYPES),
   isActive: z.boolean(),
   version: z.number(),
   createdAt: z.string(),
@@ -146,7 +147,7 @@ export const listDepartmentsQuerySchema = z.object({ ...listBase }).strict();
 export const listStaffQuerySchema = z.object({ ...listBase, departmentId: refSchema('DEP').optional() }).strict();
 export const listSuppliersQuerySchema = z.object({ ...listBase }).strict();
 export const listDictionariesQuerySchema = z.object({ ...listBase, category: dictCategorySchema.optional() }).strict();
-export const listCategoriesQuerySchema = z.object({ ...listBase }).strict();
+export const listCategoriesQuerySchema = z.object({ ...listBase, ledgerType: z.enum(ASSET_LEDGER_TYPES).optional() }).strict();
 export type ListMasterQuery = z.infer<typeof listDepartmentsQuerySchema>;
 
 export const departmentIdParamSchema = z.object({ id: refSchema('DEP') }).strict();
@@ -245,6 +246,7 @@ export const createCategoryBodySchema = z
     name: z.string().trim().min(1).max(100),
     description: z.string().trim().max(500).default(''),
     sortOrder: sortOrderSchema.default(0),
+    ledgerType: z.enum(ASSET_LEDGER_TYPES).default('medical'),
   })
   .strict();
 export const updateCategoryBodySchema = z
@@ -253,6 +255,7 @@ export const updateCategoryBodySchema = z
     name: z.string().trim().min(1).max(100),
     description: z.string().trim().max(500).default(''),
     sortOrder: sortOrderSchema.default(0),
+    ledgerType: z.enum(ASSET_LEDGER_TYPES).optional(),
     isActive: z.boolean().default(true),
   })
   .strict();
@@ -356,6 +359,7 @@ export const categoryFormSchema = z
     name: z.string().trim().min(1).max(100),
     description: z.string().trim().max(500).default(''),
     sortOrder: sortOrderSchema.default(0),
+    ledgerType: z.enum(ASSET_LEDGER_TYPES).default('medical'),
     isActive: checkboxSchema,
     expectedVersion: optionalExpectedVersion,
     _idempotencyKey: z.string().trim().max(128).optional(),

@@ -210,27 +210,37 @@ describe('master-data 集成：五类基础档案 CRUD + 校验 + 唯一约束 +
     expect(audits.rows.map((r) => r.action)).toEqual(['master.dictionary.create', 'master.dictionary.update', 'master.dictionary.update']);
   });
 
-  it('设备分类：种子 5 条；新增（id 即 code）→ 重复 409 → 更新 → 停用；被设备引用的分类不可物理删除（无删除接口，仅停用）', async () => {
-    const seed = await h.app.inject({ method: 'GET', url: '/api/v2/master-data/equipment-categories?pageSize=100', headers: sessionCookie(engineer) });
+  it('资产分类：种子 17 条（医械 5 + 非医 6 + 终端 6）；新增（id 即 code，ledgerType 默认 medical）→ 重复 409 → 更新 → 停用；按 ledgerType 筛选', async () => {
+    const seed = await h.app.inject({ method: 'GET', url: '/api/v2/master-data/asset-categories?pageSize=100', headers: sessionCookie(engineer) });
     expect(seed.statusCode).toBe(200);
-    const seedBody = seed.json() as { data: { items: Array<{ id: string }> }; meta: { total: number } };
-    expect(seedBody.meta.total).toBe(5);
-    expect(seedBody.data.items.map((c) => c.id).sort()).toEqual(['imaging', 'lab', 'life_support', 'other', 'treatment']);
+    const seedBody = seed.json() as { data: { items: Array<{ id: string; ledgerType: string }> }; meta: { total: number } };
+    expect(seedBody.meta.total).toBe(17);
+    expect(seedBody.data.items.filter((c) => c.ledgerType === 'medical').map((c) => c.id).sort()).toEqual(['imaging', 'lab', 'life_support', 'other', 'treatment']);
+    expect(seedBody.data.items.filter((c) => c.ledgerType === 'non_medical')).toHaveLength(6);
+    expect(seedBody.data.items.filter((c) => c.ledgerType === 'terminal')).toHaveLength(6);
+
+    const nmOnly = await h.app.inject({ method: 'GET', url: '/api/v2/master-data/asset-categories?ledgerType=non_medical&pageSize=100', headers: sessionCookie(engineer) });
+    expect(nmOnly.statusCode).toBe(200);
+    const nmBody = nmOnly.json() as { data: { items: Array<{ id: string; ledgerType: string }> }; meta: { total: number } };
+    expect(nmBody.meta.total).toBe(6);
+    expect(nmBody.data.items.every((c) => c.ledgerType === 'non_medical')).toBe(true);
 
     const id = `cat_${Date.now().toString(36)}`;
-    const created = await h.app.inject({ method: 'POST', url: '/api/v2/master-data/equipment-categories', headers: authHeaders(admin), payload: { id, name: '超声设备', description: '超声类', sortOrder: 10 } });
+    const created = await h.app.inject({ method: 'POST', url: '/api/v2/master-data/asset-categories', headers: authHeaders(admin), payload: { id, name: '超声设备', description: '超声类', sortOrder: 10 } });
     expect(created.statusCode, created.body).toBe(200);
-    expect((created.json() as { data: { item: { id: string; name: string; version: number } } }).data.item).toMatchObject({ id, name: '超声设备', version: 1 });
+    expect((created.json() as { data: { item: { id: string; name: string; version: number; ledgerType: string } } }).data.item).toMatchObject({ id, name: '超声设备', version: 1, ledgerType: 'medical' });
 
-    const dup = await h.app.inject({ method: 'POST', url: '/api/v2/master-data/equipment-categories', headers: authHeaders(admin), payload: { id, name: '重复分类' } });
+    const dup = await h.app.inject({ method: 'POST', url: '/api/v2/master-data/asset-categories', headers: authHeaders(admin), payload: { id, name: '重复分类' } });
     expect(dup.statusCode).toBe(409);
 
-    const upd = await h.app.inject({ method: 'PUT', url: `/api/v2/master-data/equipment-categories/${id}`, headers: authHeaders(admin), payload: { expectedVersion: 1, name: '超声诊断设备', isActive: false } });
+    const upd = await h.app.inject({ method: 'PUT', url: `/api/v2/master-data/asset-categories/${id}`, headers: authHeaders(admin), payload: { expectedVersion: 1, name: '超声诊断设备', isActive: false } });
     expect(upd.statusCode, upd.body).toBe(200);
-    expect((upd.json() as { data: { item: { name: string; isActive: boolean; version: number } } }).data.item).toMatchObject({ name: '超声诊断设备', isActive: false, version: 2 });
+    expect((upd.json() as { data: { item: { name: string; isActive: boolean; version: number; ledgerType: string } } }).data.item).toMatchObject({ name: '超声诊断设备', isActive: false, version: 2, ledgerType: 'medical' });
 
-    const bad = await h.app.inject({ method: 'POST', url: '/api/v2/master-data/equipment-categories', headers: authHeaders(admin), payload: { id: 'Bad-Id', name: '非法' } });
+    const bad = await h.app.inject({ method: 'POST', url: '/api/v2/master-data/asset-categories', headers: authHeaders(admin), payload: { id: 'Bad-Id', name: '非法' } });
     expect(bad.statusCode).toBe(400);
+    const badType = await h.app.inject({ method: 'POST', url: '/api/v2/master-data/asset-categories', headers: authHeaders(admin), payload: { id: `cat_${Date.now().toString(36)}x`, name: '非法类型', ledgerType: 'fixed_asset' } });
+    expect(badType.statusCode).toBe(400);
   });
 
   it('幂等重放：同 Idempotency-Key 返回首次结果（replayed=true）且不重复写审计/outbox；同 key 不同载荷 409 IDEMPOTENCY_MISMATCH', async () => {

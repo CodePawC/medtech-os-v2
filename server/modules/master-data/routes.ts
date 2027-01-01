@@ -1,6 +1,6 @@
 /**
  * master-data 模块 HTTP API 路由（薄入口：校验 → service → 统一响应包；不写 SQL、不写规则）：
- * 五类基础档案各 3 条（列表 / 创建 / 更新）：departments / staff / suppliers / dictionaries / equipment-categories。
+ * 五类基础档案各 3 条（列表 / 创建 / 更新）：departments / staff / suppliers / dictionaries / asset-categories。
  * 停用 = 更新 isActive=false（不物理删除）；写操作走 runCommand + expectedVersion 乐观锁 + 幂等键。
  * 每条路由显式声明 config.permission（硬规则 4）与 zod schema。
  */
@@ -294,14 +294,14 @@ export async function registerMasterRoutes(app: AppServer, deps: MasterRouteDeps
     },
   );
 
-  // ---- 设备分类（id = 分类 code，TEXT PK） ----
+  // ---- 资产分类（asset_categories，id = 分类 code，TEXT PK；ledger_type 区分医疗/非医/终端） ----
   typed.get(
-    `${API_PREFIX}/master-data/equipment-categories`,
+    `${API_PREFIX}/master-data/asset-categories`,
     {
       config: { permission: PERMISSIONS.MASTER_READ },
       schema: {
         tags: TAGS,
-        summary: '设备分类列表（q 搜索 + isActive 筛选 + 服务端分页）',
+        summary: '资产分类列表（q 搜索 + isActive / ledgerType 筛选 + 服务端分页）',
         querystring: listCategoriesQuerySchema,
         response: { 200: categoryListResponseSchema, ...errorResponses },
       },
@@ -314,12 +314,12 @@ export async function registerMasterRoutes(app: AppServer, deps: MasterRouteDeps
   );
 
   typed.post(
-    `${API_PREFIX}/master-data/equipment-categories`,
+    `${API_PREFIX}/master-data/asset-categories`,
     {
       config: { permission: PERMISSIONS.MASTER_WRITE },
       schema: {
         tags: TAGS,
-        summary: '新增设备分类（id 即分类 code；写操作走命令处理器）',
+        summary: '新增资产分类（id 即分类 code；ledgerType 默认 medical；写操作走命令处理器）',
         body: createCategoryBodySchema,
         querystring: EMPTY_QUERY.querystring,
         response: { 200: categoryResponseSchema, ...errorResponses },
@@ -333,12 +333,12 @@ export async function registerMasterRoutes(app: AppServer, deps: MasterRouteDeps
   );
 
   typed.put(
-    `${API_PREFIX}/master-data/equipment-categories/:id`,
+    `${API_PREFIX}/master-data/asset-categories/:id`,
     {
       config: { permission: PERMISSIONS.MASTER_WRITE },
       schema: {
         tags: TAGS,
-        summary: '更新设备分类（expectedVersion 乐观锁；isActive=false 即停用）',
+        summary: '更新资产分类（expectedVersion 乐观锁；ledgerType 缺省保留原值；isActive=false 即停用）',
         params: categoryIdParamSchema,
         body: updateCategoryBodySchema,
         querystring: EMPTY_QUERY.querystring,

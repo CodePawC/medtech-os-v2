@@ -277,7 +277,7 @@ export async function setupLifecycle(): Promise<LifecycleCtx> {
       url: '/api/v2/equipment',
       headers: authHeaders(admin),
       payload: {
-        assetCode: `EQ${uniqCode('L')}`, name, assetKind: 'medical', categoryId: 'imaging',
+        assetCode: `EQ${uniqCode('L')}`, name, categoryId: 'imaging',
         ...(departmentId ? { departmentId } : {}), ...(supplierId ? { supplierId } : {}),
       },
     });

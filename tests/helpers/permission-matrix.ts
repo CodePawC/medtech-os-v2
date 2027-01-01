@@ -1,46 +1,23 @@
-﻿import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { LEDGER_MATRIX } from './permission-matrix-ledgers.js';
 import {
   PERMISSIONS,
   PUBLIC_PERMISSION,
   ROLE_CATALOG,
   ROLE_PERMISSION_SEED,
   ROLE_CODES,
-  type RoleCode,
 } from '../../server/shared/rbac.js';
+import { ALL_ROLES, byPermission, eps, type Expected, type MatrixEndpoint, type Subject } from './permission-matrix-base.js';
 export { PERMISSIONS, PUBLIC_PERMISSION, ROLE_CATALOG, ROLE_PERMISSION_SEED };
 export { ROLE_CODES };
+export { ALL_ROLES, byPermission, eps };
+export type { Expected, MatrixEndpoint, Subject };
 
 /** 权限矩阵基线（蓝图 §2.4 / 门禁 5）：每个 API 接口 × 每个角色（admin/auditor/engineer/viewer）+ 匿名 的允许/拒绝期望。
- * 与 tests/integration/rbac-matrix.test.ts（真实会话 + DB 种子）共用本表；单测断言本表与路由源码 config.permission 一致，防止新增接口未登记矩阵或声明漂移。 */
-export type Expected = 'allow' | 'deny';
-export type Subject = 'anonymous' | RoleCode;
+ * 与 tests/integration/rbac-matrix.test.ts（真实会话 + DB 种子）共用本表；单测断言本表与路由源码 config.permission 一致，防止新增接口未登记矩阵或声明漂移。
+ * 设备资产台账分片见 permission-matrix-ledgers.ts（合并导出 PERMISSION_MATRIX）。 */
 
-export interface MatrixEndpoint {
-  readonly method: 'GET' | 'POST' | 'PUT' | 'DELETE';
-  readonly path: string;
-  readonly permission: string;
-  readonly requiresSession: boolean;
-  readonly expected: Record<Subject, Expected>;
-}
-
-export const ALL_ROLES = ROLE_CATALOG.map((r) => r.code);
-
-function byPermission(permission: string, publicRoute = false): Record<Subject, Expected> {
-  const out = { anonymous: publicRoute ? 'allow' : 'deny' } as Record<Subject, Expected>;
-  for (const role of ALL_ROLES) out[role] = publicRoute || ROLE_PERMISSION_SEED[role].includes(permission as never) ? 'allow' : 'deny';
-  return out;
-}
-
-/** 紧凑声明多条同权限/同会话/同期望的路由（保持矩阵单文件 ≤400 行）。 */
-function eps(permission: string, requiresSession: boolean, expected: Record<Subject, Expected>, items: ReadonlyArray<string>): MatrixEndpoint[] {
-  return items.map((it) => {
-    const sp = it.indexOf(' ');
-    return { method: it.slice(0, sp) as MatrixEndpoint['method'], path: it.slice(sp + 1), permission, requiresSession, expected };
-  });
-}
-
-/** 每个接口的期望（API + SSR 页面）。顺序与 OpenAPI paths 对应。 */
 export const PERMISSION_MATRIX: readonly MatrixEndpoint[] = [
   { method: 'GET', path: '/api/health', permission: PUBLIC_PERMISSION, requiresSession: false, expected: byPermission(PUBLIC_PERMISSION, true) },
   { method: 'GET', path: '/', permission: PUBLIC_PERMISSION, requiresSession: false, expected: byPermission(PUBLIC_PERMISSION, true) },
@@ -88,19 +65,7 @@ export const PERMISSION_MATRIX: readonly MatrixEndpoint[] = [
   { method: 'POST', path: '/approvals/:id/decisions', permission: PERMISSIONS.APPROVAL_DECIDE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_DECIDE) },
   { method: 'POST', path: '/approvals/:id/submit', permission: PERMISSIONS.APPROVAL_CREATE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_CREATE) },
   { method: 'POST', path: '/approvals/:id/archive', permission: PERMISSIONS.APPROVAL_ARCHIVE, requiresSession: true, expected: byPermission(PERMISSIONS.APPROVAL_ARCHIVE) },
-  // ---- 设备台账（S3-a）：API ----
-  { method: 'GET', path: '/api/v2/equipment', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
-  { method: 'POST', path: '/api/v2/equipment', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
-  { method: 'GET', path: '/api/v2/equipment/:id', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
-  { method: 'PUT', path: '/api/v2/equipment/:id', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
-  { method: 'GET', path: '/api/v2/equipment/:id/history', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
-  // ---- 设备台账（S3-a）：SSR 页面 ----
-  { method: 'GET', path: '/equipment', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
-  { method: 'GET', path: '/equipment/new', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
-  { method: 'POST', path: '/equipment', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
-  { method: 'GET', path: '/equipment/:id', permission: PERMISSIONS.EQUIPMENT_READ, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_READ) },
-  { method: 'GET', path: '/equipment/:id/edit', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
-  { method: 'POST', path: '/equipment/:id', permission: PERMISSIONS.EQUIPMENT_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.EQUIPMENT_WRITE) },
+  ...LEDGER_MATRIX,
   // ---- 基础档案（S3-a）：API ----
   { method: 'GET', path: '/api/v2/master-data/departments', permission: PERMISSIONS.MASTER_READ, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_READ) },
   { method: 'POST', path: '/api/v2/master-data/departments', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
@@ -114,9 +79,9 @@ export const PERMISSION_MATRIX: readonly MatrixEndpoint[] = [
   { method: 'GET', path: '/api/v2/master-data/dictionaries', permission: PERMISSIONS.MASTER_READ, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_READ) },
   { method: 'POST', path: '/api/v2/master-data/dictionaries', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
   { method: 'PUT', path: '/api/v2/master-data/dictionaries/:category/:code', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
-  { method: 'GET', path: '/api/v2/master-data/equipment-categories', permission: PERMISSIONS.MASTER_READ, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_READ) },
-  { method: 'POST', path: '/api/v2/master-data/equipment-categories', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
-  { method: 'PUT', path: '/api/v2/master-data/equipment-categories/:id', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  { method: 'GET', path: '/api/v2/master-data/asset-categories', permission: PERMISSIONS.MASTER_READ, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_READ) },
+  { method: 'POST', path: '/api/v2/master-data/asset-categories', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
+  { method: 'PUT', path: '/api/v2/master-data/asset-categories/:id', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },
   // ---- 基础档案（S3-a）：SSR 页面 ----
   { method: 'GET', path: '/master-data', permission: PERMISSIONS.MASTER_READ, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_READ) },
   { method: 'POST', path: '/master-data/:tab', permission: PERMISSIONS.MASTER_WRITE, requiresSession: true, expected: byPermission(PERMISSIONS.MASTER_WRITE) },

@@ -103,17 +103,17 @@ export async function paged<T extends pg.QueryResultRow>(db: Db, countFrom: stri
   return { rows: res.rows, total: Number(total.rows[0]?.c ?? 0) };
 }
 
-const PLAN_FROM = 'FROM lifecycle_maintenance_plans p JOIN equipment e ON e.id = p.equipment_id';
+const PLAN_FROM = 'FROM lifecycle_maintenance_plans p JOIN medical_equipment e ON e.id = p.equipment_id';
 const PLAN_SELECT = `SELECT p.id, p.name, p.equipment_id, e.name AS equipment_name, e.asset_code AS equipment_asset_code,
   p.supplier_id, s.name AS supplier_name, p.frequency, p.next_due_date, p.description, p.status,
   p.created_by, p.version, p.created_at, p.updated_at ${PLAN_FROM} LEFT JOIN suppliers s ON s.id = p.supplier_id`;
 
-const RECORD_FROM = 'FROM lifecycle_maintenance_records r JOIN equipment e ON e.id = r.equipment_id';
+const RECORD_FROM = 'FROM lifecycle_maintenance_records r JOIN medical_equipment e ON e.id = r.equipment_id';
 const RECORD_SELECT = `SELECT r.id, r.plan_id, p.name AS plan_name, r.equipment_id, e.name AS equipment_name, e.asset_code AS equipment_asset_code,
   r.maintenance_type, r.performed_on, r.performed_by_name, r.cost, r.summary, r.status,
   r.created_by, r.version, r.created_at, r.updated_at ${RECORD_FROM} LEFT JOIN lifecycle_maintenance_plans p ON p.id = r.plan_id`;
 
-const MANDATORY_FROM = 'FROM lifecycle_mandatory_inspections m JOIN equipment e ON e.id = m.equipment_id';
+const MANDATORY_FROM = 'FROM lifecycle_mandatory_inspections m JOIN medical_equipment e ON e.id = m.equipment_id';
 const MANDATORY_SELECT = `SELECT m.id, m.equipment_id, e.name AS equipment_name, e.asset_code AS equipment_asset_code,
   m.inspection_type, m.cycle_months, m.last_inspected_on, m.next_due_on, m.certificate_no, m.agency_name,
   m.result, m.status, m.note, m.created_by, m.version, m.created_at, m.updated_at ${MANDATORY_FROM}`;

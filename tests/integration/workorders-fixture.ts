@@ -134,7 +134,7 @@ export async function setupWorkorders(): Promise<WorkordersCtx> {
       method: 'POST',
       url: '/api/v2/equipment',
       headers: authHeaders(admin),
-      payload: { assetCode: uniqueAssetCode(), name, assetKind: 'medical', categoryId: 'imaging' },
+      payload: { assetCode: uniqueAssetCode(), name, categoryId: 'imaging' },
     });
     expect(res.statusCode, res.body).toBe(200);
     return (res.json() as { data: { item: { id: string } } }).data.item.id;

@@ -1,12 +1,10 @@
 /**
- * equipment 视图模型（纯函数，无 SQL）：行 → API 视图、履历时间线、状态/资产类型文案、日期与金额格式化。
+ * equipment 视图模型（纯函数，无 SQL）：行 → API 视图、履历时间线、状态文案、日期与金额格式化。
  * 模板只展示预计算值（蓝图 §3.6）。
  */
 import {
-  ASSET_KIND_LABELS,
   EQUIPMENT_STATUS_LABELS,
   HISTORY_ACTION_LABELS,
-  type AssetKind,
   type EquipmentStatus,
   type HistoryAction,
 } from './constants.js';
@@ -38,10 +36,6 @@ export function formatMoney(value: string | null | undefined): string {
   return `¥${n.toFixed(2)}`;
 }
 
-export function assetKindLabel(kind: string): string {
-  return (ASSET_KIND_LABELS as Record<string, string>)[kind] ?? kind;
-}
-
 export function statusLabel(status: string): string {
   return (EQUIPMENT_STATUS_LABELS as Record<string, string>)[status] ?? status;
 }
@@ -50,18 +44,11 @@ export function historyActionLabel(action: string): string {
   return (HISTORY_ACTION_LABELS as Record<string, string>)[action] ?? action;
 }
 
-/** 只有医疗设备可写；非医疗设备/固定资产只读。 */
-export function isReadOnlyKind(kind: string): boolean {
-  return (kind as AssetKind) !== 'medical';
-}
-
 export function toEquipmentView(r: EquipmentRow): EquipmentView {
   return {
     id: r.id,
     assetCode: r.asset_code,
     name: r.name,
-    assetKind: r.asset_kind,
-    assetKindLabel: assetKindLabel(r.asset_kind),
     categoryId: r.category_id,
     categoryName: r.category_name ?? r.category_id,
     departmentId: r.department_id,
@@ -81,7 +68,6 @@ export function toEquipmentView(r: EquipmentRow): EquipmentView {
     warrantyUntil: r.warranty_until ? formatDate(r.warranty_until) : null,
     remark: r.remark,
     version: r.version,
-    readOnly: isReadOnlyKind(r.asset_kind),
     createdAt: formatDateTime(r.created_at),
     updatedAt: formatDateTime(r.updated_at),
   };
@@ -90,7 +76,7 @@ export function toEquipmentView(r: EquipmentRow): EquipmentView {
 export function toHistoryView(h: EquipmentHistoryRow): EquipmentHistoryItemView {
   return {
     id: Number(h.id),
-    equipmentId: h.equipment_id,
+    equipmentId: h.medical_equipment_id,
     equipmentVersion: h.equipment_version,
     action: h.action,
     actionLabel: historyActionLabel(h.action),
@@ -105,4 +91,4 @@ export function toHistoryView(h: EquipmentHistoryRow): EquipmentHistoryItemView 
   };
 }
 
-export type { AssetKind, EquipmentStatus, HistoryAction };
+export type { EquipmentStatus, HistoryAction };

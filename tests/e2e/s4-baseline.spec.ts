@@ -53,7 +53,7 @@ interface PageCase {
 
 const MAIN_PAGES: readonly PageCase[] = [
   { path: '/', h1: '工作台', navHref: '/' },
-  { path: '/equipment', h1: '设备台账', tabs: 3, navHref: '/equipment' },
+  { path: '/equipment', h1: '设备台账', navHref: '/equipment' },
   { path: '/workorders', h1: '工单池', navHref: '/workorders' },
   { path: '/approvals', h1: '审批中心', navHref: '/approvals' },
   { path: '/notices', h1: '通知公告', tabs: 3 },
@@ -118,7 +118,7 @@ test.describe('S4 前端基线（桌面主路径 + 360/390/768 移动端响应�
     await expect(page.locator('section[aria-labelledby="stats-title"]')).toBeVisible();
     await expect(page.locator('section[aria-labelledby="stats-title"] .workbench-stat')).toHaveCount(4);
     await expect(page.locator('form[action="/logout"] button[type="submit"]')).toHaveCount(1);
-    await expect(page.locator('section[aria-labelledby="entries-title"] a.button')).toHaveCount(16);
+    await expect(page.locator('section[aria-labelledby="entries-title"] a.button')).toHaveCount(19);
     expect(
       await page.locator('section[aria-labelledby="entries-title"] a.button').evaluateAll((els) => els.map((el) => el.getAttribute('href'))),
     ).toEqual([
@@ -127,6 +127,9 @@ test.describe('S4 前端基线（桌面主路径 + 360/390/768 移动端响应�
       '/inspections',
       '/notices',
       '/equipment',
+      '/non-medical-equipment',
+      '/terminals',
+      '/fixed-assets',
       '/lifecycle',
       '/incentive',
       '/projects',

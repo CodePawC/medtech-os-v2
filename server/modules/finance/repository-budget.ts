@@ -86,7 +86,7 @@ const ASSET_SELECT = `
          a.created_at, a.updated_at
     FROM finance_fixed_assets a
     JOIN users u ON u.id = a.created_by
-    LEFT JOIN equipment e ON e.id = a.equipment_id
+    LEFT JOIN medical_equipment e ON e.id = a.equipment_id
     LEFT JOIN (
       SELECT asset_id, count(*)::int AS cnt, max(period) AS last_period FROM finance_depreciation_entries GROUP BY asset_id
     ) d ON d.asset_id = a.id`;
@@ -387,11 +387,11 @@ export async function listAssetOptions(db: Db): Promise<{ id: string; cardNo: st
 }
 
 export async function equipmentExists(db: Db, id: string): Promise<boolean> {
-  const res = await db.query<{ id: string }>(`SELECT id FROM equipment WHERE id = $1`, [id]);
+  const res = await db.query<{ id: string }>(`SELECT id FROM medical_equipment WHERE id = $1`, [id]);
   return res.rows.length > 0;
 }
 
 export async function listEquipmentOptions(db: Db): Promise<{ id: string; code: string; name: string }[]> {
-  const res = await db.query<{ id: string; code: string; name: string }>(`SELECT id, asset_code AS code, name FROM equipment ORDER BY name, id LIMIT 200`);
+  const res = await db.query<{ id: string; code: string; name: string }>(`SELECT id, asset_code AS code, name FROM medical_equipment ORDER BY name, id LIMIT 200`);
   return res.rows;
 }

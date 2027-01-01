@@ -1,5 +1,5 @@
 /**
- * equipment 服务（S3-a）：医械台账（medical 可写）+ 非医疗设备/固定资产（只读视图）+ 设备详情 + 履历时间线。
+ * equipment 服务（S3-a，0016 适配）：医械台账（medical_equipment，id EQ-）+ 设备详情 + 履历时间线。
  * 写操作全部走 runCommand（事务 + 行锁 + version 乐观锁 + 幂等键 + 审计/outbox 同事务；履历同事务写入）。
  * 构造时不访问 DB（单测 buildApp 不传 pool 也能装配）。
  */
@@ -9,7 +9,6 @@ import { AppError, ERROR_CODES } from '../../shared/errors.js';
 import { HTTP_STATUS } from '../../config/constants.js';
 import type { RequestPrincipal } from '../../shared/request-auth.js';
 import { hasPermission, PERMISSIONS } from '../../shared/rbac.js';
-import { ASSET_KINDS, ASSET_KIND_LABELS, type AssetKind } from './constants.js';
 import * as repo from './repository.js';
 import { EquipmentCommands } from './commands.js';
 import {
@@ -17,7 +16,6 @@ import {
   buildEquipmentForm,
   buildEquipmentPagination,
   buildFilterSelects,
-  buildKindTabs,
   toEquipmentRowVm,
   type EquipmentDetailVm,
   type EquipmentFormVm,
@@ -64,10 +62,6 @@ function badRequest(message: string): AppError {
   return new AppError(ERROR_CODES.VALIDATION_ERROR, HTTP_STATUS.badRequest, message);
 }
 
-function asAssetKind(raw: string): AssetKind {
-  return (ASSET_KINDS as readonly string[]).includes(raw) ? (raw as AssetKind) : 'medical';
-}
-
 export class EquipmentService {
   private readonly pool: pg.Pool;
   private readonly broadcast?: BroadcastFn;
@@ -96,7 +90,6 @@ export class EquipmentService {
       categoryId: query.categoryId,
       departmentId: query.departmentId,
       status: query.status,
-      assetKind: query.assetKind,
       limit: query.pageSize,
       offset: (query.page - 1) * query.pageSize,
     });
@@ -143,9 +136,7 @@ export class EquipmentService {
   }
 
   async listPage(principal: RequestPrincipal, query: EquipmentListPageQuery): Promise<Record<string, unknown>> {
-    const kind = asAssetKind(query.kind);
     const filter = {
-      kind,
       q: query.q,
       categoryId: query.categoryId,
       departmentId: query.departmentId,
@@ -157,20 +148,15 @@ export class EquipmentService {
         categoryId: query.categoryId,
         departmentId: query.departmentId,
         status: query.status,
-        assetKind: kind,
         page: query.page,
         pageSize: query.pageSize,
       }),
       this.options(),
     ]);
     return {
-      kind,
-      kindLabel: ASSET_KIND_LABELS[kind],
-      kindTabs: buildKindTabs(kind),
       rows: list.items.map(toEquipmentRowVm),
       total: list.total,
       filters: {
-        kind,
         q: query.q ?? '',
         categoryId: query.categoryId ?? '',
         departmentId: query.departmentId ?? '',
@@ -208,9 +194,6 @@ export class EquipmentService {
     const row = await repo.findEquipmentById(db, id);
     if (!row) throw notFound();
     const equipment = toEquipmentView(row);
-    if (equipment.readOnly) {
-      throw new AppError(ERROR_CODES.EQUIPMENT_READONLY_ASSET, HTTP_STATUS.unprocessable, '非医疗设备/固定资产为只读视图，不支持编辑');
-    }
     const opts = await this.options();
     return {
       form: buildEquipmentForm('edit', equipment, opts, newSsrKey()),
@@ -242,7 +225,7 @@ export class EquipmentService {
       if (opts.expectedVersion === undefined) throw badRequest('缺少 expectedVersion');
       return this.update(principal, opts.id, { expectedVersion: opts.expectedVersion, ...common, comment: form.comment }, c);
     }
-    return this.create(principal, { assetCode: form.assetCode, assetKind: 'medical', ...common }, c);
+    return this.create(principal, { assetCode: form.assetCode, ...common }, c);
   }
 }
 

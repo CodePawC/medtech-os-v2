@@ -1,10 +1,10 @@
 /**
  * equipment SSR 页面（薄入口：视图模型在 service 预计算，模板只展示）：
- * - GET  /equipment               列表（?kind=medical|non_medical|fixed_asset 切换 + 筛选 q/categoryId/departmentId/status + 分页）
+ * - GET  /equipment               列表（筛选 q/categoryId/departmentId/status + 分页；0016 起单一医械台账视图，历史 kind 参数忽略）
  * - GET  /equipment/new           新增医疗设备表单
  * - POST /equipment               新增医疗设备（表单 POST，x-www-form-urlencoded）
- * - GET  /equipment/:id           详情（含履历时间线；非医/固定资产只读，无编辑入口）
- * - GET  /equipment/:id/edit      编辑医疗设备（非医/固定资产 422 提示）
+ * - GET  /equipment/:id           详情（含履历时间线）
+ * - GET  /equipment/:id/edit      编辑医疗设备
  * - POST /equipment/:id           保存修改（隐藏 expectedVersion 乐观锁；状态变更同事务写履历）
  * 写请求由全局守卫强制 CSRF（Origin 严格匹配 / X-Requested-With）；非表单提交 415。
  */
@@ -19,7 +19,6 @@ import {
   type EquipmentForm,
   type EquipmentListPageQuery,
 } from './schema.js';
-import { ASSET_KIND_LABELS } from './constants.js';
 import type { EquipmentService, RequestCtx } from './service.js';
 import type { EquipmentFormVm } from './page-model.js';
 
@@ -121,7 +120,7 @@ export async function registerEquipmentPages(app: AppInstance, deps: EquipmentPa
     '/equipment',
     {
       config: { permission: PERMISSIONS.EQUIPMENT_READ },
-      schema: { tags: ['pages'], summary: 'SSR 设备台账列表（医械/非医/固定资产切换 + 筛选 + 分页）', querystring: equipmentListPageQuerySchema },
+      schema: { tags: ['pages'], summary: 'SSR 医械台账列表（筛选 + 分页）', querystring: equipmentListPageQuerySchema },
     } as never,
     async (req, reply) => {
       const principal = getPrincipal(req);
@@ -177,7 +176,7 @@ export async function registerEquipmentPages(app: AppInstance, deps: EquipmentPa
     '/equipment/:id',
     {
       config: { permission: PERMISSIONS.EQUIPMENT_READ },
-      schema: { tags: ['pages'], summary: 'SSR 设备详情（含履历时间线；非医/固定资产只读）', querystring: FORM_QUERY.querystring },
+      schema: { tags: ['pages'], summary: 'SSR 设备详情（含履历时间线）', querystring: FORM_QUERY.querystring },
     } as never,
     async (req, reply) => {
       const principal = getPrincipal(req);
@@ -197,7 +196,7 @@ export async function registerEquipmentPages(app: AppInstance, deps: EquipmentPa
     '/equipment/:id/edit',
     {
       config: { permission: PERMISSIONS.EQUIPMENT_WRITE },
-      schema: { tags: ['pages'], summary: 'SSR 编辑医疗设备表单（非医/固定资产只读 422）', querystring: FORM_QUERY.querystring },
+      schema: { tags: ['pages'], summary: 'SSR 编辑医疗设备表单', querystring: FORM_QUERY.querystring },
     } as never,
     async (req, reply) => {
       const principal = getPrincipal(req);
@@ -245,5 +244,3 @@ export async function registerEquipmentPages(app: AppInstance, deps: EquipmentPa
     },
   );
 }
-
-export { ASSET_KIND_LABELS };

@@ -1,8 +1,8 @@
 /**
  * equipment SSR 视图模型（纯函数，无 SQL）：列表卡片行、筛选选项、分页链接、表单字段元数据、详情/履历 VM。
- * 模板只做展示循环（for/each），不做状态/权限/格式判断。
+ * 模板只做展示循环（for/each），不做状态/权限/格式判断。0016 起仅医械台账单一视图（无 kind 切换/只读视图）。
  */
-import { ASSET_KINDS, ASSET_KIND_LABELS, EQUIPMENT_STATUSES, EQUIPMENT_STATUS_LABELS, type AssetKind } from './constants.js';
+import { EQUIPMENT_STATUSES, EQUIPMENT_STATUS_LABELS } from './constants.js';
 import type { EquipmentHistoryItemView, EquipmentView } from './schema.js';
 
 export interface SelectOptionVm {
@@ -11,27 +11,10 @@ export interface SelectOptionVm {
   readonly selected: boolean;
 }
 
-export interface KindTabVm {
-  readonly key: AssetKind;
-  readonly label: string;
-  readonly href: string;
-  readonly active: boolean;
-}
-
-export function buildKindTabs(active: AssetKind): KindTabVm[] {
-  return ASSET_KINDS.map((key) => ({
-    key,
-    label: ASSET_KIND_LABELS[key],
-    href: `/equipment?kind=${key}`,
-    active: key === active,
-  }));
-}
-
 export interface EquipmentRowVm {
   readonly id: string;
   readonly assetCode: string;
   readonly name: string;
-  readonly kindLabel: string;
   readonly statusLabel: string;
   readonly statusTone: 'ok' | 'warn' | 'muted';
   readonly categoryName: string;
@@ -39,9 +22,8 @@ export interface EquipmentRowVm {
   readonly location: string;
   readonly model: string;
   readonly version: number;
-  readonly readOnly: boolean;
   readonly detailHref: string;
-  readonly editHref: string | null;
+  readonly editHref: string;
 }
 
 function statusToneOf(status: string): 'ok' | 'warn' | 'muted' {
@@ -55,7 +37,6 @@ export function toEquipmentRowVm(v: EquipmentView): EquipmentRowVm {
     id: v.id,
     assetCode: v.assetCode,
     name: v.name,
-    kindLabel: v.assetKindLabel,
     statusLabel: v.statusLabel,
     statusTone: statusToneOf(v.status),
     categoryName: v.categoryName,
@@ -63,9 +44,8 @@ export function toEquipmentRowVm(v: EquipmentView): EquipmentRowVm {
     location: v.location ? v.location : '—',
     model: v.model ? v.model : '—',
     version: v.version,
-    readOnly: v.readOnly,
     detailHref: `/equipment/${v.id}`,
-    editHref: v.readOnly ? null : `/equipment/${v.id}/edit`,
+    editHref: `/equipment/${v.id}/edit`,
   };
 }
 
@@ -81,7 +61,6 @@ export interface PaginationVm {
 }
 
 export interface EquipmentFilterInput {
-  readonly kind: AssetKind;
   readonly q?: string;
   readonly categoryId?: string;
   readonly departmentId?: string;
@@ -92,7 +71,6 @@ export function buildEquipmentPagination(input: EquipmentFilterInput & { page: n
   const totalPages = Math.max(1, Math.ceil(input.total / input.pageSize));
   const href = (page: number): string => {
     const p = new URLSearchParams();
-    p.set('kind', input.kind);
     if (input.q) p.set('q', input.q);
     if (input.categoryId) p.set('categoryId', input.categoryId);
     if (input.departmentId) p.set('departmentId', input.departmentId);
@@ -249,20 +227,17 @@ export interface EquipmentDetailVm {
   readonly editHref: string | null;
   readonly history: readonly EquipmentHistoryItemView[];
   readonly backHref: string;
-  readonly readOnlyNotice: string | null;
   readonly purchaseAmountLabel: string;
 }
 
 export function buildEquipmentDetailVm(equipment: EquipmentView, history: readonly EquipmentHistoryItemView[], canWrite: boolean, amountLabel: string): EquipmentDetailVm {
-  const editable = canWrite && !equipment.readOnly;
   return {
     equipment,
     statusTone: statusToneOf(equipment.status),
     canWrite,
-    editHref: editable ? `/equipment/${equipment.id}/edit` : null,
+    editHref: canWrite ? `/equipment/${equipment.id}/edit` : null,
     history,
-    backHref: `/equipment?kind=${equipment.assetKind}`,
-    readOnlyNotice: equipment.readOnly ? '非医疗设备/固定资产为只读视图，不支持编辑或状态变更。' : null,
+    backHref: '/equipment',
     purchaseAmountLabel: amountLabel,
   };
 }

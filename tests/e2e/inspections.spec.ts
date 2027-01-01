@@ -32,8 +32,8 @@ async function cleanup(pool: pg.Pool): Promise<void> {
   await pool.query('DELETE FROM inspection_tasks');
   await pool.query('DELETE FROM inspection_plan_items');
   await pool.query('DELETE FROM inspection_plans');
-  await pool.query('DELETE FROM equipment_history');
-  await pool.query('DELETE FROM equipment');
+  await pool.query('DELETE FROM medical_equipment_history');
+  await pool.query('DELETE FROM medical_equipment');
   await pool.query(
     `DELETE FROM audit_logs WHERE actor_id = ANY($1::text[]) OR entity IN ('inspection_plan', 'inspection_task', 'inspection_risk', 'equipment') OR entity_id LIKE 'IP-%' OR entity_id LIKE 'IT-%' OR entity_id LIKE 'IR-%'`,
     [IDS],
@@ -58,7 +58,7 @@ async function seed(pool: pg.Pool): Promise<void> {
     await pool.query('INSERT INTO user_roles (user_id, role_code) VALUES ($1, $2)', [u.id, u.role]);
   }
   await pool.query(
-    `INSERT INTO equipment (id, asset_code, name, asset_kind, category_id, status, version) VALUES ($1, $2, $3, 'medical', 'imaging', 'in_use', 1)`,
+    `INSERT INTO medical_equipment (id, asset_code, name, category_id, status, version) VALUES ($1, $2, $3, 'imaging', 'in_use', 1)`,
     ['EQ-E2E-IN0001', ASSET_CODE, ASSET_NAME],
   );
 }

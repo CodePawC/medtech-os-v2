@@ -15,6 +15,15 @@
 <% if (it.assets.equipmentCss) { %>
   <link rel="stylesheet" href="<%= it.assets.equipmentCss %>">
 <% } %>
+<% if (it.assets.nonMedicalCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.nonMedicalCss %>">
+<% } %>
+<% if (it.assets.terminalsCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.terminalsCss %>">
+<% } %>
+<% if (it.assets.fixedAssetsCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.fixedAssetsCss %>">
+<% } %>
 <% if (it.assets.noticesCss) { %>
   <link rel="stylesheet" href="<%= it.assets.noticesCss %>">
 <% } %>

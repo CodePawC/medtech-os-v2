@@ -1,6 +1,6 @@
 /**
  * equipment 纯函数单元测试：zod 契约（.strict() / 校验规则）与 view-model / page-model 派生数据。
- * 不访问 DB / 网络。
+ * 0016 起医械台账独立为 medical_equipment：无 asset_kind、单一视图（kind 参数被忽略）。不访问 DB / 网络。
  */
 import { describe, it, expect } from 'vitest';
 import {
@@ -14,12 +14,10 @@ import {
   updateEquipmentBodySchema,
 } from '../../server/modules/equipment/schema.js';
 import {
-  assetKindLabel,
   formatDate,
   formatDateTime,
   formatMoney,
   historyActionLabel,
-  isReadOnlyKind,
   statusLabel,
   toEquipmentView,
   toHistoryView,
@@ -29,7 +27,6 @@ import {
   buildEquipmentForm,
   buildEquipmentPagination,
   buildFilterSelects,
-  buildKindTabs,
   toEquipmentRowVm,
 } from '../../server/modules/equipment/page-model.js';
 import type { EquipmentHistoryRow, EquipmentRow } from '../../server/modules/equipment/repository.js';
@@ -41,7 +38,6 @@ const ROW: EquipmentRow = {
   id: 'EQ-ABCDEF123456',
   asset_code: 'EQ-DR-001',
   name: 'DR 主机',
-  asset_kind: 'medical',
   category_id: 'imaging',
   category_name: '影像设备',
   department_id: 'DEP-ABCDEF123456',
@@ -66,7 +62,7 @@ const ROW: EquipmentRow = {
 
 const HISTORY_ROW: EquipmentHistoryRow = {
   id: '1',
-  equipment_id: 'EQ-ABCDEF123456',
+  medical_equipment_id: 'EQ-ABCDEF123456',
   equipment_version: 1,
   action: 'create',
   from_status: null,
@@ -87,24 +83,24 @@ const OPTIONS = {
 };
 
 describe('equipment schema：.strict() 与字段校验', () => {
-  it('创建设备：合法载荷通过并补默认值；未知字段被 .strict() 拒绝；编码/分类/金额/日期非法被拒绝', () => {
+  it('创建设备：合法载荷通过并补默认值；未知字段被 .strict() 拒绝；assetKind 已移除（未知字段 400）；编码/分类/金额/日期非法被拒绝', () => {
     const ok = createEquipmentBodySchema.parse({ assetCode: 'EQ-DR-001', name: ' DR 主机 ', categoryId: 'imaging' });
     expect(ok).toMatchObject({
       assetCode: 'EQ-DR-001',
       name: 'DR 主机',
-      assetKind: 'medical',
       categoryId: 'imaging',
       status: 'in_stock',
       model: '',
       remark: '',
     });
+    expect(ok).not.toHaveProperty('assetKind');
     expect(createEquipmentBodySchema.safeParse({ assetCode: 'EQ-DR-001', name: 'DR', categoryId: 'imaging', extra: 1 }).success).toBe(false);
+    expect(createEquipmentBodySchema.safeParse({ assetCode: 'EQ-DR-001', name: 'DR', categoryId: 'imaging', assetKind: 'medical' }).success).toBe(false);
     expect(createEquipmentBodySchema.safeParse({ assetCode: 'x', name: 'DR', categoryId: 'imaging' }).success).toBe(false);
     expect(createEquipmentBodySchema.safeParse({ assetCode: 'EQ DR', name: 'DR', categoryId: 'imaging' }).success).toBe(false);
     expect(createEquipmentBodySchema.safeParse({ assetCode: 'EQ-DR-001', name: 'DR', categoryId: 'Bad' }).success).toBe(false);
     expect(createEquipmentBodySchema.safeParse({ assetCode: 'EQ-DR-001', name: 'DR', categoryId: 'imaging', purchaseAmount: '1.234' }).success).toBe(false);
     expect(createEquipmentBodySchema.safeParse({ assetCode: 'EQ-DR-001', name: 'DR', categoryId: 'imaging', purchasedAt: '2025/01/01' }).success).toBe(false);
-    expect(createEquipmentBodySchema.safeParse({ assetCode: 'EQ-DR-001', name: 'DR', categoryId: 'imaging', assetKind: 'other' }).success).toBe(false);
     expect(createEquipmentBodySchema.safeParse({ assetCode: 'EQ-DR-001', name: 'DR', categoryId: 'imaging', status: 'lost' }).success).toBe(false);
     expect(
       createEquipmentBodySchema.parse({
@@ -114,9 +110,8 @@ describe('equipment schema：.strict() 与字段校验', () => {
         purchaseAmount: '120000.00',
         purchasedAt: '2025-06-01',
         warrantyUntil: '2027-06-01',
-        assetKind: 'non_medical',
       }),
-    ).toMatchObject({ assetKind: 'non_medical', purchaseAmount: '120000.00' });
+    ).toMatchObject({ purchaseAmount: '120000.00' });
   });
 
   it('更新设备：expectedVersion 必填正整数；comment 可选；未知字段拒绝', () => {
@@ -130,7 +125,7 @@ describe('equipment schema：.strict() 与字段校验', () => {
     expect(updateEquipmentBodySchema.safeParse({ expectedVersion: 3, name: 'DR', categoryId: 'imaging', x: 1 }).success).toBe(false);
   });
 
-  it('列表查询：q/categoryId/departmentId/status/assetKind 筛选 + 分页；未知参数拒绝', () => {
+  it('列表查询：q/categoryId/departmentId/status 筛选 + 分页；assetKind 已移除（未知参数拒绝）', () => {
     expect(listEquipmentQuerySchema.parse({})).toEqual({ page: 1, pageSize: 20 });
     expect(
       listEquipmentQuerySchema.parse({
@@ -138,23 +133,23 @@ describe('equipment schema：.strict() 与字段校验', () => {
         categoryId: 'imaging',
         departmentId: 'DEP-ABCDEF',
         status: 'in_use',
-        assetKind: 'fixed_asset',
         page: '2',
         pageSize: '10',
       }),
-    ).toMatchObject({ q: 'DR', categoryId: 'imaging', departmentId: 'DEP-ABCDEF', status: 'in_use', assetKind: 'fixed_asset', page: 2, pageSize: 10 });
-    expect(listEquipmentQuerySchema.safeParse({ assetKind: 'other' }).success).toBe(false);
+    ).toMatchObject({ q: 'DR', categoryId: 'imaging', departmentId: 'DEP-ABCDEF', status: 'in_use', page: 2, pageSize: 10 });
+    expect(listEquipmentQuerySchema.safeParse({ assetKind: 'medical' }).success).toBe(false);
     expect(listEquipmentQuerySchema.safeParse({ status: 'lost' }).success).toBe(false);
     expect(listEquipmentQuerySchema.safeParse({ pageSize: '101' }).success).toBe(false);
     expect(listEquipmentQuerySchema.safeParse({ foo: 'bar' }).success).toBe(false);
   });
 
-  it('路径参数：设备 ID 必须 EQ- 前缀；SSR 列表查询 kind 默认 medical 且空串归一化', () => {
+  it('路径参数：设备 ID 必须 EQ- 前缀；SSR 列表查询忽略历史 kind 参数且空串归一化', () => {
     expect(equipmentIdParamSchema.safeParse({ id: 'EQ-ABCDEF123456' }).success).toBe(true);
     expect(equipmentIdParamSchema.safeParse({ id: 'DEP-ABCDEF123456' }).success).toBe(false);
-    expect(equipmentListPageQuerySchema.parse({ kind: '', q: '', page: '' })).toEqual({ kind: 'medical', page: 1, pageSize: 20 });
-    expect(equipmentListPageQuerySchema.parse({ kind: 'fixed_asset', status: 'retired' })).toMatchObject({ kind: 'fixed_asset', status: 'retired' });
-    expect(equipmentListPageQuerySchema.safeParse({ kind: 'bad' }).success).toBe(false);
+    expect(equipmentListPageQuerySchema.parse({ kind: '', q: '', page: '' })).toEqual({ page: 1, pageSize: 20 });
+    expect(equipmentListPageQuerySchema.parse({ kind: 'fixed_asset', status: 'retired' })).toEqual({ status: 'retired', page: 1, pageSize: 20 });
+    expect(equipmentListPageQuerySchema.parse({ kind: 'anything', q: 'DR' })).toEqual({ q: 'DR', page: 1, pageSize: 20 });
+    expect(equipmentListPageQuerySchema.safeParse({ status: 'lost' }).success).toBe(false);
   });
 
   it('SSR 表单 schema：空串默认值、expectedVersion 可空、未知字段拒绝', () => {
@@ -183,14 +178,17 @@ describe('equipment schema：.strict() 与字段校验', () => {
     expect(equipmentFormSchema.safeParse({ assetCode: 'EQ-DR-002', name: 'CT', categoryId: 'imaging', foo: 1 }).success).toBe(false);
   });
 
-  it('视图 schema：输出形状可被 zod 校验', () => {
+  it('视图 schema：输出形状可被 zod 校验（无 assetKind/assetKindLabel/readOnly）', () => {
     const v = toEquipmentView(ROW);
     expect(equipmentViewSchema.safeParse(v).success).toBe(true);
+    expect(v).not.toHaveProperty('assetKind');
+    expect(v).not.toHaveProperty('assetKindLabel');
+    expect(v).not.toHaveProperty('readOnly');
     expect(equipmentHistoryItemSchema.safeParse(toHistoryView(HISTORY_ROW)).success).toBe(true);
   });
 });
 
-describe('equipment view-model：时间/金额/文案/只读判定', () => {
+describe('equipment view-model：时间/金额/文案', () => {
   it('formatDateTime / formatDate 固定 Asia/Shanghai；空值与非法值返回空串', () => {
     expect(formatDateTime(NOW)).toBe('2026-01-02 11:04');
     expect(formatDate(NOW)).toBe('2026-01-02');
@@ -207,29 +205,20 @@ describe('equipment view-model：时间/金额/文案/只读判定', () => {
     expect(formatMoney('abc')).toBe('abc');
   });
 
-  it('标签与只读：assetKindLabel/statusLabel/historyActionLabel；仅 medical 可写', () => {
-    expect(assetKindLabel('medical')).toBe('医疗设备');
-    expect(assetKindLabel('non_medical')).toBe('非医疗设备');
-    expect(assetKindLabel('fixed_asset')).toBe('固定资产');
-    expect(assetKindLabel('unknown')).toBe('unknown');
+  it('状态与履历动作文案；未知值原样返回', () => {
     expect(statusLabel('in_stock')).toBe('在库');
     expect(statusLabel('under_repair')).toBe('维修中');
     expect(statusLabel('x')).toBe('x');
     expect(historyActionLabel('create')).toBe('新增入库');
     expect(historyActionLabel('status_change')).toBe('状态变更');
     expect(historyActionLabel('x')).toBe('x');
-    expect(isReadOnlyKind('medical')).toBe(false);
-    expect(isReadOnlyKind('non_medical')).toBe(true);
-    expect(isReadOnlyKind('fixed_asset')).toBe(true);
   });
 
-  it('toEquipmentView：camelCase 输出、只读标记、日期 YYYY-MM-DD、金额字符串保留', () => {
+  it('toEquipmentView：camelCase 输出、日期 YYYY-MM-DD、金额字符串保留、无 assetKind/readOnly', () => {
     const v = toEquipmentView(ROW);
     expect(v).toMatchObject({
       id: 'EQ-ABCDEF123456',
       assetCode: 'EQ-DR-001',
-      assetKind: 'medical',
-      assetKindLabel: '医疗设备',
       categoryName: '影像设备',
       departmentName: '影像科',
       supplierName: '某医疗设备公司',
@@ -240,14 +229,13 @@ describe('equipment view-model：时间/金额/文案/只读判定', () => {
       purchasedAt: '2025-06-01',
       warrantyUntil: '2027-06-01',
       version: 3,
-      readOnly: false,
       createdAt: '2026-01-02 11:04',
     });
-    const fixed = toEquipmentView({ ...ROW, asset_kind: 'fixed_asset', department_id: null, department_name: undefined, purchase_amount: null, purchased_at: null, warranty_until: null });
-    expect(fixed).toMatchObject({ assetKindLabel: '固定资产', readOnly: true, departmentId: null, departmentName: null, purchaseAmount: null, purchasedAt: null, warrantyUntil: null });
+    const empty = toEquipmentView({ ...ROW, department_id: null, department_name: undefined, purchase_amount: null, purchased_at: null, warranty_until: null });
+    expect(empty).toMatchObject({ departmentId: null, departmentName: null, purchaseAmount: null, purchasedAt: null, warrantyUntil: null });
   });
 
-  it('toHistoryView：动作/状态文案、数字 id、时间格式化', () => {
+  it('toHistoryView：动作/状态文案、数字 id、时间格式化、列名 medical_equipment_id 映射 equipmentId', () => {
     expect(toHistoryView(HISTORY_ROW)).toEqual({
       id: 1,
       equipmentId: 'EQ-ABCDEF123456',
@@ -267,33 +255,28 @@ describe('equipment view-model：时间/金额/文案/只读判定', () => {
 });
 
 describe('equipment page-model：列表/详情/表单 VM 纯函数', () => {
-  it('buildKindTabs：三类资产类型，当前类型 active', () => {
-    const tabs = buildKindTabs('fixed_asset');
-    expect(tabs.map((t) => t.key)).toEqual(['medical', 'non_medical', 'fixed_asset']);
-    expect(tabs.filter((t) => t.active).map((t) => t.key)).toEqual(['fixed_asset']);
-    expect(tabs.find((t) => t.key === 'non_medical')).toMatchObject({ label: '非医疗设备', href: '/equipment?kind=non_medical' });
-  });
-
-  it('toEquipmentRowVm：只读资产 editHref 为 null；状态色调', () => {
+  it('toEquipmentRowVm：单一医械视图（editHref 恒有值）；状态色调', () => {
     const row = toEquipmentRowVm(toEquipmentView(ROW));
-    expect(row).toMatchObject({ detailHref: '/equipment/EQ-ABCDEF123456', editHref: '/equipment/EQ-ABCDEF123456/edit', statusTone: 'ok', kindLabel: '医疗设备' });
-    const ro = toEquipmentRowVm(toEquipmentView({ ...ROW, asset_kind: 'non_medical', status: 'under_repair' }));
-    expect(ro).toMatchObject({ editHref: null, readOnly: true, statusTone: 'warn', kindLabel: '非医疗设备' });
+    expect(row).toMatchObject({ detailHref: '/equipment/EQ-ABCDEF123456', editHref: '/equipment/EQ-ABCDEF123456/edit', statusTone: 'ok' });
+    expect(row).not.toHaveProperty('kindLabel');
+    expect(row).not.toHaveProperty('readOnly');
+    const repair = toEquipmentRowVm(toEquipmentView({ ...ROW, status: 'under_repair' }));
+    expect(repair).toMatchObject({ editHref: '/equipment/EQ-ABCDEF123456/edit', statusTone: 'warn' });
     expect(toEquipmentRowVm(toEquipmentView({ ...ROW, status: 'retired' })).statusTone).toBe('muted');
   });
 
-  it('buildEquipmentPagination：保留 kind 与筛选条件；边界页', () => {
-    const p = buildEquipmentPagination({ kind: 'medical', q: 'DR', categoryId: 'imaging', departmentId: 'DEP-ABCDEF', status: 'in_use', page: 2, pageSize: 20, total: 45 });
+  it('buildEquipmentPagination：保留筛选条件（无 kind）；边界页', () => {
+    const p = buildEquipmentPagination({ q: 'DR', categoryId: 'imaging', departmentId: 'DEP-ABCDEF', status: 'in_use', page: 2, pageSize: 20, total: 45 });
     expect(p).toMatchObject({ page: 2, totalPages: 3, total: 45, hasPrev: true, hasNext: true });
-    expect(p.prevHref).toBe('/equipment?kind=medical&q=DR&categoryId=imaging&departmentId=DEP-ABCDEF&status=in_use&page=1');
-    expect(p.nextHref).toBe('/equipment?kind=medical&q=DR&categoryId=imaging&departmentId=DEP-ABCDEF&status=in_use&page=3');
-    const one = buildEquipmentPagination({ kind: 'non_medical', page: 1, pageSize: 20, total: 0 });
+    expect(p.prevHref).toBe('/equipment?q=DR&categoryId=imaging&departmentId=DEP-ABCDEF&status=in_use&page=1');
+    expect(p.nextHref).toBe('/equipment?q=DR&categoryId=imaging&departmentId=DEP-ABCDEF&status=in_use&page=3');
+    const one = buildEquipmentPagination({ page: 1, pageSize: 20, total: 0 });
     expect(one).toMatchObject({ totalPages: 1, hasPrev: false, hasNext: false });
-    expect(one.nextHref).toBe('/equipment?kind=non_medical&page=1');
+    expect(one.nextHref).toBe('/equipment?page=1');
   });
 
   it('buildFilterSelects：全部分类/科室/状态 + 选中项', () => {
-    const s = buildFilterSelects({ kind: 'medical', categoryId: 'imaging', status: 'in_use' }, OPTIONS);
+    const s = buildFilterSelects({ categoryId: 'imaging', status: 'in_use' }, OPTIONS);
     expect(s.categoryOptions).toEqual([
       { value: '', label: '全部分类', selected: false },
       { value: 'imaging', label: '影像设备', selected: true },
@@ -308,6 +291,7 @@ describe('equipment page-model：列表/详情/表单 VM 纯函数', () => {
     expect(create).toMatchObject({ mode: 'create', action: '/equipment', expectedVersion: null, idempotencyKey: 'ssr-k1', cancelHref: '/equipment' });
     expect(create.fields.find((f) => f.name === 'assetCode')).toMatchObject({ readOnly: false, required: true });
     expect(create.fields.some((f) => f.name === 'comment')).toBe(false);
+    expect(create.fields.some((f) => f.name === 'assetKind')).toBe(false);
     expect(create.fields.find((f) => f.name === 'categoryId')?.options).toEqual(
       expect.arrayContaining([{ value: 'imaging', label: '影像设备', selected: false }]),
     );
@@ -318,15 +302,12 @@ describe('equipment page-model：列表/详情/表单 VM 纯函数', () => {
     expect(edit.fields.some((f) => f.name === 'comment')).toBe(true);
   });
 
-  it('buildEquipmentDetailVm：可写/只读的编辑链接与提示', () => {
+  it('buildEquipmentDetailVm：编辑链接仅由 canWrite 决定；backHref 固定 /equipment；无只读提示', () => {
     const v = toEquipmentView(ROW);
     const h = [toHistoryView(HISTORY_ROW)];
     const writable = buildEquipmentDetailVm(v, h, true, '¥120000.00');
-    expect(writable).toMatchObject({ editHref: '/equipment/EQ-ABCDEF123456/edit', readOnlyNotice: null, purchaseAmountLabel: '¥120000.00', backHref: '/equipment?kind=medical' });
+    expect(writable).toMatchObject({ editHref: '/equipment/EQ-ABCDEF123456/edit', purchaseAmountLabel: '¥120000.00', backHref: '/equipment' });
+    expect(writable).not.toHaveProperty('readOnlyNotice');
     expect(buildEquipmentDetailVm(v, h, false, '¥120000.00').editHref).toBeNull();
-    const ro = buildEquipmentDetailVm(toEquipmentView({ ...ROW, asset_kind: 'fixed_asset' }), [], true, '');
-    expect(ro.editHref).toBeNull();
-    expect(ro.readOnlyNotice).toContain('只读视图');
-    expect(ro.backHref).toBe('/equipment?kind=fixed_asset');
   });
 });

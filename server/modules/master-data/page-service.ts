@@ -254,6 +254,7 @@ export class MasterPageService {
         name: form.name,
         description: form.description,
         sortOrder: form.sortOrder,
+        ledgerType: form.ledgerType,
         isActive: form.isActive,
       }, c);
     }
@@ -262,6 +263,7 @@ export class MasterPageService {
       name: form.name,
       description: form.description,
       sortOrder: form.sortOrder,
+      ledgerType: form.ledgerType,
     }, c);
   }
 
@@ -341,6 +343,7 @@ export class MasterPageService {
       name: row.name,
       description: row.description,
       sortOrder: row.sort_order,
+      ledgerType: row.ledger_type as CategoryView['ledgerType'],
       isActive: false,
     }, this.deactivateCtx(form, ctx));
   }

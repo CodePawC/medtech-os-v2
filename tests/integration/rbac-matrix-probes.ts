@@ -35,7 +35,7 @@ export function concretePath(path: string, role: string | null): string {
   if (path === '/api/v2/master-data/staff/:id') return '/api/v2/master-data/staff/STF-00000000000000000000';
   if (path === '/api/v2/master-data/suppliers/:id') return '/api/v2/master-data/suppliers/SUP-00000000000000000000';
   if (path === '/api/v2/master-data/dictionaries/:category/:code') return '/api/v2/master-data/dictionaries/device_category/imaging';
-  if (path === '/api/v2/master-data/equipment-categories/:id') return '/api/v2/master-data/equipment-categories/imaging';
+  if (path === '/api/v2/master-data/asset-categories/:id') return '/api/v2/master-data/asset-categories/imaging';
   if (path.startsWith('/master-data/:tab')) {
     return path
       .replace(':tab', 'departments')
@@ -122,7 +122,6 @@ export function payloadFor(method: string, path: string, role: string | null): u
       name: '权限矩阵探针设备',
       categoryId: 'imaging',
       status: 'in_stock',
-      assetKind: 'medical',
       _idempotencyKey: `matrix-${role ?? 'anon'}`,
     };
   }
@@ -142,10 +141,10 @@ export function payloadFor(method: string, path: string, role: string | null): u
   if (path === '/api/v2/master-data/dictionaries') {
     return { category: 'probe', code: `c_${role ?? 'anon'}`, label: '探针字典项', _idempotencyKey: `matrix-${role ?? 'anon'}` };
   }
-  if (path === '/api/v2/master-data/equipment-categories') {
+  if (path === '/api/v2/master-data/asset-categories') {
     return { id: `probe_${role ?? 'anon'}`, name: '探针分类', _idempotencyKey: `matrix-${role ?? 'anon'}` };
   }
-  if (path === '/api/v2/master-data/departments/:id' || path === '/api/v2/master-data/staff/:id' || path === '/api/v2/master-data/suppliers/:id' || path === '/api/v2/master-data/equipment-categories/:id' || path === '/api/v2/master-data/dictionaries/:category/:code' || path === '/master-data/:tab/:id') {
+  if (path === '/api/v2/master-data/departments/:id' || path === '/api/v2/master-data/staff/:id' || path === '/api/v2/master-data/suppliers/:id' || path === '/api/v2/master-data/asset-categories/:id' || path === '/api/v2/master-data/dictionaries/:category/:code' || path === '/master-data/:tab/:id') {
     return { expectedVersion: 1, name: '探针更新', isActive: true, _idempotencyKey: `matrix-${role ?? 'anon'}` };
   }
   if (path === '/master-data/:tab/:id/deactivate') {

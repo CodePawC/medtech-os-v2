@@ -1,6 +1,6 @@
 /**
  * master-data 模块共享常量（错误码登记在 shared/errors.ts）。
- * 五类基础档案：科室 / 人员 / 供应商 / 字典 / 设备分类；统一命令名参与幂等指纹。
+ * 五类基础档案：科室 / 人员 / 供应商 / 字典 / 资产分类（0016 由 equipment_categories 改名，ledger_type 区分医疗/非医/终端）；统一命令名参与幂等指纹。
  */
 import { ERROR_CODES } from '../../shared/errors.js';
 
@@ -16,7 +16,17 @@ export const MASTER_RESOURCE_LABELS: Record<MasterResource, string> = {
   staff: '人员',
   suppliers: '供应商',
   dictionaries: '字典',
-  categories: '设备分类',
+  categories: '资产分类',
+};
+
+/** 资产分类所属台账类型（asset_categories.ledger_type）。 */
+export const ASSET_LEDGER_TYPES = ['medical', 'non_medical', 'terminal'] as const;
+export type AssetLedgerType = (typeof ASSET_LEDGER_TYPES)[number];
+
+export const ASSET_LEDGER_TYPE_LABELS: Record<AssetLedgerType, string> = {
+  medical: '医疗设备',
+  non_medical: '非医设备',
+  terminal: '终端设备',
 };
 
 /** 基础档案命令名（参与幂等指纹 key 哈希前缀）。 */

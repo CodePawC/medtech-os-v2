@@ -11,7 +11,30 @@ export const S3_SIX = [
   'approval_overdue_filing_parts',
   'approval_return_factory_repair_details',
 ];
-export const S4_CORE = ['equipment_categories', 'departments', 'staff', 'suppliers', 'equipment', 'equipment_history'];
+export const S4_LEGACY_CORE = ['equipment_categories', 'departments', 'staff', 'suppliers', 'equipment', 'equipment_history'];
+export const S4_CORE = ['asset_categories', 'departments', 'staff', 'suppliers', 'medical_equipment', 'medical_equipment_history'];
+export const ASSET_LEDGER_CORE = [
+  'medical_equipment_intake_batches',
+  'non_medical_equipment',
+  'non_medical_equipment_history',
+  'non_medical_equipment_intake_batches',
+  'non_medical_equipment_changes',
+  'non_medical_equipment_inventories',
+  'non_medical_equipment_inventory_items',
+  'terminal_devices',
+  'terminal_devices_history',
+  'terminal_intake_batches',
+  'terminal_changes',
+  'terminal_inventories',
+  'terminal_inventory_items',
+  'finance_fixed_asset_history',
+  'finance_fixed_asset_changes',
+  'finance_fixed_asset_inventories',
+  'finance_fixed_asset_inventory_items',
+  'finance_fixed_asset_import_batches',
+  'finance_fixed_asset_import_rows',
+  'finance_fixed_asset_reconciliations',
+];
 export const S7_CORE = ['workorders', 'workorder_history'];
 export const S5_CORE = ['notices', 'notice_reads'];
 export const S6_CORE = ['attachments'];
@@ -55,7 +78,7 @@ export const PORTAL_CORE = [
   'portal_feedback',
 ];
 export const INC_CORE = ['incentive_point_rules', 'incentive_accounts', 'incentive_rewards', 'incentive_redemptions', 'incentive_ledger'];
-export const ALL_TABLES = [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...LIFE_CORE, ...S5B_CORE, ...FIN_CORE, ...NEG_CORE, ...PORTAL_CORE, ...INC_CORE];
+export const ALL_TABLES = [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...ASSET_LEDGER_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...LIFE_CORE, ...S5B_CORE, ...FIN_CORE, ...NEG_CORE, ...PORTAL_CORE, ...INC_CORE];
 
 // 账本/版本期望（显式列表；新增迁移只在末尾追加）
 export const LEDGER_0008 = ['0001_init_core', '0002_auth_rbac', '0003_approvals_sample', '0004_masterdata_equipment', '0005_workorders', '0006_approvals_six_types', '0007_notices', '0008_attachments'];
@@ -66,6 +89,7 @@ export const LEDGER_0012 = [...LEDGER_0011, '0012_finance'];
 export const LEDGER_0013 = [...LEDGER_0012, '0013_negotiation'];
 export const LEDGER_0014 = [...LEDGER_0013, '0014_portal'];
 export const LEDGER_0015 = [...LEDGER_0014, '0015_repair_incentive'];
+export const LEDGER_0016 = [...LEDGER_0015, '0016_asset_ledgers'];
 export const VERSIONS_0008 = '0001,0002,0003,0004,0005,0006,0007,0008';
 export const VERSIONS_0009 = `${VERSIONS_0008},0009`;
 export const VERSIONS_0010 = `${VERSIONS_0009},0010`;
@@ -74,3 +98,4 @@ export const VERSIONS_0012 = `${VERSIONS_0011},0012`;
 export const VERSIONS_0013 = `${VERSIONS_0012},0013`;
 export const VERSIONS_0014 = `${VERSIONS_0013},0014`;
 export const VERSIONS_0015 = `${VERSIONS_0014},0015`;
+export const VERSIONS_0016 = `${VERSIONS_0015},0016`;

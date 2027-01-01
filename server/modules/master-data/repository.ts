@@ -1,8 +1,5 @@
-/**
- * master-data 数据访问层：本模块唯一允许出现 SQL 的位置（蓝图 §2.2 硬规则 2）。
- * 五类基础档案：科室 departments / 人员 staff / 供应商 suppliers / 字典 dictionaries / 设备分类 equipment_categories。
- * 所有函数接受 pg.Pool（只读查询）或 pg.PoolClient（runCommand 事务内读写）。
- */
+/** master-data 数据访问层（本模块唯一 SQL 位置，蓝图 §2.2 硬规则 2）：五类档案 + 资产分类 asset_categories（0016 由 equipment_categories 改名，ledger_type 区分 medical/non_medical/terminal）。 */
+/** 所有函数接受 pg.Pool（只读查询）或 pg.PoolClient（runCommand 事务内读写）。 */
 import type pg from 'pg';
 import { conflict, ERROR_CODES } from '../../shared/errors.js';
 
@@ -67,6 +64,7 @@ export interface CategoryRow {
   name: string;
   description: string;
   sort_order: number;
+  ledger_type: string;
   is_active: boolean;
   version: number;
   created_at: Date;
@@ -78,6 +76,7 @@ export interface ListOptions {
   readonly isActive?: boolean;
   readonly departmentId?: string;
   readonly category?: string;
+  readonly ledgerType?: string;
   readonly limit: number;
   readonly offset: number;
 }
@@ -87,7 +86,7 @@ const STAFF_COLS =
   's.id, s.employee_no, s.name, s.department_id, d.name AS department_name, s.title, s.phone, s.email, s.is_active, s.version, s.created_at, s.updated_at';
 const SUPPLIER_COLS = 'id, code, name, contact_name, contact_phone, email, address, is_active, version, created_at, updated_at';
 const DICT_COLS = 'category, code, label, sort_order, is_active, version, created_at, updated_at';
-const CAT_COLS = 'id, name, description, sort_order, is_active, version, created_at, updated_at';
+const CAT_COLS = 'id, name, description, sort_order, ledger_type, is_active, version, created_at, updated_at';
 
 function escapeLike(q: string): string {
   return q.trim().replace(/[\\%_]/g, '\\$&');
@@ -186,16 +185,17 @@ export async function listCategories(db: Db, o: ListOptions): Promise<{ rows: Ca
   const where: string[] = [];
   const params: unknown[] = [];
   if (o.isActive !== undefined) { params.push(o.isActive); where.push(`is_active = $${params.length}`); }
+  if (o.ledgerType !== undefined) { params.push(o.ledgerType); where.push(`ledger_type = $${params.length}`); }
   if (o.q && o.q.trim() !== '') {
     params.push(`%${escapeLike(o.q)}%`);
     where.push(`(id ILIKE $${params.length} OR name ILIKE $${params.length})`);
   }
   const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
-  return paged<CategoryRow>(db, 'SELECT count(*)::text AS c FROM equipment_categories', `SELECT ${CAT_COLS} FROM equipment_categories`, 'ORDER BY sort_order ASC, id ASC', clause, params, o.limit, o.offset);
+  return paged<CategoryRow>(db, 'SELECT count(*)::text AS c FROM asset_categories', `SELECT ${CAT_COLS} FROM asset_categories`, 'ORDER BY sort_order ASC, id ASC', clause, params, o.limit, o.offset);
 }
 
 export async function findCategoryById(db: Db, id: string): Promise<CategoryRow | undefined> {
-  const res = await db.query<CategoryRow>(`SELECT ${CAT_COLS} FROM equipment_categories WHERE id = $1`, [id]);
+  const res = await db.query<CategoryRow>(`SELECT ${CAT_COLS} FROM asset_categories WHERE id = $1`, [id]);
   return res.rows[0];
 }
 
@@ -370,12 +370,13 @@ export interface InsertCategoryInput {
   readonly name: string;
   readonly description: string;
   readonly sortOrder: number;
+  readonly ledgerType: string;
 }
 
 export async function insertCategory(client: pg.PoolClient, i: InsertCategoryInput): Promise<CategoryRow> {
   const res = await client.query<CategoryRow>(
-    `INSERT INTO equipment_categories (id, name, description, sort_order, version) VALUES ($1, $2, $3, $4, 1) RETURNING ${CAT_COLS}`,
-    [i.id, i.name, i.description, i.sortOrder],
+    `INSERT INTO asset_categories (id, name, description, sort_order, ledger_type, version) VALUES ($1, $2, $3, $4, $5, 1) RETURNING ${CAT_COLS}`,
+    [i.id, i.name, i.description, i.sortOrder, i.ledgerType],
   );
   const row = res.rows[0];
   if (!row) throw new Error('insertCategory returned no row');
@@ -386,13 +387,14 @@ export interface CategoryFieldsInput {
   readonly name: string;
   readonly description: string;
   readonly sortOrder: number;
+  readonly ledgerType: string;
   readonly isActive: boolean;
 }
 
 export function categoryFieldsSet(f: CategoryFieldsInput, startIndex = 3): { setSql: string; params: unknown[] } {
   const s = startIndex;
   return {
-    setSql: `name = $${s}, description = $${s + 1}, sort_order = $${s + 2}, is_active = $${s + 3}`,
-    params: [f.name, f.description, f.sortOrder, f.isActive],
+    setSql: `name = $${s}, description = $${s + 1}, sort_order = $${s + 2}, ledger_type = $${s + 3}, is_active = $${s + 4}`,
+    params: [f.name, f.description, f.sortOrder, f.ledgerType, f.isActive],
   };
 }

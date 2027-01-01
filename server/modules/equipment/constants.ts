@@ -1,6 +1,7 @@
 /**
- * equipment 模块共享常量：资产类型 / 设备状态 / 履历动作 的枚举与中文文案；
- * 错误码登记在 shared/errors.ts（EQUIPMENT_NOT_FOUND / EQUIPMENT_READONLY_ASSET）。
+ * equipment 模块共享常量：设备状态 / 履历动作 的枚举与中文文案；
+ * 错误码登记在 shared/errors.ts（EQUIPMENT_NOT_FOUND；EQUIPMENT_READONLY_ASSET 保留但 0016 起不再抛出）。
+ * 0016 起医械台账独立为 medical_equipment（id 前缀 EQ-），不再区分 asset_kind。
  */
 import { ERROR_CODES } from '../../shared/errors.js';
 
@@ -8,15 +9,6 @@ export const EQUIPMENT_ERROR_CODES = {
   EQUIPMENT_NOT_FOUND: ERROR_CODES.EQUIPMENT_NOT_FOUND,
   EQUIPMENT_READONLY_ASSET: ERROR_CODES.EQUIPMENT_READONLY_ASSET,
 } as const;
-
-export const ASSET_KINDS = ['medical', 'non_medical', 'fixed_asset'] as const;
-export type AssetKind = (typeof ASSET_KINDS)[number];
-
-export const ASSET_KIND_LABELS: Record<AssetKind, string> = {
-  medical: '医疗设备',
-  non_medical: '非医疗设备',
-  fixed_asset: '固定资产',
-};
 
 export const EQUIPMENT_STATUSES = ['in_stock', 'in_use', 'under_repair', 'retired', 'borrowed'] as const;
 export type EquipmentStatus = (typeof EQUIPMENT_STATUSES)[number];

@@ -60,7 +60,7 @@ const RISK_SELECT = `
          r.verified_at, r.verified_by, r.verified_by_name, r.verify_note, r.closed_at, r.created_by,
          r.version, r.created_at, r.updated_at
     FROM inspection_risks r
-    JOIN equipment e ON e.id = r.equipment_id
+    JOIN medical_equipment e ON e.id = r.equipment_id
     LEFT JOIN departments d ON d.id = r.department_id`;
 
 const LOG_COLS =
@@ -102,7 +102,7 @@ export async function listRisks(db: Db, f: RiskListFilter): Promise<{ rows: Risk
   }
   const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
   const total = await db.query<{ c: string }>(
-    `SELECT count(*)::text AS c FROM inspection_risks r JOIN equipment e ON e.id = r.equipment_id ${clause}`,
+    `SELECT count(*)::text AS c FROM inspection_risks r JOIN medical_equipment e ON e.id = r.equipment_id ${clause}`,
     params,
   );
   const res = await db.query<RiskRow>(

@@ -48,16 +48,41 @@ export const S3_TABLES = [
 ] as const;
 export type S3Table = (typeof S3_TABLES)[number];
 
-/** S4 基础档案 + 设备台账表清单（0004_masterdata_equipment；与 registry.ts TABLES 同步维护）。 */
+/** S4 基础档案 + 设备台账表清单（0004_masterdata_equipment；表名随 0016 改名：asset_categories/medical_equipment/medical_equipment_history；与 registry.ts TABLES 同步维护）。 */
 export const S4_TABLES = [
-  'equipment_categories',
+  'asset_categories',
   'departments',
   'staff',
   'suppliers',
-  'equipment',
-  'equipment_history',
+  'medical_equipment',
+  'medical_equipment_history',
 ] as const;
 export type S4Table = (typeof S4_TABLES)[number];
+
+/** 0016 四类资产台账新增表清单（20 表；与 registry.ts TABLES 同步维护）。 */
+export const ASSET_LEDGER_TABLES = [
+  'medical_equipment_intake_batches',
+  'non_medical_equipment',
+  'non_medical_equipment_history',
+  'non_medical_equipment_intake_batches',
+  'non_medical_equipment_changes',
+  'non_medical_equipment_inventories',
+  'non_medical_equipment_inventory_items',
+  'terminal_devices',
+  'terminal_devices_history',
+  'terminal_intake_batches',
+  'terminal_changes',
+  'terminal_inventories',
+  'terminal_inventory_items',
+  'finance_fixed_asset_history',
+  'finance_fixed_asset_changes',
+  'finance_fixed_asset_inventories',
+  'finance_fixed_asset_inventory_items',
+  'finance_fixed_asset_import_batches',
+  'finance_fixed_asset_import_rows',
+  'finance_fixed_asset_reconciliations',
+] as const;
+export type AssetLedgerTable = (typeof ASSET_LEDGER_TABLES)[number];
 
 /** S5 通知公告表清单（0007_notices；与 registry.ts TABLES 同步维护）。 */
 export const S5_TABLES = ['notices', 'notice_reads'] as const;
@@ -162,6 +187,7 @@ export const S1_TABLES = [
   ...S2_TABLES,
   ...S3_TABLES,
   ...S4_TABLES,
+  ...ASSET_LEDGER_TABLES,
   ...S5_TABLES,
   ...S6_TABLES,
   ...INSPECTIONS_TABLES,

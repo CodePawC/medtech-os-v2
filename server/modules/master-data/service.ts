@@ -1,5 +1,5 @@
 /**
- * master-data 服务（S3-a）：五类基础档案（科室/人员/供应商/字典/设备分类）的读与写（写全部走 runCommand）。
+ * master-data 服务（S3-a，0016 适配）：五类基础档案（科室/人员/供应商/字典/资产分类）的读与写（写全部走 runCommand）。
  * 构造时不访问 DB（单测 buildApp 不传 pool 也能装配）。SSR 页面/表单编排见 page-service.ts。
  */
 import type pg from 'pg';
@@ -135,8 +135,9 @@ export class MasterService {
     return toDictionaryView(row);
   }
 
-  async listCategories(q: ListMasterQuery): Promise<ListResult<CategoryView>> {
-    const { rows, total } = await repo.listCategories(this.db(), this.listOpts(q));
+  async listCategories(q: ListMasterQuery & { ledgerType?: string }): Promise<ListResult<CategoryView>> {
+    const extra: Partial<repo.ListOptions> = q.ledgerType !== undefined ? { ledgerType: q.ledgerType } : {};
+    const { rows, total } = await repo.listCategories(this.db(), this.listOpts(q, extra));
     return { items: rows.map(toCategoryView), total };
   }
 

@@ -45,7 +45,7 @@ export interface CalibrationRow {
   updated_at: Date;
 }
 
-const INSTRUMENT_FROM = 'FROM lifecycle_measuring_instruments i LEFT JOIN equipment e ON e.id = i.equipment_id';
+const INSTRUMENT_FROM = 'FROM lifecycle_measuring_instruments i LEFT JOIN medical_equipment e ON e.id = i.equipment_id';
 const INSTRUMENT_SELECT = `SELECT i.id, i.code, i.name, i.equipment_id, e.name AS equipment_name, e.asset_code AS equipment_asset_code,
   i.department_id, d.name AS department_name, i.model, i.range_text, i.accuracy_class,
   i.calibration_cycle_months, i.last_calibrated_on, i.next_due_on, i.status, i.note,
@@ -162,7 +162,7 @@ export interface EquipmentOptionRow {
 }
 
 export async function listEquipmentOptions(db: Db): Promise<EquipmentOptionRow[]> {
-  const res = await db.query<EquipmentOptionRow>(`SELECT id, name, asset_code AS "assetCode" FROM equipment ORDER BY asset_code ASC, id ASC`);
+  const res = await db.query<EquipmentOptionRow>(`SELECT id, name, asset_code AS "assetCode" FROM medical_equipment ORDER BY asset_code ASC, id ASC`);
   return res.rows;
 }
 

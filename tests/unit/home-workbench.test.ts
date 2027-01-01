@@ -216,7 +216,7 @@ describe('首页视图模型：工作台', () => {
     expect(eng.showUsersNav).toBe(false);
     expect(eng.workbench?.notices.unreadCount).toBe(2);
     expect(eng.workbench?.workorders.total).toBe(1);
-    // 工作台 nav VM 与 entries 同源（engineer fixture 无 equipment/master/portal/users 权限 → 12 项 + 工作台）
+    // 工作台 nav VM 与 entries 同源（engineer fixture 无 equipment/三新台账/master/portal/users 权限 → 12 项 + 工作台）
     expect(eng.nav.groups.flatMap((g) => g.items.map((i) => i.href))).toEqual([
       '/',
       '/approvals',

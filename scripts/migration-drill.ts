@@ -3,11 +3,12 @@ import { spawnSync } from 'node:child_process';
 import pg from 'pg';
 import { setupRolesAndDatabase, grantAppDml } from './db-setup-roles.js';
 import * as T from './migration-drill-tables.js';
+import { assertUp0016, assertDown0016 } from './migration-drill-0016.js';
 
 const { Client } = pg;
-const { S1_CORE, S2_CORE, S3_CORE, S3_SIX, S4_CORE, S5_CORE, S5B_CORE, S6_CORE, S7_CORE, INS_CORE, LIFE_CORE, FIN_CORE, NEG_CORE, PORTAL_CORE, INC_CORE } = T;
-const { ALL_TABLES, LEDGER_0008, LEDGER_0009, LEDGER_0010, LEDGER_0011, LEDGER_0012, LEDGER_0013, LEDGER_0014, LEDGER_0015 } = T;
-const { VERSIONS_0008, VERSIONS_0009, VERSIONS_0010, VERSIONS_0011, VERSIONS_0012, VERSIONS_0013, VERSIONS_0014, VERSIONS_0015 } = T;
+const { S1_CORE, S2_CORE, S3_CORE, S3_SIX, S4_LEGACY_CORE, S5_CORE, S5B_CORE, S6_CORE, S7_CORE, INS_CORE, LIFE_CORE, FIN_CORE, NEG_CORE, PORTAL_CORE, INC_CORE } = T;
+const { ALL_TABLES, LEDGER_0008, LEDGER_0009, LEDGER_0010, LEDGER_0011, LEDGER_0012, LEDGER_0013, LEDGER_0014, LEDGER_0016 } = T;
+const { VERSIONS_0008, VERSIONS_0009, VERSIONS_0010, VERSIONS_0011, VERSIONS_0012, VERSIONS_0013, VERSIONS_0014, VERSIONS_0016 } = T;
 const MIGRATION_DIR = 'server/db/migrations';
 const MIGRATIONS_TABLE = 'pgmigrations';
 
@@ -104,19 +105,17 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
     for (const t of ['pgmigrations', ...ALL_TABLES]) {
       assert(names.includes(t), `up 后缺少表 ${t}（实际：${names.join(',')}）`);
     }
-    assertLedger(await ledgerRows(owner), LEDGER_0015, 'up 后');
-    assertVersions(await versionRows(owner), VERSIONS_0015, 'schema_versions');
-    const seedCounts = await owner.query<{ roles: number; perms: number; role_perms: number; admins: number; dicts: number; settings: number; cats: number }>(
-      `SELECT (SELECT count(*)::int FROM roles) AS roles, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms,
-              (SELECT count(*)::int FROM users WHERE username='admin' AND must_change_password AND is_active) AS admins, (SELECT count(*)::int FROM dictionaries) AS dicts,
-              (SELECT count(*)::int FROM site_settings) AS settings, (SELECT count(*)::int FROM equipment_categories) AS cats`,
-    );
-    const sc = seedCounts.rows[0];
-    assert(
-      sc && sc.roles >= 4 && sc.perms >= 52 && sc.role_perms >= 136 && sc.admins === 1 && sc.dicts >= 1 && sc.settings >= 1 && sc.cats >= 5,
-      `S2/S3/S4/S5/S6/S5-a/S5-b/FIN/S5-c/portal/incentive 种子计数异常：${JSON.stringify(sc)}`,
-    );
-    steps.push('owner up: S1+S2+S3+S4+S5+S6+S7+INS+LIFE+S5-b+FIN+S5-c+portal+incentive tables + pgmigrations ledger (15) + schema_versions (0001,0002,0003,0004,0005,0006,0007,0008,0009,0010,0011,0012,0013,0014,0015) + seed counts OK');
+    assertLedger(await ledgerRows(owner), LEDGER_0016, 'up 后');
+    assertVersions(await versionRows(owner), VERSIONS_0016, 'schema_versions');
+    await assertUp0016(owner);
+    steps.push('owner up: S1+S2+S3+S4+S5+S6+S7+INS+LIFE+S5-b+FIN+S5-c+portal+incentive+asset-ledgers tables + pgmigrations ledger (16) + schema_versions (0001,0002,0003,0004,0005,0006,0007,0008,0009,0010,0011,0012,0013,0014,0015,0016) + seed counts OK');
+  });
+
+  // down 一条：仅回滚 0016（验证 0016.down 可逆：20 张台账新表 + 6 权限点移除；3 张表改回旧名与旧列/约束/索引；种子回 17→5 分类、58/154→52/136）
+  runMigrate('down', ownerUrl, 1);
+  await withOwner(ownerUrl, async (ownerLed) => {
+    await assertDown0016(ownerLed);
+    steps.push('owner down 1 (0016_asset_ledgers): 20 asset-ledger tables + 6 ledger permissions dropped + schema_versions 0016 removed + equipment/equipment_history/equipment_categories restored + ledger back to 0015 + permissions 52/136 + cats 5 OK');
   });
 
   // down 一条：仅回滚 0015（验证 0015.down 可逆：repair-incentive 5 表 + incentive 权限点移除；0014 等表保留）
@@ -124,7 +123,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   await withOwner(ownerUrl, async (ownerInc) => {
     const incNames = await tableNames(ownerInc);
     for (const t of INC_CORE) assert(!incNames.includes(t), `0015 down 后表 ${t} 应已删除`);
-    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...LIFE_CORE, ...S5B_CORE, ...FIN_CORE, ...NEG_CORE, ...PORTAL_CORE]) assert(incNames.includes(t), `0015 down 后表 ${t} 应保留`);
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_LEGACY_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...LIFE_CORE, ...S5B_CORE, ...FIN_CORE, ...NEG_CORE, ...PORTAL_CORE]) assert(incNames.includes(t), `0015 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerInc), LEDGER_0014, '0015 down 后');
     const incPerms = await ownerInc.query<{ c: number; perms: number; role_perms: number }>(`SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'incentive:%') AS c, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`);
     assert(incPerms.rows[0]?.c === 0 && incPerms.rows[0]?.perms === 48 && incPerms.rows[0]?.role_perms === 127, `0015 down 后 incentive:* 应已删除且权限计数回到 48/127，实际 ${JSON.stringify(incPerms.rows[0])}`);
@@ -136,7 +135,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   runMigrate('down', ownerUrl, 1);
   await withOwner(ownerUrl, async (ownerPortal) => {
     const portalNames = await tableNames(ownerPortal);
-    const kept = [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...LIFE_CORE, ...S5B_CORE, ...FIN_CORE, ...NEG_CORE];
+    const kept = [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_LEGACY_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...LIFE_CORE, ...S5B_CORE, ...FIN_CORE, ...NEG_CORE];
     for (const t of PORTAL_CORE) assert(!portalNames.includes(t), `0014 down 后表 ${t} 应已删除`);
     for (const t of kept) assert(portalNames.includes(t), `0014 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerPortal), LEDGER_0013, '0014 down 后');
@@ -151,7 +150,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   await withOwner(ownerUrl, async (ownerNeg) => {
     const negNames = await tableNames(ownerNeg);
     for (const t of NEG_CORE) assert(!negNames.includes(t), `0013 down 后表 ${t} 应已删除`);
-    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...LIFE_CORE, ...S5B_CORE, ...FIN_CORE]) {
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_LEGACY_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...LIFE_CORE, ...S5B_CORE, ...FIN_CORE]) {
       assert(negNames.includes(t), `0013 down 后表 ${t} 应保留`);
     }
     assertLedger(await ledgerRows(ownerNeg), LEDGER_0012, '0013 down 后');
@@ -166,7 +165,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   await withOwner(ownerUrl, async (ownerFin) => {
     const finNames = await tableNames(ownerFin);
     for (const t of FIN_CORE) assert(!finNames.includes(t), `0012 down 后表 ${t} 应已删除`);
-    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...LIFE_CORE, ...S5B_CORE]) assert(finNames.includes(t), `0012 down 后表 ${t} 应保留`);
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_LEGACY_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...LIFE_CORE, ...S5B_CORE]) assert(finNames.includes(t), `0012 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerFin), LEDGER_0011, '0012 down 后');
     const finPerms = await ownerFin.query<{ c: number; perms: number; role_perms: number }>(`SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'finance:%') AS c, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`);
     assert(finPerms.rows[0]?.c === 0 && finPerms.rows[0]?.perms === 37 && finPerms.rows[0]?.role_perms === 101, `0012 down 后 finance:* 应已删除且权限计数回到 37/101，实际 ${JSON.stringify(finPerms.rows[0])}`);
@@ -179,7 +178,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   await withOwner(ownerUrl, async (ownerS5B) => {
     const s5bNames = await tableNames(ownerS5B);
     for (const t of S5B_CORE) assert(!s5bNames.includes(t), `0011 down 后表 ${t} 应已删除`);
-    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...LIFE_CORE]) assert(s5bNames.includes(t), `0011 down 后表 ${t} 应保留`);
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_LEGACY_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE, ...LIFE_CORE]) assert(s5bNames.includes(t), `0011 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerS5B), LEDGER_0010, '0011 down 后');
     const s5bPerms = await ownerS5B.query<{ c: number; perms: number; role_perms: number }>(`SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'project:%' OR key LIKE 'tender:%') AS c, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`);
     assert(s5bPerms.rows[0]?.c === 0 && s5bPerms.rows[0]?.perms === 33 && s5bPerms.rows[0]?.role_perms === 89, `0011 down 后 project:*/tender:* 应已删除且权限计数回到 33/89（含 0010 的 lifecycle 2/6，属 0002 全量种子），实际 ${JSON.stringify(s5bPerms.rows[0])}`);
@@ -192,7 +191,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   await withOwner(ownerUrl, async (ownerLife) => {
     const lifeNames = await tableNames(ownerLife);
     for (const t of LIFE_CORE) assert(!lifeNames.includes(t), `0010 down 后表 ${t} 应已删除`);
-    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE]) assert(lifeNames.includes(t), `0010 down 后表 ${t} 应保留`);
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_LEGACY_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE, ...INS_CORE]) assert(lifeNames.includes(t), `0010 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerLife), LEDGER_0009, '0010 down 后');
     const lifePerms = await ownerLife.query<{ c: number; perms: number; role_perms: number }>(`SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'lifecycle:%') AS c, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`);
     assert(lifePerms.rows[0]?.c === 0 && lifePerms.rows[0]?.perms === 31 && lifePerms.rows[0]?.role_perms === 83, `0010 down 后 lifecycle:* 应已删除且权限计数回到 31/83（0001..0009 种子），实际 ${JSON.stringify(lifePerms.rows[0])}`);
@@ -205,7 +204,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   await withOwner(ownerUrl, async (ownerIns) => {
     const insNames = await tableNames(ownerIns);
     for (const t of INS_CORE) assert(!insNames.includes(t), `0009 down 后表 ${t} 应已删除`);
-    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE]) assert(insNames.includes(t), `0009 down 后表 ${t} 应保留`);
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_LEGACY_CORE, ...S7_CORE, ...S5_CORE, ...S6_CORE]) assert(insNames.includes(t), `0009 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerIns), LEDGER_0008, '0009 down 后');
     const permCounts = await ownerIns.query<{ inspection: number; perms: number; role_perms: number }>(`SELECT (SELECT count(*)::int FROM permissions WHERE key LIKE 'inspection:%') AS inspection, (SELECT count(*)::int FROM permissions) AS perms, (SELECT count(*)::int FROM role_permissions) AS role_perms`);
     assert(permCounts.rows[0]?.inspection === 0 && permCounts.rows[0]?.perms === 28 && permCounts.rows[0]?.role_perms === 76, `0009 down 后 inspection:* 应已删除，权限计数 28/76（0001..0008 种子；lifecycle 已随 0010 down 移除），实际 ${JSON.stringify(permCounts.rows[0])}`);
@@ -218,7 +217,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   await withOwner(ownerUrl, async (ownerS6) => {
     const s6Names = await tableNames(ownerS6);
     for (const t of S6_CORE) assert(!s6Names.includes(t), `0008 down 后表 ${t} 应已删除`);
-    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE, ...S5_CORE]) assert(s6Names.includes(t), `0008 down 后表 ${t} 应保留`);
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_LEGACY_CORE, ...S7_CORE, ...S5_CORE]) assert(s6Names.includes(t), `0008 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerS6), LEDGER_0008.slice(0, 7), '0008 down 后');
     const attachmentPerms = await ownerS6.query<{ c: number }>(`SELECT count(*)::int AS c FROM permissions WHERE key LIKE 'attachment:%'`);
     assert(attachmentPerms.rows[0]?.c === 0, `0008 down 后 attachment:* 权限点应已删除，实际 ${attachmentPerms.rows[0]?.c}`);
@@ -231,7 +230,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   await withOwner(ownerUrl, async (ownerS5) => {
     const s5Names = await tableNames(ownerS5);
     for (const t of S5_CORE) assert(!s5Names.includes(t), `0007 down 后表 ${t} 应已删除`);
-    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_CORE, ...S7_CORE]) assert(s5Names.includes(t), `0007 down 后表 ${t} 应保留`);
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S3_SIX, ...S4_LEGACY_CORE, ...S7_CORE]) assert(s5Names.includes(t), `0007 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerS5), LEDGER_0008.slice(0, 6), '0007 down 后');
     const noticePerms = await ownerS5.query<{ c: number }>(`SELECT count(*)::int AS c FROM permissions WHERE key LIKE 'notice:%'`);
     assert(noticePerms.rows[0]?.c === 0, `0007 down 后 notice:* 权限点应已删除，实际 ${noticePerms.rows[0]?.c}`);
@@ -261,7 +260,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   await withOwner(ownerUrl, async (ownerS7) => {
     const s7Names = await tableNames(ownerS7);
     for (const t of S7_CORE) assert(!s7Names.includes(t), `0005 down 后表 ${t} 应已删除`);
-    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S4_CORE]) assert(s7Names.includes(t), `0005 down 后表 ${t} 应保留`);
+    for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE, ...S4_LEGACY_CORE]) assert(s7Names.includes(t), `0005 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerS7), LEDGER_0008.slice(0, 4), '0005 down 后');
     const workorderPerms = await ownerS7.query<{ c: number }>(`SELECT count(*)::int AS c FROM permissions WHERE key LIKE 'workorder:%'`);
     assert(workorderPerms.rows[0]?.c === 3, `0005 down 后 workorder:* 权限点应保留（属 0002 种子，共 3 个），实际 ${workorderPerms.rows[0]?.c}`);
@@ -273,7 +272,7 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
   runMigrate('down', ownerUrl, 1);
   await withOwner(ownerUrl, async (ownerS4) => {
     const s4Names = await tableNames(ownerS4);
-    for (const t of S4_CORE) assert(!s4Names.includes(t), `0004 down 后表 ${t} 应已删除`);
+    for (const t of S4_LEGACY_CORE) assert(!s4Names.includes(t), `0004 down 后表 ${t} 应已删除`);
     for (const t of [...S1_CORE, ...S2_CORE, ...S3_CORE]) assert(s4Names.includes(t), `0004 down 后表 ${t} 应保留`);
     assertLedger(await ledgerRows(ownerS4), LEDGER_0008.slice(0, 3), '0004 down 后');
     const masterPerms = await ownerS4.query<{ c: number }>(`SELECT count(*)::int AS c FROM permissions WHERE key LIKE 'master:%'`);
@@ -319,7 +318,8 @@ export async function runDrill(ownerUrl: string, appUrl: string, adminUrl?: stri
 
   runMigrate('up', ownerUrl);
   await withOwner(ownerUrl, async (owner3) => {
-    assertLedger(await ledgerRows(owner3), LEDGER_0015, '再次 up 后');
+    assertLedger(await ledgerRows(owner3), LEDGER_0016, '再次 up 后');
+    assertVersions(await versionRows(owner3), VERSIONS_0016, '再次 up 后 schema_versions');
     steps.push('owner up (again): OK');
   });
 

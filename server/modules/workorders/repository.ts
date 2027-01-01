@@ -61,7 +61,7 @@ const WO_SELECT = `
          w.clinically_accepted_at, w.clinical_note, w.closed_at, w.cancelled_at, w.cancel_reason,
          w.version, w.created_at, w.updated_at
     FROM workorders w
-    JOIN equipment e ON e.id = w.equipment_id`;
+    JOIN medical_equipment e ON e.id = w.equipment_id`;
 
 const HISTORY_COLS =
   'id, workorder_id, workorder_version, action, from_status, to_status, operator_id, operator_name, comment, decided_at, created_at, updated_at';
@@ -100,7 +100,7 @@ export async function listWorkorders(db: Db, f: ListFilter): Promise<{ rows: Wor
   }
   const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
   const total = await db.query<{ c: string }>(
-    `SELECT count(*)::text AS c FROM workorders w JOIN equipment e ON e.id = w.equipment_id ${clause}`,
+    `SELECT count(*)::text AS c FROM workorders w JOIN medical_equipment e ON e.id = w.equipment_id ${clause}`,
     params,
   );
   const res = await db.query<WorkorderRow>(
@@ -133,7 +133,7 @@ export interface EquipmentOptionRow {
 
 export async function listEquipmentOptions(db: Db): Promise<EquipmentOptionRow[]> {
   const res = await db.query<EquipmentOptionRow>(
-    `SELECT id, name, asset_code AS "assetCode" FROM equipment ORDER BY asset_code ASC, id ASC`,
+    `SELECT id, name, asset_code AS "assetCode" FROM medical_equipment ORDER BY asset_code ASC, id ASC`,
   );
   return res.rows;
 }
