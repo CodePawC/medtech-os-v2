@@ -187,14 +187,15 @@ describe('notices SSR 页面与表单（Eta + CSRF Origin + 重定向 + 错误�
     expect(lenient.statusCode).toBe(400);
   });
 
-  it('首页工作台：已登录显示通知公告入口与未读数；匿名不显示；基础导航按权限条件展示通知公告', async () => {
+  it('首页工作台：已登录显示通知公告入口与未读数；匿名 302 到 /login（不显示）；基础导航按权限条件展示通知公告', async () => {
     const home = await getPage(admin, '/');
     expect(home.statusCode).toBe(200);
     expect(home.body).toContain('通知公告');
     expect(home.body).toContain('href="/notices"');
     expect(home.body).toContain('<span>通知公告</span>');
     const anon = await getPage(null, '/');
-    expect(anon.statusCode).toBe(200);
+    expect(anon.statusCode).toBe(302);
+    expect(anon.location).toBe('/login');
     expect(anon.body).not.toContain('href="/notices"');
     expect(anon.body).not.toContain('<span>通知公告</span>');
   });

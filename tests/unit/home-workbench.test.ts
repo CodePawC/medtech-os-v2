@@ -9,7 +9,8 @@ import {
 
 /**
  * 首页视图模型单测（纯函数，无 DB / 无 IO）：
- * 1) 匿名保持系统状态页；2) mustChangePassword 保留提示/去改密/登出且不渲染工作台；
+ * 1) 匿名访问 `/` 由路由层 302 到 `/login`，视图模型不再有 anonymous 模式；DB 失败降级为 warn；
+ * 2) mustChangePassword 保留提示/去改密/登出且不渲染工作台；
  * 3) 工作台：我的待办/我发起的（最多 5 条 + 总数）、模块入口按权限预计算 canCreate、折叠系统状态；
  * 4) 空态与查询失败降级（warning，不抛错）。
  */
@@ -69,29 +70,32 @@ const VIEWER = {
   ],
 };
 
-describe('首页视图模型：匿名 / mustChangePassword', () => {
-  it('匿名：mode=anonymous、h1=系统状态、无工作台、无审批样式；DB 失败时状态为 warn', () => {
-    const vm = buildHomeViewModel(ENV, true, null);
-    expect(vm.mode).toBe('anonymous');
-    expect(vm.heading).toBe('系统状态');
-    expect(vm.user).toBeNull();
+describe('首页视图模型：mustChangePassword（含 DB 状态降级）', () => {
+  it('mustChangePassword：mode=mustChangePassword、h1=工作台、保留 user 提示、不渲染工作台；DB 失败时状态为 warn', () => {
+    const vm = buildHomeViewModel(ENV, true, { displayName: '系统管理员', mustChangePassword: true });
+    expect(vm.mode).toBe('mustChangePassword');
+    expect(vm.heading).toBe('工作台');
+    expect(vm.title).toBe('工作台');
+    expect(vm.user).toEqual({ displayName: '系统管理员', mustChangePassword: true });
     expect(vm.workbench).toBeNull();
     expect(vm.statusState).toBe('ok');
     expect(vm.statusLabel).toBe('运行正常');
     expect(vm.dbLabel).toBe('PostgreSQL 已连接');
     expect(vm.checks).toHaveLength(4);
     expect(vm.assets.approvalsCss).toBeUndefined();
-    // 匿名导航 VM：仅 工作台 + 公开门户（底部 2 项）；空组不渲染
+    expect(vm.assets.workbenchCss).toBeUndefined();
+    // mustChangePassword 最小导航（仅 工作台 + 公开门户）；空组不渲染
     expect(vm.nav.groups.map((g) => [g.title, g.items.map((i) => i.label)])).toEqual([['总览', ['工作台']], ['经营协同', ['公开门户']]]);
     expect(vm.nav.bottom.map((b) => b.href)).toEqual(['/', '/portal/public']);
-    const down = buildHomeViewModel(ENV, false, null);
+    const down = buildHomeViewModel(ENV, false, { displayName: '系统管理员', mustChangePassword: true });
+    expect(down.mode).toBe('mustChangePassword');
     expect(down.statusState).toBe('warn');
     expect(down.statusLabel).toBe('数据库不可用');
     expect(down.dbLabel).toBe('PostgreSQL 未连接');
     expect(down.checks[1]).toMatchObject({ label: '数据库', state: 'warn', value: '探测失败' });
   });
 
-  it('mustChangePassword：mode=mustChangePassword、h1=工作台、保留 user 提示、不渲染工作台', () => {
+  it('mustChangePassword：忽略工作台入参、保留 user 提示、不渲染工作台', () => {
     const vm = buildHomeViewModel(ENV, true, { displayName: '系统管理员', mustChangePassword: true }, {
       principal: ENGINEER,
       pending: list([approval()]),
@@ -102,7 +106,7 @@ describe('首页视图模型：匿名 / mustChangePassword', () => {
     expect(vm.user).toEqual({ displayName: '系统管理员', mustChangePassword: true });
     expect(vm.workbench).toBeNull();
     expect(vm.assets.approvalsCss).toBeUndefined();
-    // mustChangePassword：最小导航（等价匿名，仅 工作台 + 公开门户），不暴露模块
+    // mustChangePassword：最小导航（仅 工作台 + 公开门户），不暴露模块
     expect(vm.nav.groups.flatMap((g) => g.items.map((i) => i.href))).toEqual(['/', '/portal/public']);
   });
 });
@@ -198,7 +202,7 @@ describe('首页视图模型：工作台', () => {
     expect(degraded.workorders.total).toBeNull();
   });
 
-  it('buildHomeViewModel：show*Nav 按权限预计算；匿名/mustChangePassword 为 false', () => {
+  it('buildHomeViewModel：show*Nav 按权限预计算；mustChangePassword 为 false', () => {
     const eng = buildHomeViewModel(ENV, true, { displayName: '工程师', mustChangePassword: false }, { principal: ENGINEER, pending: list([]), submitted: list([]), noticeUnread: 2, workorderTotal: 1 });
     expect(eng.showNoticesNav).toBe(true);
     expect(eng.showWorkordersNav).toBe(true);
@@ -242,17 +246,6 @@ describe('首页视图模型：工作台', () => {
     expect(noNotice.showUsersNav).toBe(false);
     const admin = buildHomeViewModel(ENV, true, { displayName: '管理员', mustChangePassword: false }, { principal: { userId: 'USR-ADM', role: 'admin', permissions: ['approval:read', 'users:read'] }, pending: list([]), submitted: list([]) });
     expect(admin.showUsersNav).toBe(true);
-    const anon = buildHomeViewModel(ENV, true, null);
-    expect(anon.showNoticesNav).toBe(false);
-    expect(anon.showWorkordersNav).toBe(false);
-    expect(anon.showInspectionsNav).toBe(false);
-    expect(anon.showLifecycleNav).toBe(false);
-    expect(anon.showProjectsNav).toBe(false);
-    expect(anon.showNegotiationNav).toBe(false);
-    expect(anon.showPortalNav).toBe(false);
-    expect(anon.showFinanceNav).toBe(false);
-    expect(anon.showIncentiveNav).toBe(false);
-    expect(anon.showUsersNav).toBe(false);
     const mustChange = buildHomeViewModel(ENV, true, { displayName: '系统管理员', mustChangePassword: true }, { principal: ENGINEER, pending: list([]), submitted: list([]) });
     expect(mustChange.showNoticesNav).toBe(false);
     expect(mustChange.showWorkordersNav).toBe(false);
@@ -263,6 +256,7 @@ describe('首页视图模型：工作台', () => {
     expect(mustChange.showPortalNav).toBe(false);
     expect(mustChange.showFinanceNav).toBe(false);
     expect(mustChange.showIncentiveNav).toBe(false);
+    expect(mustChange.showUsersNav).toBe(false);
   });
 
   it('查询失败降级：pending/submitted 为 null 时展示空态 + warning，不抛错；workbench 模式缺省输入同样降级', () => {
@@ -277,7 +271,7 @@ describe('首页视图模型：工作台', () => {
     expect(vm.workbench!.pending.isEmpty).toBe(true);
     expect(vm.workbench!.submitted.isEmpty).toBe(true);
     expect(vm.workbench!.canCreate).toBe(false);
-    // 缺省 principal（空 userId）按匿名处理：模块入口仅公开门户
+    // 缺省 principal（空 userId）降级：模块入口仅公开门户
     expect(vm.workbench!.entries.map((e) => e.href)).toEqual(['/portal/public']);
     expect(vm.statusState).toBe('warn');
   });

@@ -12,7 +12,7 @@ import { SESSION_COOKIE } from '../../server/modules/auth/constants.js';
  * 1) engineer 有 pending 待办（admin 发起并提交 pending_dept，排除本人申请）→ 工作台“我的待办”显示标题/类型/状态/提交人/详情链接；
  * 2) viewer 无待办 → “暂无待办”“暂无发起的申请”空态，且无“发起申请”入口；
  * 3) admin “我发起的”显示自己提交的申请 + 全部链接；
- * 4) 匿名不查审批（无工作台/无审批数据，仍为系统状态页）；
+ * 4) 匿名访问 `/` 302 到 /login（no-store、不查审批/不渲染首页）；
  * 5) mustChangePassword 用户首页仍显示首次登录提示/去修改密码/登出表单，不渲染工作台；
  * 6) 审批数据查询失败（坏 pool）时首页 200 降级空态 + 警告，不 500；
  * 7) aria-current 按 path 前缀高亮（projects/key-projects/tenders/finance/incentive/inspections/master-data/users/portal 管理页/公开门户独立高亮）；
@@ -39,31 +39,23 @@ afterAll(async () => {
 });
 
 describe('首页工作台（集成）', () => {
-  it('匿名：仍为系统状态页，不展示工作台/审批数据；导航仅 工作台 + 公开门户，无模块入口面板', async () => {
+  it('匿名：GET / 302 到 /login（no-store），空 body 不含审批/工作台/侧栏/模块入口', async () => {
     const res = await h.app.inject({ method: 'GET', url: '/' });
-    expect(res.statusCode).toBe(200);
-    expect(res.body).toContain('<h1 id="home-title">系统状态</h1>');
-    expect(res.body).toContain('当前未登录');
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toBe('/login');
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body).toBe('');
+    expect(res.body).not.toContain(approvalId);
     expect(res.body).not.toContain('我的待办');
     expect(res.body).not.toContain('我发起的');
-    expect(res.body).not.toContain(approvalId);
+    expect(res.body).not.toContain('当前未登录');
+    expect(res.body).not.toContain('系统状态');
     expect(res.body).not.toContain('/public/css/approvals.css');
     expect(res.body).not.toContain('href="/workorders"');
-    // 匿名导航：侧栏仅 工作台 + 公开门户（底部同样 2 项）；entries 为空时隐藏模块入口面板
-    expect(res.body).toContain('<span>工作台</span>');
-    expect(res.body).toContain('<span>公开门户</span>');
-    const sidebar = res.body.slice(res.body.indexOf('<nav class="nav"'), res.body.indexOf('</nav>', res.body.indexOf('<nav class="nav"')));
-    expect((sidebar.match(/<a\b/g) ?? []).length).toBe(2);
-    expect(sidebar).toContain('href="/"');
-    expect(sidebar).toContain('href="/portal/public"');
-    expect(sidebar).not.toContain('href="/approvals"');
+    expect(res.body).not.toContain('<nav class="nav"');
+    expect(res.body).not.toContain('<nav class="bottom-nav"');
     expect(res.body).not.toContain('模块入口');
-    expect(res.body).not.toContain('aria-labelledby="entries-title"');
     expect(res.body).not.toContain('href="/change-password"');
-    const bottom = res.body.slice(res.body.indexOf('<nav class="bottom-nav"'), res.body.indexOf('</nav>', res.body.indexOf('<nav class="bottom-nav"')));
-    expect(bottom).toContain('href="/"');
-    expect(bottom).toContain('href="/portal/public"');
-    expect((bottom.match(/<a\b/g) ?? []).length).toBe(2);
   });
 
   it('engineer：我的待办显示 pending_dept 审批（标题/类型/状态/提交人/时间/详情链接），含发起申请入口', async () => {

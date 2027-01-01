@@ -1,6 +1,6 @@
 /**
  * 首页视图模型（纯函数，无 SQL / 无 IO）：
- * - 匿名：保持系统状态页（h1“系统状态”）；
+ * - 匿名访问 `/` 由路由层 302 到 `/login`，不再构建首页视图模型；
  * - 已登录且 mustChangePassword：保留首次登录提示/去改密/登出；
  * - 已登录：工作台（我的待办 / 我发起的 / 模块入口 / 折叠系统状态），列表/文案/链接全部在此预计算，模板只展示。
  */
@@ -8,7 +8,7 @@ import type { RequestPrincipal } from '../../shared/request-auth.js';
 import { hasPermission, PERMISSIONS } from '../../shared/rbac.js';
 import { buildNavVm, type NavVm } from '../../shared/nav.js';
 
-export type HomeMode = 'anonymous' | 'mustChangePassword' | 'workbench';
+export type HomeMode = 'mustChangePassword' | 'workbench';
 
 export interface HomeViewModel {
   readonly title: string;
@@ -22,11 +22,11 @@ export interface HomeViewModel {
   readonly checks: ReadonlyArray<{ readonly label: string; readonly value: string; readonly state: 'ok' | 'warn' }>;
   readonly assets: { readonly css: string; readonly htmx: string; readonly htmxInit: string; readonly appJs: string; readonly approvalsCss?: string; readonly workbenchCss?: string };
   readonly showNoticesNav: boolean;
-  /** 当前页导航高亮键（纯展示；匿名/mustChangePassword 为 home）。 */
+  /** 当前页导航高亮键（纯展示；mustChangePassword 为 home）。 */
   readonly navKey: string;
   /** 导航 VM（唯一数据源 server/shared/nav.ts：分组侧栏 + 底部导航；home.eta 由 VM 覆盖 locals 同值）。 */
   readonly nav: NavVm;
-  readonly user: { readonly displayName: string; readonly mustChangePassword: boolean } | null;
+  readonly user: { readonly displayName: string; readonly mustChangePassword: boolean };
   readonly workbench: HomeWorkbenchView | null;
   /** 顶部导航是否显示「工单」入口（仅工作台模式且用户有 workorder:read 权限时显示）。 */
   readonly showWorkordersNav: boolean;
@@ -243,10 +243,10 @@ export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbench
 export function buildHomeViewModel(
   env: { APP_ENV: string },
   dbOk: boolean,
-  user: { displayName: string; mustChangePassword: boolean } | null = null,
+  user: { displayName: string; mustChangePassword: boolean },
   workbenchInput: HomeWorkbenchInput | null = null,
 ): HomeViewModel {
-  const mode: HomeMode = user === null ? 'anonymous' : user.mustChangePassword ? 'mustChangePassword' : 'workbench';
+  const mode: HomeMode = user.mustChangePassword ? 'mustChangePassword' : 'workbench';
   const workbench =
     mode === 'workbench'
       ? buildHomeWorkbenchView(workbenchInput ?? { principal: EMPTY_PRINCIPAL, pending: null, submitted: null })
@@ -261,15 +261,15 @@ export function buildHomeViewModel(
   const showFinanceNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.FINANCE_READ);
   const showIncentiveNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.INCENTIVE_READ);
   const showUsersNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.USERS_READ);
-  // 导航 VM 与全局钩子同源：匿名/mustChangePassword 只保留工作台 + 公开门户；工作台按权限过滤（与 entries 一致）
+  // 导航 VM 与全局钩子同源：mustChangePassword 只保留工作台 + 公开门户；工作台按权限过滤（与 entries 一致）
   const nav = buildNavVm({
     principal: mode === 'workbench' ? (workbenchInput?.principal ?? EMPTY_PRINCIPAL) : null,
     path: '/',
     isSupplier: false,
     anonymous: mode !== 'workbench',
   });
-  // 顶栏标题与 <title> 共用 it.title：匿名系统状态页显示「系统状态」，登录态（工作台/首次改密）显示「工作台」，与 h1 一致
-  const heading = mode === 'anonymous' ? '系统状态' : '工作台';
+  // 顶栏标题与 <title> 共用 it.title：登录态（工作台/首次改密）恒为「工作台」，与 h1 一致
+  const heading = '工作台';
   return {
     title: heading,
     appVersion: '0.1.0',
