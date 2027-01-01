@@ -33,6 +33,8 @@ export const envSchema = z
     AUTH_SESSION_TTL_MS: z.coerce.number().int().min(60000).max(30 * 86400000).default(8 * 60 * 60 * 1000),
 
     REDIS_URL: z.string().optional(),
+    // 仅本地/开发 compose 拼接默认 REDIS_URL 使用（带密码连接串）；应用运行期不直接读取（passthrough 允许存在）。
+    REDIS_PASSWORD: z.string().optional(),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(600),
     RATE_LIMIT_WINDOW: z.string().default('1 minute'),
 
