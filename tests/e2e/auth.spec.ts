@@ -123,9 +123,10 @@ test.describe('S2 认证主路径（SSR 登录 → 强制改密 → 首页已登
     expect(revokedMe.status()).toBe(401);
     expect(await revokedMe.json()).toMatchObject({ success: false, error: { code: 'AUTH_SESSION_INVALID' } });
 
-    // 匿名访问首页：未登录态
+    // 匿名访问首页：302 到登录页
     await page.goto('/');
-    await expect(page.locator('main')).toContainText('当前未登录');
+    await page.waitForURL((url) => url.pathname === '/login');
+    await expect(page.locator('h1')).toHaveText('登录 MEDTECH OS v2');
 
     // 4) 未登录访问受保护页面 /approvals → 302 到 /login?next=%2Fapprovals；表单隐藏域回填 next；登录后回跳 /approvals
     await page.goto('/approvals');

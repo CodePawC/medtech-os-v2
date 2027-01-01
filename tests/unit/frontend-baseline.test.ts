@@ -9,7 +9,7 @@ import { buildHomeViewModel } from '../../server/modules/home/view-model.js';
  * 2) 移动端单断点（≤768px）+ 底部导航 + 跳过链接 + 44px 触控令牌；
  * 3) 模板零内联脚本/内联样式/hx-on，所有页面模板经 layout 渲染；
  * 4) base.eta 含 skip-link / main#main-content / 底部导航（不用 nav.tabs/.tab 类）/ 当前页 aria-current；
- * 5) 匿名首页不出现工单/通知入口；工作台首页加载 workbench.css（工作台特化）+ approvals.css，且不含已合并的 approval-forms.css。
+ * 5) 匿名访问 `/` 由路由层 302 到 `/login`（home.eta 不再有 anonymous 分支/「当前未登录」）；工作台首页加载 workbench.css（工作台特化）+ approvals.css，且不含已合并的 approval-forms.css。
  */
 
 const read = (p: string): string => readFileSync(p, 'utf8');
@@ -156,7 +156,7 @@ describe('S4 布局与模板基线', () => {
     expect(print).toContain('data-print-trigger');
   });
 
-  it('工作台样式：workbench.css 定义工作台特化（首页工作台加载 workbench.css + approvals.css，匿名/mustChangePassword 不加载）', () => {
+  it('工作台样式：workbench.css 定义工作台特化（首页工作台加载 workbench.css + approvals.css，mustChangePassword 不加载；匿名 / 由路由层 302 到 /login）', () => {
     const workbenchCss = read('public/css/workbench.css');
     for (const cls of ['.workbench-hero', '.workbench-stats', '.workbench-stat-grid', '.workbench-stat', '.workbench-stat-value', '.workbench-grid', '.workbench-col', '.workbench-compact', '.workbench-list', '.workbench-item', '.workbench-main', '.workbench-title', '.workbench-meta', '.workbench-head', '.workbench-entries', '.workbench-status summary', '.workbench-cards']) {
       expect(workbenchCss, `workbench.css 缺少 ${cls}`).toContain(cls);
@@ -166,11 +166,12 @@ describe('S4 布局与模板基线', () => {
     for (const cls of ['.workbench-list', '.workbench-item', '.workbench-entries', '.workbench-status summary', '.workbench-cards']) {
       expect(approvalsCss, `approvals.css 应保留 ${cls}`).toContain(cls);
     }
-    const anon = buildHomeViewModel({ APP_ENV: 'test' }, true, null);
-    expect(anon.assets.approvalsCss).toBeUndefined();
-    expect(anon.assets.workbenchCss).toBeUndefined();
-    expect(anon.navKey).toBe('home');
+    // 匿名 `/` 不再渲染首页（路由层 302 到 /login）：home.eta 不含匿名/系统状态分支；必须保留 mustChangePassword 与 workbench 分支
+    const home = read('server/views/pages/home.eta');
+    expect(home).not.toContain("mode === 'anonymous'"); expect(home).not.toContain('当前未登录'); expect(home).not.toContain('aria-labelledby="checks-title"');
+    expect(home).toContain("it.mode === 'mustChangePassword'"); expect(home).toContain('class="hero workbench-hero"'); expect(home).toContain('it.user.displayName');
     const mustChange = buildHomeViewModel({ APP_ENV: 'test' }, true, { displayName: '系统管理员', mustChangePassword: true });
+    expect(mustChange.navKey).toBe('home');
     expect(mustChange.assets.approvalsCss).toBeUndefined();
     expect(mustChange.assets.workbenchCss).toBeUndefined();
     const wb = buildHomeViewModel({ APP_ENV: 'test' }, true, { displayName: '工程师', mustChangePassword: false }, {

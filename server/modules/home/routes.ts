@@ -61,7 +61,7 @@ async function loadWorkbench(
 }
 
 /**
- * GET /：SSR 首页。匿名展示系统状态；已登录展示工作台（我的待办 / 我发起的 / 模块入口 / 折叠系统状态）；
+ * GET /：SSR 首页。匿名 302 到 `/login`（Cache-Control: no-store，不查库）；已登录展示工作台（我的待办 / 我发起的 / 模块入口 / 折叠系统状态）；
  * mustChangePassword 保留首次登录改密提示与登出。无内联脚本/样式，视图模型在 VM 纯函数预计算。
  */
 export async function registerHomeRoutes(app: AppInstance, deps: HomeRoutesDeps = {}): Promise<void> {
@@ -69,12 +69,11 @@ export async function registerHomeRoutes(app: AppInstance, deps: HomeRoutesDeps 
     '/',
     { config: { permission: PUBLIC_PERMISSION }, schema: { tags: ['pages'], summary: 'SSR 首页', querystring: homeQuerySchema, response: { 200: pageResponseSchema } } },
     async (req, reply) => {
-      const dbOk = await probeDatabase(app.pg);
       const principal = getPrincipal(req);
+      if (!principal) return reply.header('Cache-Control', 'no-store').redirect('/login');
+      const dbOk = await probeDatabase(app.pg);
       let vm;
-      if (!principal) {
-        vm = buildHomeViewModel(app.env, dbOk, null);
-      } else if (principal.mustChangePassword) {
+      if (principal.mustChangePassword) {
         vm = buildHomeViewModel(app.env, dbOk, { displayName: principal.displayName, mustChangePassword: true });
       } else {
         const workbenchInput = await loadWorkbench(deps.approvalService, deps.noticesService, deps.workordersService, principal);

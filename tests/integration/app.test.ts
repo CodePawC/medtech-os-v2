@@ -107,9 +107,13 @@ describe('app routes + CSP (integration)', () => {
     await brokenPool.end().catch(() => undefined);
   });
 
-  it('CSP 响应头：首页与 API 均无 unsafe-inline / unsafe-eval，且含蓝图全部指令', async () => {
+  it('CSP 响应头：首页（匿名 302 也带 CSP）与 API 均无 unsafe-inline / unsafe-eval，且含蓝图全部指令', async () => {
     for (const url of ['/', '/api/health', '/api/nope', '/api/v2/events']) {
       const res = await app.inject({ method: 'GET', url });
+      if (url === '/') {
+        expect(res.statusCode).toBe(302);
+        expect(res.headers.location).toBe('/login');
+      }
       const csp = cspOf(res.headers);
       expect(csp, `${url} 缺少 CSP`).not.toBe('');
       expect(csp).not.toMatch(/unsafe-inline|unsafe-eval/);
@@ -121,8 +125,8 @@ describe('app routes + CSP (integration)', () => {
     }
   });
 
-  it('首页 HTML：无内联 <script>、无 hx-on:*、无内联 style 属性，外链脚本顺序 htmx → htmx-init → app（defer）', async () => {
-    const res = await app.inject({ method: 'GET', url: '/' });
+  it('登录页 HTML：无内联 <script>、无 hx-on:*、无内联 style 属性，外链脚本顺序 htmx → htmx-init → app（defer）', async () => {
+    const res = await app.inject({ method: 'GET', url: '/login' });
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toContain('text/html');
     const html = res.body;
@@ -142,20 +146,21 @@ describe('app routes + CSP (integration)', () => {
     expect(html).not.toMatch(/\sstyle\s*=\s*"/i);
     expect(html).not.toMatch(/\son[a-z]+\s*=\s*"/i);
     expect(html).not.toMatch(/hx-vals\s*=\s*['"]js:/i);
-    // 展示系统状态
+    // 登录页：纯登录卡片（无应用外壳/无系统状态页内容）
     expect(html).toContain('MEDTECH OS v2');
-    expect(html).toContain('运行正常');
-    expect(html).toContain('/api/health');
+    expect(html).toContain('<h1 id="login-title">登录 MEDTECH OS v2</h1>');
+    expect(html).not.toContain('当前未登录');
+    expect(html).not.toContain('运行正常');
   });
 
-  it('首页登录态：匿名显示未登录；带有效会话显示工作台（已登录用户名/我的待办/我发起的/模块入口/折叠系统状态）', async () => {
+  it('首页登录态：匿名 302 到 /login（no-store、不渲染首页）；带有效会话显示工作台（已登录用户名/我的待办/我发起的/模块入口/折叠系统状态）', async () => {
     const anon = await app.inject({ method: 'GET', url: '/' });
-    expect(anon.statusCode).toBe(200);
-    expect(anon.body).toContain('当前未登录');
-    expect(anon.body).toContain('<h1 id="home-title">系统状态</h1>');
-    expect(anon.body).toContain('<p class="topbar-title">系统状态</p>');
-    expect(anon.body).toContain('<title>系统状态</title>');
+    expect(anon.statusCode).toBe(302);
+    expect(anon.headers.location).toBe('/login');
+    expect(anon.headers['cache-control']).toBe('no-store');
     expect(anon.body).not.toContain('我的待办');
+    expect(anon.body).not.toContain('系统状态');
+    expect(anon.body).not.toContain('当前未登录');
     const token = await login('it_viewer');
     const authed = await app.inject({ method: 'GET', url: '/', headers: { cookie: `${SESSION_COOKIE}=${token}` } });
     expect(authed.statusCode).toBe(200);

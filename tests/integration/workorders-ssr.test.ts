@@ -379,9 +379,10 @@ describe('workorders SSR 详情/编辑/流转表单', () => {
     expect(viewerHome.body).toContain('href="/workorders"');
     expect(viewerHome.body).not.toContain('href="/workorders/new"');
     expect(viewerHome.body).toContain('<span>工单池</span>');
-    // 匿名首页不显示工单导航
+    // 匿名首页 302 到 /login（空 body），不显示工单导航
     const anon = await h.app.inject({ method: 'GET', url: '/' });
-    expect(anon.statusCode).toBe(200);
+    expect(anon.statusCode).toBe(302);
+    expect(anon.headers.location).toBe('/login');
     expect(anon.body).not.toContain('href="/workorders"');
     // 首页无工单 CSS（仅工作台按需加载 approvals.css）
     expect(eng.body).not.toContain('/public/css/workorders.css');
