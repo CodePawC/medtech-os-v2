@@ -2,7 +2,7 @@
   <div class="hero-main">
     <h1 id="portal-sup-orders-title">订单协同</h1>
     <p class="lead"><strong><%= it.binding.displayName %></strong> · 共 <strong><%= it.total %></strong> 条订单（仅本企业）</p>
-    <p class="muted">订单流转：待确认 → 已确认 → 已发货 → 已送达；待确认/已确认可取消。流转提交 expectedVersion 乐观锁，由院内管理员或供应商确认。</p>
+    <p class="muted">订单流转：待确认 → 已确认 → 已发货 → 已送达；待确认/已确认可取消。</p>
   </div>
 </section>
 <%~ include("../partials/portal-supplier-nav") %>

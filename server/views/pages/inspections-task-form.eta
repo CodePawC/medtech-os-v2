@@ -2,7 +2,7 @@
   <div class="hero-main">
     <p><a href="<%= it.form.cancelHref %>">← 返回</a></p>
     <h1 id="task-form-title"><%= it.form.title %></h1>
-    <p class="muted">任务创建后进入待执行（pending）；关联启用中计划将复制巡检项并沿用计划设备；保存经命令处理器（行锁 + 版本 + 幂等 + 审计/outbox 同事务）。</p>
+    <p class="muted">任务创建后进入待执行；关联启用中计划将复制巡检项并沿用计划设备。</p>
   </div>
 </section>
 
@@ -14,7 +14,7 @@
   <p class="readonly-notice" role="note">暂无可选设备台账记录，请先联系管理员维护设备台账后再创建巡检任务。</p>
 <% } %>
 <% if (it.form.emptyAssignee) { %>
-  <p class="readonly-notice" role="note">暂无可指派巡检人（需 admin/engineer 角色），请先配置人员角色。</p>
+  <p class="readonly-notice" role="note">暂无可指派巡检人，请先配置人员角色。</p>
 <% } %>
 
 <section class="panel" aria-labelledby="task-form-panel-title">

@@ -363,7 +363,7 @@ describe('workorders SSR 详情/编辑/流转表单', () => {
     expect(cancelCompleted.body).toContain('当前状态不可取消工单');
   });
 
-  it('首页工作台：显示工单池入口与总数（admin/engineer/viewer 有 workorder:read）；有 workorder:write 的角色显示报修入口；导航显示「工单」', async () => {
+  it('首页工作台：显示工单池入口与总数（admin/engineer/viewer 有 workorder:read）；首页不再有报修入口（发起申请/报修改由列表页与 hero 动作）；导航显示「工单池」', async () => {
     const tag = uniqueTitle('首页工单');
     await createWorkorder({ title: `${tag}-1` });
     await createWorkorder({ title: `${tag}-2` });
@@ -371,14 +371,14 @@ describe('workorders SSR 详情/编辑/流转表单', () => {
     expect(eng.statusCode).toBe(200);
     expect(eng.body).toContain('工单池');
     expect(eng.body).toContain('href="/workorders"');
-    expect(eng.body).toContain('href="/workorders/new"');
+    expect(eng.body).not.toContain('href="/workorders/new"');
     expect(eng.body).toMatch(/工单池共 \d+ 条/);
-    expect(eng.body).toContain('<span>工单</span>');
+    expect(eng.body).toContain('<span>工单池</span>');
     const viewerHome = await getPage(viewer, '/');
     expect(viewerHome.statusCode).toBe(200);
     expect(viewerHome.body).toContain('href="/workorders"');
     expect(viewerHome.body).not.toContain('href="/workorders/new"');
-    expect(viewerHome.body).toContain('<span>工单</span>');
+    expect(viewerHome.body).toContain('<span>工单池</span>');
     // 匿名首页不显示工单导航
     const anon = await h.app.inject({ method: 'GET', url: '/' });
     expect(anon.statusCode).toBe(200);

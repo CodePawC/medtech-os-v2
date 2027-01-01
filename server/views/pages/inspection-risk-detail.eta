@@ -42,7 +42,7 @@
 
 <% if (it.canVerifyAction) { %>
 <section class="panel" aria-labelledby="verify-title">
-  <h2 id="verify-title">验证（仅 admin / inspection:verify）</h2>
+  <h2 id="verify-title">验证</h2>
   <form method="post" action="/inspection-risks/<%= it.risk.id %>/verify" class="ins-action-form">
     <input type="hidden" name="expectedVersion" value="<%= it.risk.version %>">
     <input type="hidden" name="_idempotencyKey" value="<%= it.verifyKey %>">
@@ -57,7 +57,7 @@
 
 <% if (it.canClose) { %>
 <section class="panel" aria-labelledby="close-title">
-  <h2 id="close-title">关闭风险待办（仅 admin / inspection:verify）</h2>
+  <h2 id="close-title">关闭风险待办</h2>
   <form method="post" action="/inspection-risks/<%= it.risk.id %>/close" class="ins-action-form">
     <input type="hidden" name="expectedVersion" value="<%= it.risk.version %>">
     <input type="hidden" name="_idempotencyKey" value="<%= it.closeKey %>">

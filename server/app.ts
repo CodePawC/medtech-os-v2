@@ -14,6 +14,7 @@ import { registerRbacRoutes } from './modules/auth/rbac.routes.js';
 import { registerAuthPages } from './modules/auth/pages.js';
 import { registerUsersPages } from './modules/auth/users-pages.js';
 import { registerAuthGuard } from './modules/auth/guard.js';
+import { registerNavLocals } from './shared/nav.js';
 import { registerApprovalModule } from './modules/approvals/index.js';
 import { registerMasterDataModule } from './modules/master-data/index.js';
 import { registerEquipmentModule } from './modules/equipment/index.js';
@@ -99,6 +100,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<AppInstance> {
   const authService = opts.authService ?? new AuthService({ pool: opts.pool as import('pg').Pool, env, redis });
   const rbacService = opts.rbacService ?? new RbacService({ pool: opts.pool as import('pg').Pool });
   registerAuthGuard(instance, { getAuthService: () => authService });
+  registerNavLocals(instance);
   const dbProbe = opts.dbProbe ?? (async () => { await assertDatabase(instance.pg); });
   await registerHealthRoutes(instance, { dbProbe });
   await registerEventsRoutes(instance, { eventBus, env });

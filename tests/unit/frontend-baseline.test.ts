@@ -69,10 +69,10 @@ describe('S4 布局与模板基线', () => {
     expect(base).not.toContain('nav tabs');
     expect(base).not.toContain('class="tab');
     expect(base).not.toContain('<form');
-    // 底部导航按权限条件渲染工单入口
+    // 底部导航由 it.nav.bottom 渲染（按权限可见项固定顺序；不再手写 show*Nav 条件；不含系统状态）
     const bottom = base.slice(base.indexOf('<nav class="bottom-nav"'));
-    expect(bottom).toContain('it.showWorkordersNav'); expect(bottom).toContain('href="/workorders"');
-    expect(bottom).not.toContain('/api/health');
+    expect(bottom).toContain('for (const item of it.nav.bottom)'); expect(bottom).toContain('href="<%= item.href %>"'); expect(bottom).toContain('<%= item.label %>');
+    expect(bottom).not.toContain('/api/health'); expect(bottom).not.toContain('showWorkordersNav');
   });
 
   it('base.eta：不再引用已合并的 approval-forms.css；保留 3 个外链 defer 脚本与条件模块 CSS 槽（含 workbenchCss）', () => {
@@ -257,20 +257,19 @@ describe('S4 布局与模板基线', () => {
     expect(css).not.toMatch(/\.login-shell\s*\{[^}]*inset:\s*0/);
     expect(css).toMatch(/\.login-card\s*\{[^}]*margin:\s*auto/);
     expect(css).not.toContain(':has(');
-    // base.eta：侧栏 nav.nav 分组 + 固定品牌 + 全部权限条件 + 每项内联 SVG
+    // base.eta：侧栏 nav.nav 由 it.nav 分组渲染（不再手写 show*Nav）；固定品牌 + 每项内联 SVG（图标在 partials/nav-icon.eta）
     expect(base).toContain('<aside class="sidebar"');
     expect(base).toContain('<nav class="nav" aria-label="主导航">');
     expect(base).toContain('<div class="brand">');
     expect(base).toContain('<div class="sidebar-brand">');
     expect(base).not.toContain('<div class="brand"><%= it.title %></div>');
     expect(base).not.toContain('<div class="sidebar-brand"><%= it.title %></div>');
-    for (const flag of ['showWorkordersNav', 'showNoticesNav', 'showInspectionsNav', 'showLifecycleNav', 'showProjectsNav', 'showNegotiationNav', 'showPortalNav', 'showFinanceNav', 'showIncentiveNav', 'showUsersNav']) expect(base, `侧栏缺少权限条件 ${flag}`).toContain(`it.${flag}`);
-    for (const group of ['工作台', '审批', '设备资产', '基础数据', '业务协同', '系统']) expect(base, `侧栏缺少分组 ${group}`).toContain(`<p class="nav-title">${group}</p>`);
-    // 每个桌面导航项都带内联 SVG（图标拆在 partials/nav-icon.eta，含全部 15 个图标）
+    for (const s of ['for (const group of it.nav.groups)', 'for (const item of group.items)', '<p class="nav-title"><%= group.title %></p>', 'href="<%= item.href %>"', 'include("../partials/nav-icon", { icon: item.icon })', '<span><%= item.label %></span>', 'aria-current="page"']) expect(base, `侧栏缺少 ${s}`).toContain(s);
+    expect(base).not.toContain('it.show');
+    for (const group of ['总览', '日常业务', '设备资产', '经营协同', '系统']) expect(read('server/shared/nav.ts'), `nav.ts 缺少分组 ${group}`).toContain(`title: '${group}'`);
+    // 每个桌面导航项都带内联 SVG（图标拆在 partials/nav-icon.eta，含全部 16 个图标）
     const nav = base.slice(base.indexOf('<nav class="nav"'), base.indexOf('</nav>', base.indexOf('<nav class="nav"')));
-    const links = nav.match(/<a\b[\s\S]*?<\/a>/g) ?? [];
-    expect(links.length).toBeGreaterThanOrEqual(15);
-    for (const link of links) expect(link, `导航项缺少内联 SVG：${link}`).toContain('include("../partials/nav-icon"');
+    expect((nav.match(/<a\b/g) ?? []).length).toBe(1); expect(nav).toContain('include("../partials/nav-icon", { icon: item.icon })'); expect(nav).toContain('<span><%= item.label %></span>');
     const icon = read('server/views/partials/nav-icon.eta');
     expect(icon).not.toMatch(/\bswitch\s*\(/);
     for (const name of ['home', 'approvals', 'equipment', 'workorders', 'inspections', 'lifecycle', 'master-data', 'notices', 'projects', 'negotiations', 'portal', 'finance', 'incentive', 'health', 'docs', 'users']) expect(icon, `nav-icon 缺少 ${name}`).toContain(`it.icon === '${name}'`);

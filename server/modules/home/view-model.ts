@@ -6,6 +6,7 @@
  */
 import type { RequestPrincipal } from '../../shared/request-auth.js';
 import { hasPermission, PERMISSIONS } from '../../shared/rbac.js';
+import { buildNavVm, type NavVm } from '../../shared/nav.js';
 
 export type HomeMode = 'anonymous' | 'mustChangePassword' | 'workbench';
 
@@ -23,6 +24,8 @@ export interface HomeViewModel {
   readonly showNoticesNav: boolean;
   /** 当前页导航高亮键（纯展示；匿名/mustChangePassword 为 home）。 */
   readonly navKey: string;
+  /** 导航 VM（唯一数据源 server/shared/nav.ts：分组侧栏 + 底部导航；home.eta 由 VM 覆盖 locals 同值）。 */
+  readonly nav: NavVm;
   readonly user: { readonly displayName: string; readonly mustChangePassword: boolean } | null;
   readonly workbench: HomeWorkbenchView | null;
   /** 顶部导航是否显示「工单」入口（仅工作台模式且用户有 workorder:read 权限时显示）。 */
@@ -163,16 +166,8 @@ function toSection(list: HomeApprovalList | null, emptyText: string, emptyLinkLa
 export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbenchView {
   const { principal } = input;
   const canCreate = hasPermission(principal, PERMISSIONS.APPROVAL_CREATE);
-  const canChangePassword = hasPermission(principal, PERMISSIONS.AUTH_CHANGE_PASSWORD);
   const canReadNotices = hasPermission(principal, PERMISSIONS.NOTICE_READ);
   const canReadWorkorders = hasPermission(principal, PERMISSIONS.WORKORDER_READ);
-  const canWriteWorkorders = hasPermission(principal, PERMISSIONS.WORKORDER_WRITE);
-  const canReadInspections = hasPermission(principal, PERMISSIONS.INSPECTION_READ);
-  const canReadLifecycle = hasPermission(principal, PERMISSIONS.LIFECYCLE_READ);
-  const canReadProjects = hasPermission(principal, PERMISSIONS.PROJECT_READ);
-  const canReadFinance = hasPermission(principal, PERMISSIONS.FINANCE_READ);
-  const canReadNegotiation = hasPermission(principal, PERMISSIONS.NEGOTIATION_READ);
-  const canReadIncentive = hasPermission(principal, PERMISSIONS.INCENTIVE_READ);
   const unread = canReadNotices ? (input.noticeUnread ?? null) : null;
   const workorderTotal = canReadWorkorders ? (input.workorderTotal ?? null) : null;
   const pending = toSection(input.pending, '暂无待办', '前往审批中心', '/approvals');
@@ -182,23 +177,21 @@ export function buildHomeWorkbenchView(input: HomeWorkbenchInput): HomeWorkbench
     canCreate ? '发起申请' : '前往审批中心',
     canCreate ? '/approvals/new' : '/approvals',
   );
-  const entries: HomeEntry[] = [
-    { label: '审批中心', href: '/approvals' },
-    ...(canCreate ? [{ label: '发起申请', href: '/approvals/new' }] : []),
-    ...(canReadNotices ? [{ label: unread !== null && unread > 0 ? `通知公告（未读 ${unread}）` : '通知公告', href: '/notices' }] : []),
-    ...(canReadWorkorders ? [{ label: workorderTotal !== null && workorderTotal > 0 ? `工单池（${workorderTotal}）` : '工单池', href: '/workorders' }] : []),
-    ...(canWriteWorkorders ? [{ label: '报修', href: '/workorders/new' }] : []),
-    ...(canReadInspections ? [{ label: '巡检', href: '/inspections' }] : []),
-    ...(canReadLifecycle ? [{ label: '全生命周期', href: '/lifecycle' }] : []),
-    ...(canReadProjects ? [{ label: '项目', href: '/projects' }] : []),
-    ...(canReadFinance ? [{ label: '财务', href: '/finance' }] : []),
-    ...(canReadNegotiation ? [{ label: '阳光议价', href: '/negotiations' }] : []),
-    { label: '公开门户', href: '/portal/public' },
-    ...(canReadIncentive ? [{ label: '报修积分', href: '/incentive' }] : []),
-    { label: '健康检查', href: '/api/health' },
-    { label: 'API 文档', href: '/api/v2/docs' },
-    ...(canChangePassword ? [{ label: '修改密码', href: '/change-password' }] : []),
-  ];
+  // 模块入口 = 侧栏当前用户可见项（去掉工作台自身；顺序与侧栏分组一致；匿名仅公开门户；供应商仅供应商工作台 + 公开门户）
+  const nav = buildNavVm({ principal, path: '/', isSupplier: false, anonymous: !principal.userId });
+  const entries: HomeEntry[] = [];
+  for (const group of nav.groups) {
+    for (const item of group.items) {
+      if (item.key === 'home') continue;
+      const label =
+        item.href === '/notices' && unread !== null && unread > 0
+          ? `${item.label}（未读 ${unread}）`
+          : item.href === '/workorders' && workorderTotal !== null && workorderTotal > 0
+            ? `${item.label}（${workorderTotal}）`
+            : item.label;
+      entries.push({ label, href: item.href });
+    }
+  }
   const warning = input.pending === null || input.submitted === null ? WORKBENCH_UNAVAILABLE : null;
   const notices = {
     canRead: canReadNotices,
@@ -268,6 +261,13 @@ export function buildHomeViewModel(
   const showFinanceNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.FINANCE_READ);
   const showIncentiveNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.INCENTIVE_READ);
   const showUsersNav = mode === 'workbench' && hasPermission(workbenchInput?.principal ?? EMPTY_PRINCIPAL, PERMISSIONS.USERS_READ);
+  // 导航 VM 与全局钩子同源：匿名/mustChangePassword 只保留工作台 + 公开门户；工作台按权限过滤（与 entries 一致）
+  const nav = buildNavVm({
+    principal: mode === 'workbench' ? (workbenchInput?.principal ?? EMPTY_PRINCIPAL) : null,
+    path: '/',
+    isSupplier: false,
+    anonymous: mode !== 'workbench',
+  });
   // 顶栏标题与 <title> 共用 it.title：匿名系统状态页显示「系统状态」，登录态（工作台/首次改密）显示「工作台」，与 h1 一致
   const heading = mode === 'anonymous' ? '系统状态' : '工作台';
   return {
@@ -295,6 +295,7 @@ export function buildHomeViewModel(
     showNoticesNav,
     showWorkordersNav,
     navKey: 'home',
+    nav,
     showInspectionsNav,
     showLifecycleNav,
     showProjectsNav,

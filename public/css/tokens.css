@@ -297,6 +297,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 /* ---- 底部导航（纯 CSS + 链接；桌面隐藏，≤768px 固定底部，热区 ≥44px） ---- */
 .bottom-nav { display: none; }
+.topbar-account { display: inline-flex; align-items: center; min-height: var(--touch-min); color: var(--color-primary); font-size: 0.875rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
 
 /* ---- 多断点响应式（Chrome 109 安全：仅 min-width/max-width 前缀写法 + :root 变量覆盖） ----
  * ≥2000px：列表卡片最小 380px；≥1600px：内容区铺满（--content-max: 100%）；≥1100px：登录左右分栏；≥1024px：.form-cols 双列栅格；

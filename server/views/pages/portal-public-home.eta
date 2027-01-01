@@ -1,8 +1,7 @@
 <section class="hero portal-hero" aria-labelledby="portal-public-title">
   <div class="hero-main">
-    <p class="muted">公开门户 · 无需登录 · 只读信息</p>
     <h1 id="portal-public-title">医院医学装备服务公开门户</h1>
-    <p class="lead">医院与设备科简介、服务指南、公开公告与联系渠道集中发布；本页不展示任何个人隐私信息。</p>
+    <p class="lead">医院与设备科简介、服务指南、公开公告与联系渠道集中发布。</p>
   </div>
   <div class="hero-actions">
     <a class="button" href="/portal/public/announcements">查看公开公告</a>

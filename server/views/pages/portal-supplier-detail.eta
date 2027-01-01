@@ -7,7 +7,7 @@
       <span class="muted">主数据供应商：<%= it.profile.supplierName %>（<%= it.profile.supplierId %>）</span>
       <span class="muted">内部编号：<%= it.profile.id %></span>
     </p>
-    <p class="muted">当前用户：<strong><%= it.principalName %></strong> · 院内管理可查看本供应商全部协同数据；写操作需要 portal:write（管理员）。</p>
+    <p class="muted">当前用户：<strong><%= it.principalName %></strong> · 院内管理可查看本供应商全部协同数据；写操作仅管理员可执行。</p>
   </div>
   <div class="hero-actions">
     <a class="button button-secondary" href="/portal/suppliers">档案列表</a>
@@ -17,7 +17,7 @@
 <%~ include("../partials/portal-admin-nav") %>
 
 <% if (!it.canWrite) { %>
-<p class="readonly-notice" role="note">当前角色仅可查看供应商协同档案；绑定账号、登记资质、创建单据与流转操作需要 portal:write 权限（管理员）。</p>
+<p class="readonly-notice" role="note">当前角色仅可查看供应商协同档案；绑定账号、登记资质、创建单据与流转操作需要管理员权限。</p>
 <% } %>
 
 <section class="panel" aria-labelledby="portal-sup-detail-info-title">

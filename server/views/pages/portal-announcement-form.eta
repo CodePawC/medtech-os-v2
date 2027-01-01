@@ -2,7 +2,7 @@
   <div class="hero-main">
     <p><a href="<%= it.form.cancelHref %>">← 返回门户公告</a></p>
     <h1 id="portal-ann-form-title"><%= it.form.title %></h1>
-    <p class="muted">新建公告保存为草稿（draft），可在列表页发布；已归档公告只读。保存经命令处理器（行锁 + 版本 + 幂等 + 审计/outbox 同事务）。</p>
+    <p class="muted">新建公告保存为草稿，可在列表页发布；已归档公告只读。</p>
   </div>
 </section>
 <%~ include("../partials/portal-admin-nav") %>

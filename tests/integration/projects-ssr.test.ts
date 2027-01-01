@@ -72,7 +72,7 @@ describe('projects SSR：列表 / 新建 / 详情 / 编辑 / 表单（CSRF、415
     expect(res.body).toContain('关注：实施中尚无周报');
     expect(res.body).toContain('/public/css/projects.css');
     expect(res.body).toContain('href="/projects"');
-    expect(res.body).toContain('<span>项目</span>');
+    expect(res.body).toContain('<span>项目台账</span>');
     for (const href of ['/inspections', '/lifecycle', '/negotiations', '/portal/public', '/finance', '/incentive']) {
       expect(res.body).toContain(`href="${href}"`);
     }

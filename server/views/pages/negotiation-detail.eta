@@ -265,7 +265,7 @@
 
 <% if (it.canSeeRecordings) { %>
 <section class="panel" aria-labelledby="recordings-title">
-  <h2 id="recordings-title">服务端录制（Egress）</h2>
+  <h2 id="recordings-title">服务端录制</h2>
 <% if (it.recordingNotice) { %>
   <p class="neg-notice" role="note"><%= it.recordingNotice %></p>
 <% } %>

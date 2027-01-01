@@ -118,25 +118,26 @@ test.describe('S4 前端基线（桌面主路径 + 360/390/768 移动端响应�
     await expect(page.locator('section[aria-labelledby="stats-title"]')).toBeVisible();
     await expect(page.locator('section[aria-labelledby="stats-title"] .workbench-stat')).toHaveCount(4);
     await expect(page.locator('form[action="/logout"] button[type="submit"]')).toHaveCount(1);
-    await expect(page.locator('section[aria-labelledby="entries-title"] a.button')).toHaveCount(15);
+    await expect(page.locator('section[aria-labelledby="entries-title"] a.button')).toHaveCount(16);
     expect(
       await page.locator('section[aria-labelledby="entries-title"] a.button').evaluateAll((els) => els.map((el) => el.getAttribute('href'))),
     ).toEqual([
       '/approvals',
-      '/approvals/new',
-      '/notices',
       '/workorders',
-      '/workorders/new',
       '/inspections',
+      '/notices',
+      '/equipment',
       '/lifecycle',
-      '/projects',
-      '/finance',
-      '/negotiations',
-      '/portal/public',
       '/incentive',
+      '/projects',
+      '/negotiations',
+      '/finance',
+      '/portal/suppliers',
+      '/portal/public',
+      '/master-data',
+      '/users',
       '/api/health',
       '/api/v2/docs',
-      '/change-password',
     ]);
 
     await logout(page);
@@ -165,7 +166,7 @@ test.describe('S4 前端基线（桌面主路径 + 360/390/768 移动端响应�
           await expect(active, `${label}: 底部导航当前项`).toHaveCount(1);
         }
       }
-      // 768px 仍命中 ≤768 单断点：底部导航为移动布局，链接 5 个（admin 含工单）
+      // 768px 仍命中 ≤768 单断点：底部导航为移动布局，admin 按权限可见 5 项（首页/审批/设备/工单/档案）
       await page.goto('/');
       await assertBottomNav(page, `${vp.width}px 首页`);
       const hrefs = await page.locator('nav.bottom-nav a').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
