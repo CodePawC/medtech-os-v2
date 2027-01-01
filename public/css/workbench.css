@@ -1,0 +1,96 @@
+/* 工作台样式（UI 2.0「临床数据台」）：home.eta 专用，仅工作台模式加载（匿名/mustChangePassword 不加载）。
+ * 由 workbench.css 后加载覆盖 approvals.css 的旧 .workbench-* 规则；触控热区 ≥44px；Chrome 109 兼容。 */
+
+/* ---- 页头：一行（左 工作台 + 已登录姓名，右 退出登录） ---- */
+.workbench-hero { align-items: center; margin-bottom: var(--space-4); }
+.workbench-hero-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); min-width: 0; }
+.workbench-hero-title h1 { margin: 0; font-size: 1.625rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.workbench-hero-title .lead { margin: 0; color: var(--color-muted); font-size: 0.9375rem; }
+.workbench-hero-title .lead strong { color: var(--color-text); }
+.workbench-hero .hero-actions { margin-left: auto; }
+
+/* ---- KPI 概览条：4 张统计卡（数字 2rem/700 tabular-nums；tone 左侧 4px 色条 + 极浅底） ---- */
+.workbench-stats { padding: var(--space-4) var(--space-5); }
+.workbench-stats h2 { margin-bottom: var(--space-3); color: var(--color-muted); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.04em; }
+.workbench-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.workbench-stat-grid > li { min-width: 0; }
+.workbench-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: var(--touch-min); height: 100%; padding: 16px 20px; border: 1px solid var(--color-border); border-left: 4px solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-surface); box-shadow: var(--shadow-xs); color: var(--color-text); text-decoration: none; transition: box-shadow 0.15s ease, border-color 0.15s ease; }
+
+/* 与 approvals.css 旧规则（tone 类白底 + 4px 主色边）同特异性，此处以更高特异性确保「极浅底 + tone 色条」生效 */
+.panel .workbench-stat.workbench-stat-primary { border-left-color: var(--color-primary); background: var(--color-primary-tint); }
+.panel .workbench-stat.workbench-stat-warn { border-left-color: var(--color-warn); background: var(--color-warn-soft); }
+.panel .workbench-stat.workbench-stat-ok { border-left-color: var(--color-ok); background: var(--color-ok-soft); }
+.panel .workbench-stat.workbench-stat-neutral { border-left-color: var(--color-border); background: var(--color-surface); }
+.panel .workbench-stat:hover { border-top-color: var(--color-border-strong); border-right-color: var(--color-border-strong); border-bottom-color: var(--color-border-strong); box-shadow: var(--shadow-md); }
+.panel .workbench-stat.workbench-stat-primary:hover { border-left-color: var(--color-primary); }
+.panel .workbench-stat.workbench-stat-warn:hover { border-left-color: var(--color-warn); }
+.panel .workbench-stat.workbench-stat-ok:hover { border-left-color: var(--color-ok); }
+.panel .workbench-stat.workbench-stat-neutral:hover { border-left-color: var(--color-border); }
+.workbench-stat-label { color: var(--color-muted); font-size: 0.875rem; font-weight: 600; }
+.workbench-stat-figure { display: flex; align-items: baseline; gap: var(--space-1); }
+.workbench-stat-value { color: var(--color-text); font-size: 2rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.workbench-stat-unit { color: var(--color-muted); font-size: 0.875rem; }
+.workbench-stat-hint { color: var(--color-muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
+
+/* ---- 主体两栏：左 我的待办 + 我发起的；右 通知公告 + 工单池 + 模块入口；底部跨两列 系统状态 ---- */
+.workbench-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.workbench-col { display: grid; gap: var(--space-4); min-width: 0; align-content: start; }
+.workbench-grid .panel { margin-bottom: 0; }
+.workbench-grid .workbench-status { grid-column: 1 / -1; }
+
+/* ---- 我的待办 / 我发起的 ---- */
+.workbench-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+.workbench-head h2 { margin: 0; }
+.workbench-head a { display: inline-flex; align-items: center; min-height: var(--touch-min); font-size: 0.875rem; font-weight: 600; }
+.workbench-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.workbench-item { padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); transition: border-color 0.15s ease, background 0.15s ease; }
+.workbench-item:hover { border-color: var(--color-border-strong); background: var(--color-primary-tint); }
+.workbench-main { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.workbench-title { color: var(--color-text); font-weight: 600; overflow-wrap: anywhere; }
+.workbench-title:hover { color: var(--color-primary); }
+.workbench-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); margin-top: var(--space-1); font-size: 0.8125rem; }
+.workbench-meta a { display: inline-flex; align-items: center; min-height: var(--touch-min); font-weight: 600; }
+
+/* ---- 通知公告 / 工单池：紧凑一行（标题 + 摘要 + 查看全部） ---- */
+.workbench-compact { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); padding: var(--space-2) var(--space-4); }
+.workbench-compact h2 { flex: 0 0 auto; margin: 0; font-size: 0.9375rem; font-weight: 700; }
+.workbench-compact .lead { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 0.9375rem; overflow-wrap: anywhere; }
+.workbench-compact .workbench-more { display: inline-flex; align-items: center; min-height: var(--touch-min); margin-left: auto; font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+
+/* ---- 模块入口：2 列磁贴（浅色底、左对齐、主色细条、hover 主色描边；保留 a.button 语义与 15 项顺序） ---- */
+.workbench-entries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.workbench-entries a.button { display: inline-flex; align-items: center; justify-content: flex-start; gap: var(--space-2); width: 100%; min-width: 0; min-height: var(--touch-min); padding: 6px var(--space-3); border-color: var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); box-shadow: none; color: var(--color-text); font-weight: 600; line-height: 1.35; text-align: left; overflow-wrap: anywhere; transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease; }
+.workbench-entries a.button::before { content: ""; flex: none; width: 3px; height: 16px; border-radius: var(--radius-pill); background: var(--color-primary); }
+.workbench-entries a.button:hover { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-primary-strong); box-shadow: none; }
+
+/* 空态链接与系统状态内链在移动端保持 ≥44px 热区（e2e assertTouchTargets 仅扫 main a.button/button/input/select/textarea） */
+.workbench-grid .empty a { display: inline-flex; align-items: center; min-height: var(--touch-min); }
+.workbench-status .card a { display: inline-flex; align-items: center; min-height: var(--touch-min); }
+
+/* ---- 系统状态（折叠，跨两列置底） ---- */
+.workbench-status summary { display: flex; align-items: center; min-height: var(--touch-min); padding: var(--space-2) 0; font-size: 1.0625rem; font-weight: 700; cursor: pointer; }
+.workbench-status[open] summary { margin-bottom: var(--space-2); }
+
+.workbench-status .lead,
+.workbench-status .checklist { margin-top: var(--space-3); }
+.workbench-cards { margin-top: var(--space-4); margin-bottom: 0; }
+
+/* ---- 响应式：≥1200 两栏；≤1100 KPI 2 列；≤768 移动端单列（与 tokens.css 单断点一致） ---- */
+@media (min-width: 1200px) {
+  .workbench-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+}
+
+@media (max-width: 1100px) {
+  .workbench-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 768px) {
+  .workbench-hero { align-items: stretch; }
+  .workbench-hero-title h1 { font-size: 1.5rem; }
+  .workbench-hero .hero-actions { margin-left: 0; }
+  .workbench-stats { padding: var(--space-3); }
+  .workbench-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .workbench-stat { padding: 12px 14px; }
+  .workbench-stat-value { font-size: 2rem; }
+  .workbench-entries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
