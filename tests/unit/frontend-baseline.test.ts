@@ -76,10 +76,9 @@ describe('S4 布局与模板基线', () => {
   });
 
   it('base.eta：不再引用已合并的 approval-forms.css；保留 3 个外链 defer 脚本与条件模块 CSS 槽（含 workbenchCss）', () => {
-    expect(base).not.toContain('approvalFormsCss');
-    expect(base).not.toContain('approval-forms.css');
-    for (const slot of ['approvalsCss', 'masterDataCss', 'equipmentCss', 'nonMedicalCss', 'terminalsCss', 'fixedAssetsCss', 'noticesCss', 'workordersCss', 'incentiveCss', 'usersCss', 'workbenchCss']) expect(base, `缺少 CSS 槽 ${slot}`).toContain(`it.assets.${slot}`);
-    for (const slot of ['nonMedicalCss', 'terminalsCss', 'fixedAssetsCss', 'workbenchCss']) {
+    expect(base).not.toContain('approvalFormsCss'); expect(base).not.toContain('approval-forms.css');
+    for (const slot of ['approvalsCss', 'masterDataCss', 'equipmentCss', 'nonMedicalCss', 'terminalsCss', 'fixedAssetsCss', 'ledgerCss', 'noticesCss', 'workordersCss', 'incentiveCss', 'usersCss', 'workbenchCss']) expect(base, `缺少 CSS 槽 ${slot}`).toContain(`it.assets.${slot}`);
+    for (const slot of ['nonMedicalCss', 'terminalsCss', 'fixedAssetsCss', 'ledgerCss', 'workbenchCss']) {
       expect(base).toContain(`<% if (it.assets.${slot}) { %>`); expect(base).toContain(`<link rel="stylesheet" href="<%= it.assets.${slot} %>">`);
     }
     expect(base.split(/<script\b/i).length - 1).toBe(3);
@@ -89,7 +88,7 @@ describe('S4 布局与模板基线', () => {
     const dir = 'server/views/pages';
     const pages = readdirSync(dir).filter((f) => f.endsWith('.eta'));
     expect(pages.length).toBeGreaterThanOrEqual(19);
-    for (const f of [...pages.map((p) => join(dir, p)), 'server/views/layouts/base.eta', 'server/views/layouts/auth.eta', 'server/views/partials/form-error.eta', 'server/views/partials/pagination.eta', 'server/views/partials/tabs.eta', 'server/views/partials/filter-field.eta', 'server/views/partials/filter-select.eta', 'server/views/partials/empty-state.eta', 'server/views/partials/brand-logo.eta']) {
+    for (const f of [...pages.map((p) => join(dir, p)), 'server/views/layouts/base.eta', 'server/views/layouts/auth.eta', 'server/views/partials/form-error.eta', 'server/views/partials/pagination.eta', 'server/views/partials/tabs.eta', 'server/views/partials/filter-field.eta', 'server/views/partials/filter-select.eta', 'server/views/partials/empty-state.eta', 'server/views/partials/brand-logo.eta', ...readdirSync('server/views/partials').filter((p) => p.startsWith('ledger-')).map((p) => join('server/views/partials', p))]) {
       const src = read(f);
       expect(src, `${f}: 内联 script`).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i);
       expect(src, `${f}: 内联 style 块`).not.toMatch(/<style\b/i);
@@ -108,6 +107,8 @@ describe('S4 布局与模板基线', () => {
     expect(read('server/views/partials/filter-field.eta')).toContain('placeholder="<%= it.field.placeholder %>"');
     expect(read('server/views/partials/filter-select.eta')).toContain('<option value="<%= opt.value %>"');
     expect(read('server/views/partials/empty-state.eta')).toContain('class="empty"');
+    // P8-1 台账公共 partial（详细渲染断言见 tests/unit/shared-ledger-partials.test.ts）：表格结构 + 批量条不输出 form
+    expect(read('server/views/partials/ledger-table.eta')).toContain('ledger-table-wrap'); expect(read('server/views/partials/ledger-batch-bar.eta')).not.toContain('<form');
   });
 
   it('表单模板动态属性使用条件块（不再用反引号拼接属性，避免 Eta 转义为 &quot;）', () => {
