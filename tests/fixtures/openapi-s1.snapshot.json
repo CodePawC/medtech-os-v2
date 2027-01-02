@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.18.0"
+    "version": "0.19.0"
   },
   "paths": {
     "/": {
@@ -5764,6 +5764,24 @@
           "terminals"
         ],
         "summary": "驳回变动单（pending→rejected；设备不变更）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/export": {
+      "get": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "终端台账 CSV 导出（同列表筛选口径 q/类型/分类/科室/状态，不分页；UTF-8 BOM + 公式注入清洗 + attachment 下载头）",
         "responses": [
           "200",
           "400",

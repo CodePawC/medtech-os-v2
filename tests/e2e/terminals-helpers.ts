@@ -5,6 +5,7 @@
  * - 清理顺序遵循 FK：terminal_inventory_items → terminal_inventories → terminal_changes → terminal_devices_history →
  *   terminal_devices → terminal_intake_batches → staff → suppliers → departments → audit/outbox/idempotency → auth_sessions/user_roles/users。
  */
+import { readFile } from 'node:fs/promises';
 import { expect, type Page } from '@playwright/test';
 import pg from 'pg';
 import { hashPassword } from '../../server/modules/auth/password.js';
@@ -137,4 +138,47 @@ export async function logout(page: Page): Promise<void> {
 /** 页面状态徽标（.lead .badge）文本。 */
 export function statusBadge(page: Page): ReturnType<Page['locator']> {
   return page.locator('.lead .badge');
+}
+
+/** 终端 CSV 导出 24 列表头（与 shared/csv 输出一致，带引号）。 */
+export const TERMINALS_CSV_HEADER =
+  '"资产编码","设备名称","设备分类","设备类型","使用科室","供应商","责任人","状态","主机名","IP 地址","MAC 地址","操作系统","规格","规格型号","序列号","生产厂家","存放位置","采购金额","采购日期","保修截止日期","入库批次号","备注","版本","更新时间"';
+
+/** 列表合计条（与筛选同口径）+ CSV 导出（真实浏览器下载）：保留当前筛选参数，响应头与正文符合 shared/csv 契约。 */
+export async function assertSummaryAndCsvExport(
+  page: Page,
+  codes: { readonly dev1: string; readonly bulkA: string; readonly bulkB: string },
+): Promise<void> {
+  // 当前库内 3 台：DEV1 5200.00 + 批量 3200.00 + 1500.50 = 9900.50
+  const listSummaryRes = await page.goto('/terminals');
+  expect(listSummaryRes?.status()).toBe(200);
+  await expect(page.locator('[data-testid="terminals-summary"]')).toContainText('共 3 条 · 采购金额合计 ¥9900.50');
+  await expect(page.locator('[data-testid="terminals-summary"]')).toContainText('非处置 3 台');
+  await page.goto('/terminals?q=' + encodeURIComponent(codes.bulkA));
+  await expect(page.locator('[data-testid="terminals-summary"]')).toContainText('共 1 条 · 采购金额合计 ¥3200.00');
+  await expect(page.locator(`a[href="/api/v2/terminals/export?q=${encodeURIComponent(codes.bulkA)}"]`)).toBeVisible();
+
+  const exportListRes = await page.goto('/terminals', { waitUntil: 'domcontentloaded' });
+  expect(exportListRes?.status()).toBe(200);
+  await expect(page.locator('a[href="/api/v2/terminals/export"]')).toHaveText('导出 CSV');
+  await page.goto('/terminals?status=in_stock', { waitUntil: 'domcontentloaded' });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.click('a[href="/api/v2/terminals/export?status=in_stock"]'),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^terminals-\d{8}-\d{4}\.csv$/);
+  const csv = await readFile(await download.path(), 'utf8');
+  expect(csv.startsWith('\uFEFF')).toBe(true);
+  expect(csv).toContain(TERMINALS_CSV_HEADER);
+  expect(csv).toContain(codes.bulkA);
+  expect(csv).toContain(codes.bulkB);
+  expect(csv).not.toContain(codes.dev1);
+  expect(csv).toContain('"3200.00"');
+  expect(csv).toContain('"1500.50"');
+  const exportRes = await page.request.get('/api/v2/terminals/export?status=in_stock');
+  expect(exportRes.status()).toBe(200);
+  expect(exportRes.headers()['content-type']).toBe('text/csv; charset=utf-8');
+  expect(exportRes.headers()['content-disposition']).toContain('attachment');
+  expect(exportRes.headers()['cache-control']).toBe('no-store');
+  expect(exportRes.headers()['x-content-type-options']).toBe('nosniff');
 }

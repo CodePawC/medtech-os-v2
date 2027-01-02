@@ -7,6 +7,7 @@ import type pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { AppError, ERROR_CODES } from '../../shared/errors.js';
 import { HTTP_STATUS } from '../../config/constants.js';
+import { toCsv, csvDownloadHeaders, csvFilename } from '../../shared/csv.js';
 import type { RequestPrincipal } from '../../shared/request-auth.js';
 import * as repo from './repository.js';
 import {
@@ -15,7 +16,7 @@ import {
   TerminalDeviceCommands,
   TerminalInventoryCommands,
 } from './commands.js';
-import { toBatchView, toChangeView, toHistoryView, toInventoryItemView, toInventoryView, toTerminalView } from './view-model.js';
+import { TERMINALS_CSV_HEADERS, terminalCsvRow, toBatchView, toChangeView, toHistoryView, toInventoryItemView, toInventoryView, toTerminalView } from './view-model.js';
 import type { BroadcastFn, CommandDeps, RequestCtx, TerminalsListResult, TerminalsWriteOutcome } from './types.js';
 import type { TerminalsServiceSsr } from './ssr-types.js';
 import { installSsrMethods } from './service-ssr.js';
@@ -24,6 +25,7 @@ import type {
   CreateTerminalBody,
   CreateTerminalChangeBody,
   CreateTerminalInventoryBody,
+  ExportTerminalsQuery,
   ListTerminalBatchesQuery,
   ListTerminalChangesQuery,
   ListTerminalInventoriesQuery,
@@ -46,6 +48,13 @@ export interface TerminalsServiceOptions {
 }
 
 export type { TerminalsListResult, TerminalsWriteOutcome };
+
+/** CSV 导出结果：正文（UTF-8 BOM + CRLF）、下载响应头与行数（不含表头）。 */
+export interface TerminalsCsvExport {
+  readonly body: string;
+  readonly headers: Record<string, string>;
+  readonly rowCount: number;
+}
 
 /**
  * SSR 方法由 service-ssr.ts 在模块加载时混入 TerminalsService.prototype（构造签名不变、不访问 DB）。
@@ -126,6 +135,24 @@ export class TerminalsService {
       departmentId: query.departmentId,
       status: query.status,
     });
+  }
+
+  /**
+   * 终端设备台账 CSV 导出（GET /api/v2/terminals/export）：
+   * 与列表相同筛选口径（q/deviceType/categoryId/departmentId/status）与排序（updated_at DESC, id DESC），不分页；
+   * 使用公共 shared/csv：sanitizeCell 防公式注入 + 引号转义 + UTF-8 BOM + CRLF + RFC 5987 下载头。
+   */
+  async exportTerminals(query: ExportTerminalsQuery, now: Date = new Date()): Promise<TerminalsCsvExport> {
+    const rows = await repo.listTerminalsForExport(this.db(), {
+      q: query.q,
+      deviceType: query.deviceType,
+      categoryId: query.categoryId,
+      departmentId: query.departmentId,
+      status: query.status,
+    });
+    const body = toCsv(TERMINALS_CSV_HEADERS, rows.map(terminalCsvRow));
+    const headers = csvDownloadHeaders(csvFilename('terminals', now));
+    return { body, headers, rowCount: rows.length };
   }
 
   async get(id: string): Promise<TerminalDeviceView> {

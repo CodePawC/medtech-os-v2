@@ -25,6 +25,7 @@ import type { TerminalBatchRow } from './repository-batch.js';
 import type { TerminalChangeRow } from './repository-change.js';
 import type { TerminalDeviceRow, TerminalHistoryRow } from './repository-device.js';
 import type { TerminalInventoryItemRow, TerminalInventoryRow } from './repository-inventory.js';
+import type { CsvCell } from '../../shared/csv.js';
 import type {
   TerminalBatchView,
   TerminalChangeView,
@@ -89,6 +90,66 @@ export function inventoryStatusLabel(status: string): string {
 
 export function inventoryResultLabel(result: string): string {
   return (TERMINAL_INVENTORY_RESULT_LABELS as Record<string, string>)[result] ?? result;
+}
+
+// ================= CSV 导出列（终端设备台账） =================
+
+/** 终端设备台账 CSV 导出表头（顺序与 terminalCsvRow 一一对应；单元格清洗由 shared/csv 统一处理）。 */
+export const TERMINALS_CSV_HEADERS = [
+  '资产编码',
+  '设备名称',
+  '设备分类',
+  '设备类型',
+  '使用科室',
+  '供应商',
+  '责任人',
+  '状态',
+  '主机名',
+  'IP 地址',
+  'MAC 地址',
+  '操作系统',
+  '规格',
+  '规格型号',
+  '序列号',
+  '生产厂家',
+  '存放位置',
+  '采购金额',
+  '采购日期',
+  '保修截止日期',
+  '入库批次号',
+  '备注',
+  '版本',
+  '更新时间',
+] as const;
+
+/** 终端设备行 → CSV 单元格（金额无值输出空串；日期 YYYY-MM-DD；状态/设备类型输出中文文案；公式注入清洗由 toCsv/sanitizeCell 负责）。 */
+export function terminalCsvRow(r: TerminalDeviceRow): CsvCell[] {
+  return [
+    r.asset_code,
+    r.name,
+    r.category_name ?? r.category_id,
+    deviceTypeLabel(r.device_type),
+    r.department_name ?? '',
+    r.supplier_name ?? '',
+    r.responsible_staff_name ?? '',
+    statusLabel(r.status),
+    r.hostname,
+    r.ip_address,
+    r.mac_address,
+    r.os_name,
+    r.spec,
+    r.model,
+    r.serial_no,
+    r.manufacturer,
+    r.location,
+    r.purchase_amount ?? '',
+    r.purchased_at ? formatDate(r.purchased_at) : '',
+    r.warranty_until ? formatDate(r.warranty_until) : '',
+    r.intake_batch_no ?? '',
+    r.remark,
+    r.version,
+    formatDateTime(r.updated_at),
+  ];
 }
 
 export function toTerminalView(r: TerminalDeviceRow): TerminalDeviceView {

@@ -86,8 +86,16 @@ export interface TerminalListFilter {
   readonly offset: number;
 }
 
-/** 列表筛选 WHERE 构造（listTerminals 与 terminalsSummary 共用，保证合计口径与列表一致）。 */
-function buildListWhere(f: Omit<TerminalListFilter, 'limit' | 'offset'>): { clause: string; params: unknown[] } {
+export interface TerminalWhereFilter {
+  readonly q?: string;
+  readonly deviceType?: string;
+  readonly categoryId?: string;
+  readonly departmentId?: string;
+  readonly status?: string;
+}
+
+/** 列表筛选 WHERE 构造（listTerminals / terminalsSummary / listTerminalsForExport 共用，保证列表、合计、导出口径一致）。 */
+function buildListWhere(f: TerminalWhereFilter): { clause: string; params: unknown[] } {
   const where: string[] = [];
   const params: unknown[] = [];
   const add = (sql: string, value: unknown): void => {
@@ -114,6 +122,16 @@ export async function listTerminals(db: Db, f: TerminalListFilter): Promise<{ ro
     [...params, f.limit, f.offset],
   );
   return { rows: res.rows, total: Number(total.rows[0]?.c ?? 0) };
+}
+
+/**
+ * CSV 导出：与 listTerminals 相同筛选与排序（updated_at DESC, id DESC），不分页；返回全量设备行（含关联名称）。
+ * 与列表/合计条共用 buildListWhere，保证「列表看到什么、导出就是什么」口径一致。
+ */
+export async function listTerminalsForExport(db: Db, f: TerminalWhereFilter): Promise<TerminalDeviceRow[]> {
+  const { clause, params } = buildListWhere(f);
+  const res = await db.query<TerminalDeviceRow>(`${DEVICE_SELECT} ${clause} ORDER BY t.updated_at DESC, t.id DESC`, params);
+  return res.rows;
 }
 
 export interface TerminalSummary {

@@ -149,6 +149,9 @@ describe('terminals page-model：设备子域', () => {
     expect(w.heading).toBe('终端台账');
     expect(w.lead).toContain('共 21 条');
     expect(w.summary).toBeUndefined();
+    expect(w.extraLinks).toEqual([
+      { href: '/api/v2/terminals/export?q=PC&deviceType=desktop&categoryId=term_desktop&departmentId=DEP-ABCDEF123456&status=in_use', label: '导出 CSV' },
+    ]);
     expect(w.filters.map((f) => f.name)).toEqual(['q', 'deviceType', 'categoryId', 'departmentId', 'status']);
     expect(w.filters[0]).toMatchObject({ value: 'PC', type: 'search' });
     expect(w.filters[1]!.options.find((o) => o.selected)?.value).toBe('desktop');
@@ -164,6 +167,7 @@ describe('terminals page-model：设备子域', () => {
 
     const r = buildDeviceListVm({ rows: [], total: 0, filter: {}, page: 1, pageSize: 20, opts: OPTIONS, canWrite: false, principalName: 'it_viewer' });
     expect(r.createHref).toBe('');
+    expect(r.extraLinks).toEqual([{ href: '/api/v2/terminals/export', label: '导出 CSV' }]);
     expect(r.cards).toEqual([]);
     expect(r.filters[1]!.options[0]).toMatchObject({ value: '', label: '全部类型', selected: true });
     expect(listCardFromRow({ ...DEVICE, departmentName: null, responsibleStaffName: null, ipAddress: '', location: '' }).kv[1]!.value).toBe('—');
@@ -258,8 +262,9 @@ describe('terminals page-model：批次 / 变动单 / 盘点单子域', () => {
   });
 
   it('buildDeviceListVm 合计条与 buildBatchDetailVm 批量入库表单：仅草稿+可写展示；回填 rowsText 保留其他字段', () => {
-    const w = buildDeviceListVm({ rows: [DEVICE], total: 3, filter: { status: 'in_use' }, page: 1, pageSize: 20, opts: OPTIONS, canWrite: false, principalName: 'it_viewer', summary: { total: 3, activeCount: 2, totalAmount: '15600.5' } });
+    const w = buildDeviceListVm({ rows: [DEVICE], total: 3, filter: { status: 'in_use', q: '' }, page: 1, pageSize: 20, opts: OPTIONS, canWrite: false, principalName: 'it_viewer', summary: { total: 3, activeCount: 2, totalAmount: '15600.5' } });
     expect(w.summary).toEqual({ total: 3, activeCount: 2, totalAmountLabel: '¥15600.50', text: '共 3 条 · 采购金额合计 ¥15600.50' });
+    expect(w.extraLinks[0]?.href).toBe('/api/v2/terminals/export?status=in_use');
     expect(buildDeviceListVm({ rows: [], total: 0, filter: {}, page: 1, pageSize: 20, opts: OPTIONS, canWrite: false, principalName: 'v', summary: { total: 0, activeCount: 0, totalAmount: '0' } }).summary?.text).toBe('共 0 条 · 采购金额合计 ¥0.00');
     const detail = buildBatchDetailVm({ batch: BATCH, devices: [], canWrite: true, key: 'k-intake' });
     expect(detail.intakeForm).toMatchObject({ action: `/terminals/intake-batches/${BATCH.id}/intake`, expectedVersion: BATCH.version, idempotencyKey: 'k-intake-intake', rowsText: '', submitLabel: '批量入库' });

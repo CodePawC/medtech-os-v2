@@ -77,6 +77,11 @@ export function buildDeviceListVm(input: {
     { name: 'departmentId', label: '科室', type: 'select', value: input.filter.departmentId ?? '', placeholder: '', options: rowsOptions(input.opts.departments, input.filter.departmentId ?? '', '全部科室') },
     { name: 'status', label: '状态', type: 'select', value: input.filter.status ?? '', placeholder: '', options: enumOptions(TERMINAL_STATUSES, TERMINAL_STATUS_LABELS, input.filter.status ?? '', '全部状态') },
   ];
+  const exportParams = new URLSearchParams();
+  for (const [k, v] of Object.entries(input.filter)) {
+    if (v !== undefined && v !== '') exportParams.set(k, v);
+  }
+  const exportQs = exportParams.toString();
   return {
     backHref: '/',
     backLabel: '工作台',
@@ -86,7 +91,7 @@ export function buildDeviceListVm(input: {
     createHref: input.canWrite ? '/terminals/new' : '',
     createLabel: '新增终端设备',
     subnav: terminalsSubnav('devices'),
-    extraLinks: [],
+    extraLinks: [{ href: `/api/v2/terminals/export${exportQs ? `?${exportQs}` : ''}`, label: '导出 CSV' }],
     filterAction: '/terminals',
     filters,
     emptyText: '暂无符合条件的终端设备。',

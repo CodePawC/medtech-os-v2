@@ -12,6 +12,7 @@ import {
   assertTouchTargets,
   assertCleanHtml,
   assertCsp,
+  assertSummaryAndCsvExport,
   trackConsoleErrors,
   DEPT_ID,
   STAFF_ID,
@@ -26,7 +27,8 @@ import {
  * 3) 批次：新建草稿批次 → 详情（草稿）→ 第二台设备挂草稿批次 → 批次关联设备 1 台 → 完成批次（重算数量/金额）→ 已完成无动作；
  * 4) 变动单：从设备详情发起（?deviceId= 预选，送修）→ 详情（待审批 三动作）→ 批准（同事务设备→维修中 + 履历 变更单执行 v4）；
  * 5) 盘点单：新建（不选科室）→ 开始盘点（生成明细）→ 登记一条 账实相符 → 完成盘点（已完成、明细只读）；
- * 6) viewer 只读（无新建/编辑/动作表单，/new 403，只读提示可见）；auditor 只读；
+ * 6) viewer 只读（无新建/编辑/动作表单，/new 403，只读提示可见；有导出 CSV 链接且可下载）；auditor 只读；
+ *    CSV 导出：列表「导出 CSV」链接保留筛选参数，下载响应头/BOM/列/筛选口径符合 shared/csv 契约；
  * 7) 360/390 视口：设备/批次/变动/盘点各列表、新建、详情、编辑无横向溢出、控件热区 ≥44px；
  * 8) 无内联脚本、无 hx-on、无 hx-vals="js:"、无内联 style，CSP 无 unsafe，控制台零错误（过滤预期 403/422）；
  * 9) 测试前后清理夹具用户/科室/员工/供应商/终端七表/审计/outbox/幂等键。
@@ -209,14 +211,8 @@ test.describe('P4 终端台账（engineer 设备/批次/变动单/盘点单全�
     await expect(page.locator('.lead .muted')).toContainText('版本 v2');
     await assertCleanHtml(page, '/terminals/intake-batches/:id');
 
-    // ---- 列表合计条（与筛选同口径）：共 N 条 · 采购金额合计 ¥X ----
-    // 当前库内 3 台：DEV1 5200.00 + 批量 3200.00 + 1500.50 = 9900.50
-    const listSummaryRes = await page.goto('/terminals');
-    expect(listSummaryRes?.status()).toBe(200);
-    await expect(page.locator('[data-testid="terminals-summary"]')).toContainText('共 3 条 · 采购金额合计 ¥9900.50');
-    await expect(page.locator('[data-testid="terminals-summary"]')).toContainText('非处置 3 台');
-    await page.goto('/terminals?q=' + encodeURIComponent(bulkCodeA));
-    await expect(page.locator('[data-testid="terminals-summary"]')).toContainText('共 1 条 · 采购金额合计 ¥3200.00');
+    // ---- 列表合计条（与筛选同口径）+ CSV 导出（真实浏览器下载；保留筛选参数，响应头与正文符合 shared/csv 契约） ----
+    await assertSummaryAndCsvExport(page, { dev1: DEV1_CODE, bulkA: bulkCodeA, bulkB: bulkCodeB });
     await page.goto(batchUrl);
 
     // ---- 第二台设备挂草稿批次 → 批次详情关联设备 3 台（批量 2 + 手工 1）→ 完成批次 ----
@@ -354,6 +350,11 @@ test.describe('P4 终端台账（engineer 设备/批次/变动单/盘点单全�
     expect(vList?.status()).toBe(200);
     assertCsp(vList, 'viewer /terminals');
     await expect(page.locator('a.button[href="/terminals/new"]')).toHaveCount(0);
+    await expect(page.locator('a[href="/api/v2/terminals/export"]')).toBeVisible();
+    const viewExport = await page.request.get('/api/v2/terminals/export');
+    expect(viewExport.status()).toBe(200);
+    expect(viewExport.headers()['content-type']).toBe('text/csv; charset=utf-8');
+    expect(await viewExport.text()).toContain(DEV1_CODE);
     await expect(page.locator('article.terminals-card').first()).toBeVisible();
     await expect(page.locator('article.terminals-card a.button.button-secondary')).toHaveCount(0);
     for (const path of ['/terminals/new', '/terminals/intake-batches/new', '/terminals/changes/new', '/terminals/inventories/new']) {

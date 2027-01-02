@@ -6,9 +6,10 @@ import { PERMISSIONS } from '../../server/shared/rbac.js';
 import { byPermission, eps, type MatrixEndpoint } from './permission-matrix-base.js';
 
 export const TERMINALS_MATRIX: readonly MatrixEndpoint[] = [
-  // ---- 终端台账：API（25 条：设备 6 + 批次 6 + 变动单 6 + 盘点 7）----
+  // ---- 终端台账：API（26 条：设备 7 + 批次 6 + 变动单 6 + 盘点 7）----
   ...eps(PERMISSIONS.TERMINAL_READ, true, byPermission(PERMISSIONS.TERMINAL_READ), [
     'GET /api/v2/terminals',
+    'GET /api/v2/terminals/export',
     'GET /api/v2/terminals/:id',
     'GET /api/v2/terminals/:id/history',
     'GET /api/v2/terminals/intake-batches',
