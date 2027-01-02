@@ -131,7 +131,7 @@ test.describe('P7-E 医械合计条 / CSV 导出 / 二维码标牌打印页', ()
     await expect(page.locator('h1')).toHaveText('设备台账');
     await expect(page.locator('a.button[href="/equipment/new"]')).toBeVisible();
     await assertCleanHtml(page, '/equipment');
-    // 空库时合计条也显示 ¥0.00
+    // 列表页始终展示合计条与「导出 CSV」入口（不假设空库，避免与同库其他 e2e 夹具互相影响）
     await expect(page.locator('main')).toContainText('采购金额合计');
     await expect(page.locator('a.button[href="/api/v2/equipment/export"]')).toBeVisible();
 
@@ -154,25 +154,25 @@ test.describe('P7-E 医械合计条 / CSV 导出 / 二维码标牌打印页', ()
     const equipmentId = /\/equipment\/(EQ-[A-Za-z0-9_-]+)/.exec(detailUrl)?.[1] ?? '';
     expect(equipmentId).not.toBe('');
 
-    // ---- 列表：合计条（共 1 条 · 采购金额合计 ¥56000.00）与带筛选导出链接 ----
-    await page.goto('/equipment');
+    // ---- 列表：用本夹具唯一资产编码 q 限定范围，断言合计条与带筛选导出链接 ----
+    await page.goto(`/equipment?q=${ASSET_CODE}`);
     await expect(page.locator('main')).toContainText('共 1 条');
     await expect(page.locator('main')).toContainText('采购金额合计 ¥56000.00');
-    await expect(page.locator('a.button[href="/api/v2/equipment/export"]')).toBeVisible();
+    await expect(page.locator(`a.button[href="/api/v2/equipment/export?q=${ASSET_CODE}"]`)).toBeVisible();
     await expect(page.locator(`article.equipment-card a.equipment-title-link[href="/equipment/${equipmentId}"]`)).toBeVisible();
 
-    // 按状态筛选：合计条随筛选变化；导出链接带 status 不带 page/pageSize
-    await page.goto('/equipment?status=in_stock');
+    // 按状态筛选：合计条随筛选变化；导出链接带 q+status，不带 page/pageSize
+    await page.goto(`/equipment?q=${ASSET_CODE}&status=in_stock`);
     await expect(page.locator('main')).toContainText('共 0 条');
     await expect(page.locator('main')).toContainText('采购金额合计 ¥0.00');
-    await expect(page.locator('a.button[href="/api/v2/equipment/export?status=in_stock"]')).toBeVisible();
-    await page.goto('/equipment?status=in_use');
+    await expect(page.locator(`a.button[href="/api/v2/equipment/export?q=${ASSET_CODE}&status=in_stock"]`)).toBeVisible();
+    await page.goto(`/equipment?q=${ASSET_CODE}&status=in_use&page=2&pageSize=10`);
     await expect(page.locator('main')).toContainText('共 1 条');
     await expect(page.locator('main')).toContainText('采购金额合计 ¥56000.00');
-    await expect(page.locator('a.button[href="/api/v2/equipment/export?status=in_use"]')).toBeVisible();
+    await expect(page.locator(`a.button[href="/api/v2/equipment/export?q=${ASSET_CODE}&status=in_use"]`)).toBeVisible();
 
-    // ---- CSV 导出：带会话 cookie GET 导出链接（含筛选） ----
-    const csvRes = await page.request.get('/api/v2/equipment/export?status=in_use');
+    // ---- CSV 导出：带会话 cookie GET 导出链接（q+status 筛选，恰好表头 + 本设备 1 行） ----
+    const csvRes = await page.request.get(`/api/v2/equipment/export?q=${ASSET_CODE}&status=in_use`);
     expect(csvRes.status()).toBe(200);
     expect(csvRes.headers()['content-type']).toBe('text/csv; charset=utf-8');
     expect(csvRes.headers()['content-disposition']).toContain('attachment; filename="medical-equipment-');
