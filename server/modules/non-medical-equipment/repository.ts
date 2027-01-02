@@ -84,7 +84,17 @@ export interface ListFilter {
   readonly offset: number;
 }
 
-export async function listEquipment(db: Db, f: ListFilter): Promise<{ rows: EquipmentRow[]; total: number }> {
+export type EquipmentFilter = Omit<ListFilter, 'limit' | 'offset'>;
+
+export interface EquipmentWhereFilter {
+  readonly q?: string;
+  readonly categoryId?: string;
+  readonly departmentId?: string;
+  readonly status?: string;
+}
+
+/** 设备列表 / 合计条共用 WHERE 构造（返回子句与参数数组，$n 占位从 1 开始）。 */
+export function buildEquipmentWhere(f: EquipmentWhereFilter): { clause: string; params: unknown[] } {
   const where: string[] = [];
   const params: unknown[] = [];
   const add = (sql: string, value: unknown): void => {
@@ -100,12 +110,38 @@ export async function listEquipment(db: Db, f: ListFilter): Promise<{ rows: Equi
     where.push(`(e.asset_code ILIKE $${idx} OR e.name ILIKE $${idx} OR e.model ILIKE $${idx} OR e.serial_no ILIKE $${idx} OR e.manufacturer ILIKE $${idx})`);
   }
   const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+  return { clause, params };
+}
+
+export async function listEquipment(db: Db, f: ListFilter): Promise<{ rows: EquipmentRow[]; total: number }> {
+  const { clause, params } = buildEquipmentWhere(f);
   const total = await db.query<{ c: string }>(`SELECT count(*)::text AS c FROM non_medical_equipment e ${clause}`, params);
   const res = await db.query<EquipmentRow>(
     `${NME_SELECT} ${clause} ORDER BY e.updated_at DESC, e.id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
     [...params, f.limit, f.offset],
   );
   return { rows: res.rows, total: Number(total.rows[0]?.c ?? 0) };
+}
+
+/** 列表合计条：与 listEquipment 相同筛选条件下的设备数量与采购金额合计（无金额按 0 计，空结果 '0.00'）。 */
+export async function equipmentSummary(db: Db, f: EquipmentWhereFilter): Promise<{ totalCount: number; totalAmount: string }> {
+  const { clause, params } = buildEquipmentWhere(f);
+  const res = await db.query<{ c: string; total: string }>(
+    `SELECT count(*)::text AS c, COALESCE(SUM(e.purchase_amount), 0)::numeric(14, 2)::text AS total FROM non_medical_equipment e ${clause}`,
+    params,
+  );
+  const row = res.rows[0];
+  return { totalCount: Number(row?.c ?? 0), totalAmount: String(row?.total ?? '0.00') };
+}
+
+/**
+ * CSV 导出：与 listEquipment 相同筛选与排序（updated_at DESC, id DESC），不分页；返回全量设备行（含关联名称）。
+ * 与合计条共用 buildEquipmentWhere，保证「列表看到什么、导出就是什么」口径一致。
+ */
+export async function listEquipmentForExport(db: Db, f: EquipmentWhereFilter): Promise<EquipmentRow[]> {
+  const { clause, params } = buildEquipmentWhere(f);
+  const res = await db.query<EquipmentRow>(`${NME_SELECT} ${clause} ORDER BY e.updated_at DESC, e.id DESC`, params);
+  return res.rows;
 }
 
 export async function findEquipmentById(db: Db, id: string): Promise<EquipmentRow | undefined> {

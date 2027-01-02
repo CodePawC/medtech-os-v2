@@ -23,6 +23,7 @@ import type {
   InventoryView,
 } from './schema-views.js';
 import { pgDateString } from './command-helpers.js';
+import type { CsvCell } from '../../shared/csv.js';
 
 const SHANGHAI_OFFSET_MS = 8 * 60 * 60 * 1000;
 
@@ -88,6 +89,54 @@ export function inventoryResultLabel(r: string): string {
 /** 当前上海日期（YYYY-MM-DD），用于 SSR 新建批次表单默认验收日期。 */
 export function shanghaiToday(): string {
   return formatDate(new Date());
+}
+
+// ================= CSV 导出列（设备台账） =================
+
+/** 设备台账 CSV 导出表头（顺序与 equipmentCsvRow 一一对应；纯文本，单元格清洗由 shared/csv 统一处理）。 */
+export const EQUIPMENT_CSV_HEADERS = [
+  '资产编码',
+  '设备名称',
+  '设备分类',
+  '使用科室',
+  '供应商',
+  '责任人',
+  '规格型号',
+  '序列号',
+  '生产厂家',
+  '状态',
+  '存放位置',
+  '采购金额',
+  '采购日期',
+  '保修截止日期',
+  '入库批次号',
+  '备注',
+  '版本',
+  '更新时间',
+] as const;
+
+/** 设备行 → CSV 单元格（金额无值输出空串；日期 YYYY-MM-DD；状态输出中文文案；公式注入清洗由 toCsv/sanitizeCell 负责）。 */
+export function equipmentCsvRow(r: EquipmentRow): CsvCell[] {
+  return [
+    r.asset_code,
+    r.name,
+    r.category_name ?? r.category_id,
+    r.department_name ?? '',
+    r.supplier_name ?? '',
+    r.responsible_staff_name ?? '',
+    r.model,
+    r.serial_no,
+    r.manufacturer,
+    statusLabel(r.status),
+    r.location,
+    r.purchase_amount ?? '',
+    r.purchased_at ? formatDate(r.purchased_at) : '',
+    r.warranty_until ? formatDate(r.warranty_until) : '',
+    r.intake_batch_no ?? '',
+    r.remark,
+    r.version,
+    formatDateTime(r.updated_at),
+  ];
 }
 
 export function toEquipmentView(r: EquipmentRow): EquipmentView {

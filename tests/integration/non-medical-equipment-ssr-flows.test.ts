@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createHarness, login, type TestHarness } from './auth-fixture.js';
 import {
+  authHeaders,
   createEquipment,
   getJson,
   nextCode,
@@ -85,11 +86,15 @@ describe('non-medical-equipment SSR：入库批次流程', () => {
     expect(detail.body).toContain('完成批次');
     expect(detail.body).toContain('取消批次');
     expect(detail.body).toContain(`action="${detailUrl}/complete"`);
+    // 草稿批次展示批量入库表单（可写角色）；只读角色不展示表单
+    expect(detail.body).toContain(`action="${detailUrl}/intake"`);
+    expect(detail.body).toContain('name="rowsText"');
 
-    // viewer 详情只读：无完成/取消表单
+    // viewer 详情只读：无完成/取消/批量入库表单
     const viewerDetail = await getPage(detailUrl, ctx.viewer);
     expect(viewerDetail.statusCode).toBe(200);
     expect(viewerDetail.body).not.toContain(`action="${detailUrl}/complete"`);
+    expect(viewerDetail.body).not.toContain(`action="${detailUrl}/intake"`);
 
     // 挂两台设备（API 创建），complete 重算 2 台 / 金额合计
     const e1 = await createEquipment(ctx, { intakeBatchId: id, purchaseAmount: '10000.00' });
@@ -126,6 +131,95 @@ describe('non-medical-equipment SSR：入库批次流程', () => {
     expect(badForm.statusCode, badForm.body).toBe(400);
     expect(badForm.body).toContain('form-error');
     expect(badForm.body).toContain('新建入库批次');
+  });
+
+  it('批次详情批量入库表单：成功 302 写设备/履历/批次聚合；解析失败 400 与重复编码 422 回显 rowsText；缺版本 400；非表单 415；viewer 403；已完成批次无表单', async () => {
+    const batchNo = nextCode('NEB');
+    const created = await postForm(BATCHES, ctx.engineer, {
+      batchNo,
+      supplierId: ctx.supId,
+      departmentId: ctx.depId,
+      intakeDate: '2027-01-11',
+      remark: 'SSR 批量入库批次',
+      _idempotencyKey: '',
+    });
+    const id = idFrom(created, `${BATCHES}/NEB-`);
+    const detailUrl = `${BATCHES}/${id}`;
+    const code1 = nextCode('NME');
+    const code2 = nextCode('NME');
+
+    const intake = await postForm(`${detailUrl}/intake`, ctx.engineer, {
+      rowsText: `${code1}, SSR 批量空调主机, nm_hvac, KFR-120, 120000.50, SN-SSR-1, 2026-01-02, 2028-01-02, 门诊楼 B1, 首批\n${code2}，SSR 批量配电柜，nm_power，GGD-1，88000.00`,
+      expectedVersion: '1',
+      _idempotencyKey: `ssr-nme-intake-${Date.now()}`,
+    });
+    expect(intake.statusCode, intake.body.slice(0, 400)).toBe(302);
+    expect(intake.headers.location).toBe(detailUrl);
+
+    const detail = await getPage(detailUrl, ctx.viewer);
+    expect(detail.statusCode, detail.body).toBe(200);
+    expect(detail.body).toContain(code1);
+    expect(detail.body).toContain(code2);
+    expect(detail.body).toContain('SSR 批量空调主机');
+    expect(detail.body).toContain('SSR 批量配电柜');
+    expect(detail.body).toContain('版本 v2');
+    // 2 台设备 + 合计 ¥208000.50（详情页批次信息与已挂设备表）
+    expect(detail.body).toContain('208000.50');
+    expect(detail.body).toContain('已挂设备（2）');
+
+    const eqRow = await h.pool.query(`SELECT id, intake_batch_id, purchase_amount::text AS amount, status, version FROM non_medical_equipment WHERE asset_code = $1`, [code1]);
+    expect(eqRow.rows[0]).toMatchObject({ intake_batch_id: id, amount: '120000.50', status: 'in_stock', version: 1 });
+    const hist = await h.pool.query(`SELECT action, equipment_version, from_status, to_status, comment FROM non_medical_equipment_history WHERE non_medical_equipment_id = $1`, [eqRow.rows[0].id]);
+    expect(hist.rows).toEqual([{ action: 'create', equipment_version: 1, from_status: null, to_status: 'in_stock', comment: `入库批次 ${batchNo}` }]);
+    const auditBatch = await h.pool.query(`SELECT action, entity_version FROM audit_logs WHERE entity = 'non_medical_equipment_batch' AND entity_id = $1 ORDER BY id`, [id]);
+    expect(auditBatch.rows).toEqual([
+      { action: 'non_medical_equipment_batch.create', entity_version: 1 },
+      { action: 'non_medical_equipment_batch.intake', entity_version: 2 },
+    ]);
+
+    // 解析失败 400：回显 rowsText + 行号
+    const badText = await postForm(`${detailUrl}/intake`, ctx.engineer, { rowsText: 'bad, , Bad', expectedVersion: '2', _idempotencyKey: '' });
+    expect(badText.statusCode, badText.body).toBe(400);
+    expect(badText.headers['content-type']).toContain('text/html');
+    expect(badText.body).toContain('form-error');
+    expect(badText.body).toContain('第 1 行');
+    expect(badText.body).toContain('bad, , Bad');
+
+    // 重复编码（第 2 行）整批回滚 422：回显 rowsText，第 1 行未落库
+    const freshCode = nextCode('NME');
+    const dupText = `${freshCode}, 好设备, nm_hvac\n${code1}, 重复设备, nm_hvac`;
+    const dup = await postForm(`${detailUrl}/intake`, ctx.engineer, { rowsText: dupText, expectedVersion: '2', _idempotencyKey: '' });
+    expect(dup.statusCode, dup.body).toBe(422);
+    expect(dup.body).toContain('form-error');
+    expect(dup.body).toContain('第 2 行');
+    expect(dup.body).toContain(code1);
+    const cnt = await h.pool.query(`SELECT count(*)::int AS c FROM non_medical_equipment WHERE asset_code = $1`, [freshCode]);
+    expect(cnt.rows[0].c).toBe(0);
+    const stillV2 = await h.pool.query(`SELECT version, item_count FROM non_medical_equipment_intake_batches WHERE id = $1`, [id]);
+    expect(stillV2.rows[0]).toEqual({ version: 2, item_count: 2 });
+
+    // 缺少 expectedVersion 400 回显
+    const noVer = await postForm(`${detailUrl}/intake`, ctx.engineer, { rowsText: `${nextCode('NME')}, 设备, nm_hvac` });
+    expect(noVer.statusCode, noVer.body).toBe(400);
+    expect(noVer.body).toContain('form-error');
+    expect(noVer.body).toContain('expectedVersion');
+
+    // 非表单 415；viewer 403；不存在批次 POST → 404 提示页
+    const jsonIntake = await h.app.inject({ method: 'POST', url: `${detailUrl}/intake`, headers: { ...authHeaders(ctx.engineer), 'content-type': 'application/json' }, payload: { rowsText: `${nextCode('NME')}, A, nm_hvac`, expectedVersion: 2 } });
+    expect(jsonIntake.statusCode).toBe(415);
+    expect(jsonIntake.headers['content-type']).toContain('text/plain');
+    expect((await postForm(`${detailUrl}/intake`, ctx.viewer, { rowsText: `${nextCode('NME')}, 设备, nm_hvac`, expectedVersion: '2' })).statusCode).toBe(403);
+    const nf = await postForm(`${BATCHES}/NEB-00000000000000000000/intake`, ctx.engineer, { rowsText: `${nextCode('NME')}, 设备, nm_hvac`, expectedVersion: '1' });
+    expect(nf.statusCode, nf.body).toBe(404);
+    expect(nf.headers['content-type']).toContain('text/html');
+
+    // 完成批次后：无批量入库表单，显示不可入库提示
+    const done = await postForm(`${detailUrl}/complete`, ctx.engineer, { expectedVersion: '2', comment: 'SSR 完成', _idempotencyKey: '' });
+    expect(done.statusCode, done.body).toBe(302);
+    const doneDetail = await getPage(detailUrl, ctx.engineer);
+    expect(doneDetail.statusCode).toBe(200);
+    expect(doneDetail.body).not.toContain(`action="${detailUrl}/intake"`);
+    expect(doneDetail.body).toContain('当前批次状态不可批量入库');
   });
 });
 

@@ -87,6 +87,15 @@ export const batchActionFormSchema = z
   .strict();
 export type BatchActionForm = z.infer<typeof batchActionFormSchema>;
 
+export const batchIntakeFormSchema = z
+  .object({
+    rowsText: z.string().max(60000).default(''),
+    expectedVersion: versionField,
+    _idempotencyKey: idemField,
+  })
+  .strict();
+export type BatchIntakeForm = z.infer<typeof batchIntakeFormSchema>;
+
 // ================= 设备变动单表单 / 决策 =================
 
 export const changeFormSchema = z

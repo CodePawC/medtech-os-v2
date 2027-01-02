@@ -248,4 +248,65 @@ describe('non-medical-equipment SSR：设备表单、编辑与状态变更', () 
     expect(notForm.statusCode).toBe(415);
     expect(notForm.headers['content-type']).toContain('text/plain');
   });
+
+  it('设备列表合计条：按当前筛选口径显示共 N 条与金额合计（全量/分类/状态/搜索/无结果 ¥0.00）；分页与合计互不影响', async () => {
+    const tag = nextCode('NME-SUM');
+    const mk = async (name: string, categoryId: string, status: string, purchaseAmount: string) => {
+      const res = await postForm(BASE, ctx.engineer, equipmentFields(nextCode('NME'), { name: `${tag} ${name}`, categoryId, status, purchaseAmount }));
+      expect(res.statusCode, res.body).toBe(302);
+    };
+    await mk('暖通一', 'nm_hvac', 'in_stock', '10000.10');
+    await mk('暖通二', 'nm_hvac', 'in_use', '2000.20');
+    await mk('强电一', 'nm_power', 'in_stock', '500.70');
+
+    const all = await getPage(`${BASE}?q=${encodeURIComponent(tag)}`, ctx.viewer);
+    expect(all.statusCode, all.body).toBe(200);
+    expect(all.body).toContain('共 <strong>3</strong> 条 · 金额合计 <strong>¥12501.00</strong>');
+
+    const hvac = await getPage(`${BASE}?q=${encodeURIComponent(tag)}&categoryId=nm_hvac`, ctx.viewer);
+    expect(hvac.statusCode, hvac.body).toBe(200);
+    expect(hvac.body).toContain('共 <strong>2</strong> 条 · 金额合计 <strong>¥12000.30</strong>');
+
+    const inStock = await getPage(`${BASE}?q=${encodeURIComponent(tag)}&status=in_stock`, ctx.viewer);
+    expect(inStock.statusCode, inStock.body).toBe(200);
+    expect(inStock.body).toContain('共 <strong>2</strong> 条 · 金额合计 <strong>¥10500.80</strong>');
+
+    // 分页只影响列表，不影响合计（pageSize=1 时 total 仍为 3，合计仍为全部筛选结果）
+    const paged = await getPage(`${BASE}?q=${encodeURIComponent(tag)}&page=1&pageSize=1`, ctx.viewer);
+    expect(paged.statusCode, paged.body).toBe(200);
+    expect(paged.body).toContain('共 <strong>3</strong> 条 · 金额合计 <strong>¥12501.00</strong>');
+    expect((paged.body.match(/class="card nme-card"/g) ?? []).length).toBe(1);
+
+    const none = await getPage(`${BASE}?q=${encodeURIComponent(`${tag}-NO-SUCH`)}`, ctx.viewer);
+    expect(none.statusCode, none.body).toBe(200);
+    expect(none.body).toContain('共 <strong>0</strong> 条 · 金额合计 <strong>¥0.00</strong>');
+    expect(none.body).toContain('暂无符合条件的非医设备记录');
+  });
+
+  it('设备列表导出 CSV 链接：可读角色可见并保留当前筛选参数（q/categoryId/departmentId/status），无筛选时无查询串；只读角色不显示新增入口', async () => {
+    const tag = nextCode('NME-EXP');
+    for (const token of [ctx.admin, ctx.auditor, ctx.engineer, ctx.viewer]) {
+      const plain = await getPage(BASE, token);
+      expect(plain.statusCode, plain.body).toBe(200);
+      expect(plain.body).toContain('href="/api/v2/non-medical-equipment/export"');
+      expect(plain.body).toContain('导出 CSV');
+    }
+    const q = encodeURIComponent(`${tag} 空调`);
+    const filtered = await getPage(`${BASE}?q=${q}&categoryId=nm_hvac&departmentId=${ctx.depId}&status=in_stock&page=2`, ctx.viewer);
+    expect(filtered.statusCode, filtered.body).toBe(200);
+    expect(filtered.body).toContain(
+      `href="/api/v2/non-medical-equipment/export?${new URLSearchParams({ q: `${tag} 空调` }).toString()}&amp;categoryId=nm_hvac&amp;departmentId=${ctx.depId}&amp;status=in_stock"`,
+    );
+    // viewer 只读：有导出链接、无新增按钮
+    expect(filtered.body).toContain('导出 CSV');
+    expect(filtered.body).not.toContain('href="/non-medical-equipment/new"');
+    // 写角色：导出链接与新增按钮同时可见
+    const admin = await getPage(`${BASE}?status=in_use`, ctx.admin);
+    expect(admin.body).toContain('href="/api/v2/non-medical-equipment/export?status=in_use"');
+    expect(admin.body).toContain('href="/non-medical-equipment/new"');
+    // 非法筛选被回退默认查询：导出链接不带坏参数
+    const bad = await getPage(`${BASE}?categoryId=BAD!&status=nope`, ctx.viewer);
+    expect(bad.statusCode).toBe(200);
+    expect(bad.body).toContain('href="/api/v2/non-medical-equipment/export"');
+  });
 });

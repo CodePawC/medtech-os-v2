@@ -18,6 +18,7 @@ import {
   createBatchBodySchema,
   listBatchesQuerySchema,
 } from './schema.js';
+import { intakeBatchBodySchema } from './schema-intake.js';
 import { emptyQuerySchema, errorResponses } from './schema-common.js';
 import { batchListResponseSchema, batchResponseSchema } from './schema-views.js';
 import { reqMeta, type NmeRouteDeps } from './routes-kit.js';
@@ -120,6 +121,26 @@ export async function registerNonMedicalEquipmentBatchRoutes(app: AppServer, dep
     },
     async (req, reply) => {
       const out = await svc.cancelBatch(requirePrincipal(req), req.params.id, req.body, reqMeta(req));
+      reply.header('Idempotency-Replayed', out.replayed ? 'true' : 'false');
+      return ok({ item: out.item });
+    },
+  );
+
+  typed.post(
+    `${BASE}/:id/intake`,
+    {
+      config: { permission: PERMISSIONS.NON_MEDICAL_EQUIPMENT_WRITE },
+      schema: {
+        tags: TAGS,
+        summary: '批量入库（rows 数组；单事务整批原子，任一行失败返回 422 含行号/字段错误且不产生部分数据）',
+        params: batchIdParamSchema,
+        body: intakeBatchBodySchema,
+        querystring: EMPTY_QUERY.querystring,
+        response: { 200: batchResponseSchema, ...errorResponses },
+      },
+    },
+    async (req, reply) => {
+      const out = await svc.intakeBatch(requirePrincipal(req), req.params.id, req.body, reqMeta(req));
       reply.header('Idempotency-Replayed', out.replayed ? 'true' : 'false');
       return ok({ item: out.item });
     },

@@ -8,27 +8,32 @@ import { buildEquipmentFilterSelects, buildNmePagination, buildNmeTabs } from '.
 import { toEquipmentRowVm } from './page-model-lists.js';
 import { buildEquipmentForm, type NmeFormVm } from './page-model-forms.js';
 import { buildEquipmentDetailVm } from './page-model-detail.js';
+import { formatMoney } from './view-model.js';
 import { NmePageCore, badRequest } from './page-service-core.js';
 import type { EquipmentForm, EquipmentStatusForm, EquipmentListPageQuery } from './schema-forms.js';
 import type { CreateEquipmentBody, EquipmentStatusBody, UpdateEquipmentBody } from './schema.js';
 
 export class NmeEquipmentPages extends NmePageCore {
   async equipmentListPage(principal: RequestPrincipal, query: EquipmentListPageQuery): Promise<Record<string, unknown>> {
-    const list = await this.svc.listEquipment({
-      q: query.q,
-      categoryId: query.categoryId,
-      departmentId: query.departmentId,
-      status: query.status,
-      page: query.page,
-      pageSize: query.pageSize,
-    });
+    const filter = { q: query.q, categoryId: query.categoryId, departmentId: query.departmentId, status: query.status };
+    const [list, sum] = await Promise.all([this.svc.listEquipment({ ...filter, page: query.page, pageSize: query.pageSize }), this.svc.equipmentSummary(filter)]);
     const canWrite = this.canWrite(principal);
     const opts = await this.options();
-    const filter = { q: query.q, categoryId: query.categoryId, departmentId: query.departmentId, status: query.status };
+    const exportParams = new URLSearchParams();
+    for (const [k, v] of Object.entries(filter)) {
+      if (v !== undefined && v !== '') exportParams.set(k, v);
+    }
+    const exportQs = exportParams.toString();
+    const exportHref = `/api/v2/non-medical-equipment/export${exportQs ? `?${exportQs}` : ''}`;
     return {
       tabs: buildNmeTabs('equipment'),
       rows: list.items.map(toEquipmentRowVm),
       total: list.total,
+      summary: {
+        totalCount: sum.totalCount,
+        totalAmountLabel: formatMoney(sum.totalAmount) || '¥0.00',
+      },
+      exportHref,
       filters: {
         q: query.q ?? '',
         categoryId: query.categoryId ?? '',

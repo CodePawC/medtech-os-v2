@@ -41,6 +41,7 @@ export const LEDGER_MATRIX: readonly MatrixEndpoint[] = [
   // ---- 非医设备台账（P3）：API 读（NON_MEDICAL_EQUIPMENT_READ：admin/auditor/engineer/viewer） ----
   ...eps(PERMISSIONS.NON_MEDICAL_EQUIPMENT_READ, true, byPermission(PERMISSIONS.NON_MEDICAL_EQUIPMENT_READ), [
     'GET /api/v2/non-medical-equipment',
+    'GET /api/v2/non-medical-equipment/export',
     'GET /api/v2/non-medical-equipment/:id',
     'GET /api/v2/non-medical-equipment/:id/history',
     'GET /api/v2/non-medical-equipment/intake-batches',
@@ -58,6 +59,7 @@ export const LEDGER_MATRIX: readonly MatrixEndpoint[] = [
     'POST /api/v2/non-medical-equipment/intake-batches',
     'POST /api/v2/non-medical-equipment/intake-batches/:id/complete',
     'POST /api/v2/non-medical-equipment/intake-batches/:id/cancel',
+    'POST /api/v2/non-medical-equipment/intake-batches/:id/intake',
     'POST /api/v2/non-medical-equipment/changes',
     'POST /api/v2/non-medical-equipment/changes/:id/approve',
     'POST /api/v2/non-medical-equipment/changes/:id/reject',
@@ -91,6 +93,7 @@ export const LEDGER_MATRIX: readonly MatrixEndpoint[] = [
     'POST /non-medical-equipment/intake-batches',
     'POST /non-medical-equipment/intake-batches/:id/complete',
     'POST /non-medical-equipment/intake-batches/:id/cancel',
+    'POST /non-medical-equipment/intake-batches/:id/intake',
     'GET /non-medical-equipment/changes/new',
     'POST /non-medical-equipment/changes',
     'POST /non-medical-equipment/changes/:id/approve',

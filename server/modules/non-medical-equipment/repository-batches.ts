@@ -104,6 +104,26 @@ export async function insertBatch(client: pg.PoolClient, i: InsertBatchInput): P
   return row;
 }
 
+/** 批量入库聚合：按批次统计设备数与采购金额合计（无金额设备按 0 计，空批次 '0.00'）。 */
+export async function aggregateBatchEquipment(db: Db, batchId: string): Promise<{ itemCount: number; totalAmount: string }> {
+  const res = await db.query<{ cnt: number; total: string }>(
+    `SELECT count(*)::int AS cnt, COALESCE(sum(purchase_amount), 0)::numeric(14, 2)::text AS total
+       FROM non_medical_equipment WHERE intake_batch_id = $1`,
+    [batchId],
+  );
+  const row = res.rows[0];
+  return { itemCount: Number(row?.cnt ?? 0), totalAmount: String(row?.total ?? '0.00') };
+}
+
+/** 批量入库后批次聚合 UPDATE 片段（$3 起：status / item_count / total_amount）。 */
+export function batchAggregateFieldsSet(status: string, itemCount: number, totalAmount: string, startIndex = 3): { setSql: string; params: unknown[] } {
+  const s = startIndex;
+  return {
+    setSql: `status = $${s}, item_count = $${s + 1}, total_amount = $${s + 2}::numeric`,
+    params: [status, itemCount, totalAmount],
+  };
+}
+
 /** 完成批次：按已挂设备重算 item_count / total_amount 并置 completed（$2=expectedVersion）。 */
 export async function completeBatchRow(client: pg.PoolClient, id: string, expectedVersion: number): Promise<number> {
   const res = await client.query<{ version: number }>(

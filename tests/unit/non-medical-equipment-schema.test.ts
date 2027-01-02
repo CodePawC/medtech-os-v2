@@ -27,6 +27,7 @@ import {
 import {
   batchListPageQuerySchema,
   batchFormSchema,
+  batchIntakeFormSchema,
   equipmentFormSchema,
   equipmentListPageQuerySchema,
   equipmentStatusFormSchema,
@@ -34,6 +35,13 @@ import {
   inventoryListPageQuerySchema,
   inventoryFormSchema,
 } from '../../server/modules/non-medical-equipment/schema-forms.js';
+import {
+  INTAKE_MAX_ROWS,
+  intakeBatchBodySchema,
+  intakeRowSchema,
+  parseIntakeRows,
+  validateIntakeRows,
+} from '../../server/modules/non-medical-equipment/schema-intake.js';
 import {
   batchResponseSchema,
   batchViewSchema,
@@ -230,6 +238,87 @@ describe('non-medical-equipment schema：.strict() 与字段校验', () => {
     expect(equipmentListPageQuerySchema.safeParse({ status: 'lost' }).success).toBe(false);
     expect(batchListPageQuerySchema.parse({ status: '', supplierId: '' })).toEqual({ page: 1, pageSize: 20 });
     expect(inventoryListPageQuerySchema.parse({ departmentId: '', status: 'draft' })).toEqual({ status: 'draft', page: 1, pageSize: 20 });
+    expect(batchIntakeFormSchema.parse({ rowsText: 'NME-HVAC-001, 空调, nm_hvac', expectedVersion: '2', _idempotencyKey: 'k' })).toEqual({
+      rowsText: 'NME-HVAC-001, 空调, nm_hvac',
+      expectedVersion: 2,
+      _idempotencyKey: 'k',
+    });
+    expect(batchIntakeFormSchema.parse({ rowsText: 'x', expectedVersion: '1' }).rowsText).toBe('x');
+    expect(batchIntakeFormSchema.parse({ rowsText: 'x', expectedVersion: '1' })._idempotencyKey).toBeUndefined();
+    expect(batchIntakeFormSchema.safeParse({ rowsText: 'x' }).success).toBe(false);
+    expect(batchIntakeFormSchema.safeParse({ rowsText: 'x', expectedVersion: '0' }).success).toBe(false);
+    expect(batchIntakeFormSchema.safeParse({ rowsText: 'x', expectedVersion: '1', extra: 1 }).success).toBe(false);
+  });
+
+  it('批量入库契约：单行默认值/.strict()/未知字段拒绝；rows 1–200、expectedVersion 必填；文本解析与逐行校验', () => {
+    const row = intakeRowSchema.parse({ assetCode: 'NME-HVAC-101', name: ' 中央空调主机 ', categoryId: 'nm_hvac' });
+    expect(row).toMatchObject({
+      assetCode: 'NME-HVAC-101',
+      name: '中央空调主机',
+      categoryId: 'nm_hvac',
+      departmentId: null,
+      supplierId: null,
+      responsibleStaffId: null,
+      model: '',
+      serialNo: '',
+      manufacturer: '',
+      status: 'in_stock',
+      location: '',
+      purchaseAmount: null,
+      purchasedAt: null,
+      warrantyUntil: null,
+      remark: '',
+    });
+    expect(intakeRowSchema.safeParse({ assetCode: 'NME-HVAC-101', name: '空调', categoryId: 'nm_hvac', intakeBatchId: BATCH }).success).toBe(false);
+    expect(intakeRowSchema.safeParse({ assetCode: 'NME-HVAC-101', name: '空调', categoryId: 'nm_hvac', extra: 1 }).success).toBe(false);
+    expect(intakeRowSchema.safeParse({ assetCode: 'x', name: '空调', categoryId: 'nm_hvac' }).success).toBe(false);
+    expect(intakeRowSchema.safeParse({ assetCode: 'NME-HVAC-101', name: '', categoryId: 'nm_hvac' }).success).toBe(false);
+    expect(intakeRowSchema.safeParse({ assetCode: 'NME-HVAC-101', name: '空调', categoryId: 'nm_hvac', purchaseAmount: '1.234' }).success).toBe(false);
+    expect(intakeRowSchema.safeParse({ assetCode: 'NME-HVAC-101', name: '空调', categoryId: 'nm_hvac', purchasedAt: '2025/01/01' }).success).toBe(false);
+    expect(intakeRowSchema.safeParse({ assetCode: 'NME-HVAC-101', name: '空调', categoryId: 'nm_hvac', status: 'lost' }).success).toBe(false);
+    expect(intakeRowSchema.parse({ assetCode: 'NME-HVAC-101', name: '空调', categoryId: 'nm_hvac', departmentId: DEP, supplierId: SUP, responsibleStaffId: STF, purchaseAmount: '120000.50', purchasedAt: '2026-01-02', warrantyUntil: '2028-01-02', status: 'in_use' })).toMatchObject({
+      departmentId: DEP,
+      supplierId: SUP,
+      responsibleStaffId: STF,
+      purchaseAmount: '120000.50',
+      purchasedAt: '2026-01-02',
+      warrantyUntil: '2028-01-02',
+      status: 'in_use',
+    });
+
+    const body = intakeBatchBodySchema.parse({ rows: [{ assetCode: 'NME-HVAC-101', name: '空调', categoryId: 'nm_hvac' }], expectedVersion: '1' });
+    expect(body.expectedVersion).toBe(1);
+    expect(body.rows).toHaveLength(1);
+    expect(intakeBatchBodySchema.safeParse({ rows: [], expectedVersion: 1 }).success).toBe(false);
+    expect(intakeBatchBodySchema.safeParse({ rows: [{ assetCode: 'NME-HVAC-101', name: '空调', categoryId: 'nm_hvac' }] }).success).toBe(false);
+    expect(intakeBatchBodySchema.safeParse({ rows: [{ assetCode: 'NME-HVAC-101', name: '空调', categoryId: 'nm_hvac' }], expectedVersion: 1, extra: 1 }).success).toBe(false);
+    const tooMany = Array.from({ length: INTAKE_MAX_ROWS + 1 }, (_, i) => ({ assetCode: `NME-HVAC-${100 + i}`, name: '空调', categoryId: 'nm_hvac' }));
+    expect(intakeBatchBodySchema.safeParse({ rows: tooMany, expectedVersion: 1 }).success).toBe(false);
+
+    const parsed = parseIntakeRows('NME-HVAC-101, 中央空调主机, nm_hvac, KFR-120, 120000.50, SN-1, 2026-01-02, 2028-01-02, 门诊楼 B1, 首批\n\nNME-PWR-102，配电柜，nm_power，GGD-1，88000.00');
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.rows).toHaveLength(2);
+      expect(parsed.rows[0]).toMatchObject({ assetCode: 'NME-HVAC-101', name: '中央空调主机', categoryId: 'nm_hvac', model: 'KFR-120', purchaseAmount: '120000.50', serialNo: 'SN-1', purchasedAt: '2026-01-02', warrantyUntil: '2028-01-02', location: '门诊楼 B1', remark: '首批', status: 'in_stock' });
+      expect(parsed.rows[1]).toMatchObject({ assetCode: 'NME-PWR-102', name: '配电柜', categoryId: 'nm_power', model: 'GGD-1', purchaseAmount: '88000.00', serialNo: '', remark: '' });
+    }
+    const empty = parseIntakeRows('  \n ');
+    expect(empty).toEqual({ ok: false, errors: [{ line: 0, field: 'rows', message: '请至少填写一行设备（每行：资产编码, 设备名称, 设备分类编码, 规格型号, 采购金额）' }] });
+    const badLine = parseIntakeRows('NME-HVAC-101, 中央空调主机, nm_hvac\n, 缺编码, nm_hvac\nbad, , Bad');
+    expect(badLine.ok).toBe(false);
+    if (!badLine.ok) {
+      expect(badLine.errors.map((e) => e.line)).toContain(2);
+      expect(badLine.errors.some((e) => e.field === 'name')).toBe(true);
+      expect(badLine.errors.some((e) => e.field === 'assetCode')).toBe(true);
+    }
+    const tooManyCols = parseIntakeRows('a, b, c, d, e, f, g, h, i, j, k');
+    expect(tooManyCols.ok).toBe(false);
+    if (!tooManyCols.ok) expect(tooManyCols.errors[0]).toMatchObject({ line: 1, field: 'line' });
+
+    expect(validateIntakeRows([{ assetCode: 'NME-HVAC-101', name: '空调', categoryId: 'nm_hvac' }])).toEqual([]);
+    const rowErrors = validateIntakeRows([{ assetCode: 'NME-HVAC-101', name: '空调', categoryId: 'nm_hvac' }, { assetCode: 'NME-HVAC-102', name: '', categoryId: 'nm_hvac', extra: 1 }]);
+    expect(rowErrors.length).toBeGreaterThan(0);
+    expect(rowErrors.every((e) => e.line === 2)).toBe(true);
   });
 
   it('视图 schema：输出形状可被 zod 校验（设备/履历/批次/变动单/盘点/明细响应信封）', () => {

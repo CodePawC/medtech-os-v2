@@ -7,6 +7,7 @@ import type pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { AppError, ERROR_CODES } from '../../shared/errors.js';
 import { HTTP_STATUS } from '../../config/constants.js';
+import { toCsv, csvDownloadHeaders, csvFilename } from '../../shared/csv.js';
 import type { RequestPrincipal } from '../../shared/request-auth.js';
 import { hasPermission, PERMISSIONS } from '../../shared/rbac.js';
 import * as repo from './repository.js';
@@ -17,6 +18,8 @@ import { BatchCommands } from './commands-batches.js';
 import { ChangeCommands } from './commands-changes.js';
 import { InventoryCommands } from './commands-inventories.js';
 import {
+  EQUIPMENT_CSV_HEADERS,
+  equipmentCsvRow,
   toBatchView,
   toChangeView,
   toEquipmentView,
@@ -33,6 +36,7 @@ import type {
   CreateEquipmentBody,
   CreateInventoryBody,
   EquipmentStatusBody,
+  ExportEquipmentQuery,
   InventoryActionBody,
   InventoryItemUpdateBody,
   ListBatchesQuery,
@@ -41,6 +45,7 @@ import type {
   ListInventoriesQuery,
   UpdateEquipmentBody,
 } from './schema.js';
+import type { IntakeBatchBody } from './schema-intake.js';
 import type {
   BatchView,
   ChangeView,
@@ -63,6 +68,13 @@ export interface NmeListResult<T> {
 export interface NmeWriteOutcome<T> {
   readonly item: T;
   readonly replayed: boolean;
+}
+
+/** CSV 导出结果：正文（UTF-8 BOM + CRLF）、下载响应头与行数（不含表头）。 */
+export interface NmeCsvExport {
+  readonly body: string;
+  readonly headers: Record<string, string>;
+  readonly rowCount: number;
 }
 
 export type { CommandDeps, RequestCtx };
@@ -126,6 +138,33 @@ export class NonMedicalEquipmentService {
     return toEquipmentView(row);
   }
 
+  /** 列表合计条：与 listEquipment 相同筛选口径的数量与采购金额合计（totalAmount 为 2 位小数字符串）。 */
+  async equipmentSummary(query: Pick<ListEquipmentQuery, 'q' | 'categoryId' | 'departmentId' | 'status'>): Promise<{ totalCount: number; totalAmount: string }> {
+    return repo.equipmentSummary(this.db(), {
+      q: query.q,
+      categoryId: query.categoryId,
+      departmentId: query.departmentId,
+      status: query.status,
+    });
+  }
+
+  /**
+   * 设备台账 CSV 导出（GET /api/v2/non-medical-equipment/export）：
+   * 与列表相同筛选口径（q/categoryId/departmentId/status）与排序（updated_at DESC, id DESC），不分页；
+   * 使用公共 shared/csv：sanitizeCell 防公式注入 + 引号转义 + UTF-8 BOM + CRLF + RFC 5987 下载头。
+   */
+  async exportEquipment(query: ExportEquipmentQuery, now: Date = new Date()): Promise<NmeCsvExport> {
+    const rows = await repo.listEquipmentForExport(this.db(), {
+      q: query.q,
+      categoryId: query.categoryId,
+      departmentId: query.departmentId,
+      status: query.status,
+    });
+    const body = toCsv(EQUIPMENT_CSV_HEADERS, rows.map(equipmentCsvRow));
+    const headers = csvDownloadHeaders(csvFilename('non-medical-equipment', now));
+    return { body, headers, rowCount: rows.length };
+  }
+
   async equipmentHistory(id: string): Promise<EquipmentHistoryItemView[]> {
     const db = this.db();
     const row = await repo.findEquipmentById(db, id);
@@ -187,6 +226,12 @@ export class NonMedicalEquipmentService {
 
   async cancelBatch(principal: RequestPrincipal, id: string, body: BatchActionBody, ctx: RequestCtx = {}): Promise<NmeWriteOutcome<BatchView>> {
     const res = await this.batchCmds.cancel(principal, id, body, ctx);
+    return { item: await this.getBatch(res.id), replayed: res.replayed };
+  }
+
+  async intakeBatch(principal: RequestPrincipal, id: string, body: IntakeBatchBody, ctx: RequestCtx = {}): Promise<NmeWriteOutcome<BatchView>> {
+    const c: RequestCtx = { ...ctx, idempotencyKey: ctx.idempotencyKey ?? body._idempotencyKey };
+    const res = await this.batchCmds.intake(principal, id, body, c);
     return { item: await this.getBatch(res.id), replayed: res.replayed };
   }
 
