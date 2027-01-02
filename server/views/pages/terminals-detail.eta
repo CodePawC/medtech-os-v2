@@ -120,6 +120,25 @@
   </div>
 </div>
 
+<% if (it.intakeForm) { %>
+<section class="panel batch-intake-panel" aria-labelledby="terminals-intake-title">
+  <h2 id="terminals-intake-title">批量入库</h2>
+  <form method="post" action="<%= it.intakeForm.action %>" class="form form-wide batch-intake-form">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.intakeForm.idempotencyKey %>">
+    <input type="hidden" name="expectedVersion" value="<%= it.intakeForm.expectedVersion %>">
+    <div class="form-field form-field-wide">
+      <label for="batch-rowsText"><%= it.intakeForm.rowsTextLabel %></label>
+      <textarea id="batch-rowsText" name="rowsText" rows="8" maxlength="60000" placeholder="<%= it.intakeForm.placeholder %>" required><%= it.intakeForm.rowsText %></textarea>
+      <p class="hint"><%= it.intakeForm.hint %></p>
+      <p class="hint batch-column-hint"><%= it.intakeForm.columnHint %></p>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="button button-primary"><%= it.intakeForm.submitLabel %></button>
+    </div>
+  </form>
+</section>
+<% } %>
+
 <% if (it.device && it.history) { %>
 <section class="panel" aria-label="设备履历">
   <h2 id="terminals-history-title">设备履历（<%= it.history.length %>）</h2>

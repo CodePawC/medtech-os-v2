@@ -20,6 +20,7 @@ import {
   buildBatchDetailVm,
   buildBatchForm,
   buildBatchListVm,
+  patchIntakeRowsText,
   toBatchCard,
 } from '../../server/modules/terminals/vm-batch.js';
 import {
@@ -147,6 +148,7 @@ describe('terminals page-model：设备子域', () => {
     expect(w.createHref).toBe('/terminals/new');
     expect(w.heading).toBe('终端台账');
     expect(w.lead).toContain('共 21 条');
+    expect(w.summary).toBeUndefined();
     expect(w.filters.map((f) => f.name)).toEqual(['q', 'deviceType', 'categoryId', 'departmentId', 'status']);
     expect(w.filters[0]).toMatchObject({ value: 'PC', type: 'search' });
     expect(w.filters[1]!.options.find((o) => o.selected)?.value).toBe('desktop');
@@ -252,6 +254,22 @@ describe('terminals page-model：批次 / 变动单 / 盘点单子域', () => {
     const ro = buildBatchDetailVm({ batch: BATCH, devices: [], canWrite: false, key: 'k3' });
     expect(ro.actions).toEqual([]);
     expect(ro.readOnlyNotice).toContain('只读权限');
+    expect(ro.intakeForm).toBeNull();
+  });
+
+  it('buildDeviceListVm 合计条与 buildBatchDetailVm 批量入库表单：仅草稿+可写展示；回填 rowsText 保留其他字段', () => {
+    const w = buildDeviceListVm({ rows: [DEVICE], total: 3, filter: { status: 'in_use' }, page: 1, pageSize: 20, opts: OPTIONS, canWrite: false, principalName: 'it_viewer', summary: { total: 3, activeCount: 2, totalAmount: '15600.5' } });
+    expect(w.summary).toEqual({ total: 3, activeCount: 2, totalAmountLabel: '¥15600.50', text: '共 3 条 · 采购金额合计 ¥15600.50' });
+    expect(buildDeviceListVm({ rows: [], total: 0, filter: {}, page: 1, pageSize: 20, opts: OPTIONS, canWrite: false, principalName: 'v', summary: { total: 0, activeCount: 0, totalAmount: '0' } }).summary?.text).toBe('共 0 条 · 采购金额合计 ¥0.00');
+    const detail = buildBatchDetailVm({ batch: BATCH, devices: [], canWrite: true, key: 'k-intake' });
+    expect(detail.intakeForm).toMatchObject({ action: `/terminals/intake-batches/${BATCH.id}/intake`, expectedVersion: BATCH.version, idempotencyKey: 'k-intake-intake', rowsText: '', submitLabel: '批量入库' });
+    expect(detail.intakeForm?.columnHint).toContain('资产编码, 设备名称, 设备分类编码, 设备类型, 主机名, IP 地址, MAC 地址, 操作系统, 规格, 型号, 序列号, 生产厂家, 采购金额, 采购日期, 保修截止日期, 存放位置, 备注');
+    expect(detail.intakeForm?.hint).toContain('设备类型');
+    expect(patchIntakeRowsText(detail.intakeForm, 'TRM-1, PC, term_desktop')).toMatchObject({ rowsText: 'TRM-1, PC, term_desktop', expectedVersion: BATCH.version });
+    expect(patchIntakeRowsText(detail.intakeForm, 123)).toBe(detail.intakeForm);
+    expect(patchIntakeRowsText(null, 'x')).toBeNull();
+    expect(buildBatchDetailVm({ batch: { ...BATCH, status: 'completed' }, devices: [], canWrite: true, key: 'k4' }).intakeForm).toBeNull();
+    expect(buildBatchDetailVm({ batch: BATCH, devices: [], canWrite: false, key: 'k5' }).intakeForm).toBeNull();
   });
 
   it('变动单：列表/表单（预选设备）/详情（pending+canWrite 三动作；approved 无动作）', () => {

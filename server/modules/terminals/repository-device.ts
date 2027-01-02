@@ -86,7 +86,8 @@ export interface TerminalListFilter {
   readonly offset: number;
 }
 
-export async function listTerminals(db: Db, f: TerminalListFilter): Promise<{ rows: TerminalDeviceRow[]; total: number }> {
+/** 列表筛选 WHERE 构造（listTerminals 与 terminalsSummary 共用，保证合计口径与列表一致）。 */
+function buildListWhere(f: Omit<TerminalListFilter, 'limit' | 'offset'>): { clause: string; params: unknown[] } {
   const where: string[] = [];
   const params: unknown[] = [];
   const add = (sql: string, value: unknown): void => {
@@ -102,13 +103,37 @@ export async function listTerminals(db: Db, f: TerminalListFilter): Promise<{ ro
     const idx = params.length;
     where.push(`(t.asset_code ILIKE $${idx} OR t.name ILIKE $${idx} OR t.hostname ILIKE $${idx} OR t.ip_address ILIKE $${idx} OR t.mac_address ILIKE $${idx} OR t.model ILIKE $${idx} OR t.serial_no ILIKE $${idx})`);
   }
-  const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+  return { clause: where.length > 0 ? `WHERE ${where.join(' AND ')}` : '', params };
+}
+
+export async function listTerminals(db: Db, f: TerminalListFilter): Promise<{ rows: TerminalDeviceRow[]; total: number }> {
+  const { clause, params } = buildListWhere(f);
   const total = await db.query<{ c: string }>(`SELECT count(*)::text AS c FROM terminal_devices t ${clause}`, params);
   const res = await db.query<TerminalDeviceRow>(
     `${DEVICE_SELECT} ${clause} ORDER BY t.updated_at DESC, t.id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
     [...params, f.limit, f.offset],
   );
   return { rows: res.rows, total: Number(total.rows[0]?.c ?? 0) };
+}
+
+export interface TerminalSummary {
+  readonly total: number;
+  readonly activeCount: number;
+  readonly totalAmount: string;
+}
+
+/** 列表合计条（与 listTerminals 同筛选）：总条数 / 非处置（status <> 'disposed'）台数 / 采购金额合计。 */
+export async function terminalsSummary(db: Db, f: Omit<TerminalListFilter, 'limit' | 'offset'>): Promise<TerminalSummary> {
+  const { clause, params } = buildListWhere(f);
+  const res = await db.query<{ total: number; active_count: number; total_amount: string }>(
+    `SELECT count(*)::int AS total,
+            count(*) FILTER (WHERE t.status <> 'disposed')::int AS active_count,
+            COALESCE(sum(t.purchase_amount), 0)::text AS total_amount
+       FROM terminal_devices t ${clause}`,
+    params,
+  );
+  const row = res.rows[0];
+  return { total: row?.total ?? 0, activeCount: row?.active_count ?? 0, totalAmount: row?.total_amount ?? '0' };
 }
 
 export async function findTerminalById(db: Db, id: string): Promise<TerminalDeviceRow | undefined> {

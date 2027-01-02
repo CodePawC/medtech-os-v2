@@ -40,6 +40,10 @@ export function terminalsPayloadFor(method: string, path: string, role: string |
   if (path === '/api/v2/terminals/intake-batches/:id/complete' || path === '/api/v2/terminals/intake-batches/:id/cancel') {
     return { expectedVersion: 1, _idempotencyKey: key };
   }
+  if (path === '/api/v2/terminals/intake-batches/:id/intake') {
+    // 不存在批次 → 404（权限先于业务；不落库）
+    return { rows: [{ assetCode: `PROBE-${role ?? 'anon'}`, name: '权限矩阵探针终端', categoryId: 'term_probe' }], expectedVersion: 1, _idempotencyKey: key };
+  }
   if (path === '/api/v2/terminals/changes') {
     return { deviceId: 'TRM-00000000000000000000', changeType: 'transfer', toDepartmentId: 'DEP-00000000000000000000', reason: '权限矩阵探针变动', _idempotencyKey: key };
   }

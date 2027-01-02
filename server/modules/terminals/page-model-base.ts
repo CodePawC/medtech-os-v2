@@ -66,6 +66,13 @@ export interface ListCardVm {
   editHref: string | null;
 }
 
+export interface TerminalsSummaryVm {
+  total: number;
+  activeCount: number;
+  totalAmountLabel: string;
+  text: string;
+}
+
 export interface TerminalsListVm {
   backHref: string;
   backLabel: string;
@@ -81,6 +88,7 @@ export interface TerminalsListVm {
   emptyText: string;
   cards: ListCardVm[];
   pagination: PaginationVm;
+  summary?: TerminalsSummaryVm;
 }
 
 export interface TerminalsFormVm {

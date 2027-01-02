@@ -171,9 +171,55 @@ test.describe('P4 终端台账（engineer 设备/批次/变动单/盘点单全�
     await expect(page.locator('.lead .muted')).toContainText('设备 0 台');
     await expect(page.locator('form.action-form[action="/terminals/intake-batches/' + batchId + '/complete"] button[type="submit"]')).toHaveText('完成批次');
     await expect(page.locator('form.action-form[action="/terminals/intake-batches/' + batchId + '/cancel"] button[type="submit"]')).toHaveText('取消批次');
+    await expect(page.locator('form.batch-intake-form[action="/terminals/intake-batches/' + batchId + '/intake"]')).toBeVisible();
+    await expect(page.locator('form.batch-intake-form #batch-rowsText')).toBeVisible();
+    await expect(page.locator('form.batch-intake-form button[type="submit"]')).toHaveText('批量入库');
     await assertCleanHtml(page, '/terminals/intake-batches/:id');
 
-    // ---- 第二台设备挂草稿批次 → 批次详情关联设备 1 台 → 完成批次 ----
+    // ---- 批量入库：草稿批次文本域一次入库 2 台（含中文设备类型；单事务原子） ----
+    const bulkCodeA = 'E2E-TM-BULK-001';
+    const bulkCodeB = 'E2E-TM-BULK-002';
+    const bulkText = [
+      `${bulkCodeA}, E2E 批量工作站, term_desktop, 台式机, BULK-WS-01, 10.20.30.41, 00:1a:2b:3c:4d:71, Windows 11, i7/16G, OptiPlex 7010, SN-BULK-1, Dell, 3200.00, 2027-01-04, 2029-01-04, 门诊 2 楼, 批量入库 A`,
+      `${bulkCodeB}, E2E 批量打印机, term_printer, 打印机, , , , , , LaserJet M404, SN-BULK-2, HP, 1500.50, 2027-01-04, , 门诊 2 楼, 批量入库 B`,
+    ].join('\n');
+    await page.fill('#batch-rowsText', bulkText);
+    await Promise.all([page.waitForURL(new RegExp(`/terminals/intake-batches/${batchId}$`)), page.click('form.batch-intake-form button[type="submit"]')]);
+    await expect(statusBadge(page)).toHaveText('草稿');
+    await expect(page.locator('.lead .muted')).toContainText('设备 2 台');
+    await expect(page.locator('.lead .muted')).toContainText('版本 v2');
+    await expect(page.locator('section[aria-label="关联设备（2）"] table.detail-table tbody tr')).toHaveCount(2);
+    await expect(page.locator('section[aria-label="关联设备（2）"]')).toContainText(bulkCodeA);
+    await expect(page.locator('section[aria-label="关联设备（2）"]')).toContainText(bulkCodeB);
+    await expect(page.locator('main')).toContainText('4700.50');
+    await expect(page.locator('form.batch-intake-form input[name="expectedVersion"]')).toHaveValue('2');
+    await assertCleanHtml(page, '/terminals/intake-batches/:id');
+
+    // 批量入库失败（第 2 行分类不存在）→ 422 错误页带行号并回显文本域；整批回滚（仍 2 台、版本不变）
+    const badText = ['E2E-TM-BULK-BAD-001, E2E 回滚终端, term_desktop', 'E2E-TM-BULK-BAD-002, E2E 坏分类, no_such_category'].join('\n');
+    await page.fill('#batch-rowsText', badText);
+    const [badRes] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith(`/terminals/intake-batches/${batchId}/intake`) && r.request().method() === 'POST'),
+      page.click('form.batch-intake-form button[type="submit"]'),
+    ]);
+    expect(badRes.status()).toBe(422);
+    await expect(page.locator('.form-error')).toContainText('第 2 行：设备分类必须为终端台账分类且已启用');
+    await expect(page.locator('#batch-rowsText')).toHaveValue(badText);
+    await expect(page.locator('.lead .muted')).toContainText('设备 2 台');
+    await expect(page.locator('.lead .muted')).toContainText('版本 v2');
+    await assertCleanHtml(page, '/terminals/intake-batches/:id');
+
+    // ---- 列表合计条（与筛选同口径）：共 N 条 · 采购金额合计 ¥X ----
+    // 当前库内 3 台：DEV1 5200.00 + 批量 3200.00 + 1500.50 = 9900.50
+    const listSummaryRes = await page.goto('/terminals');
+    expect(listSummaryRes?.status()).toBe(200);
+    await expect(page.locator('[data-testid="terminals-summary"]')).toContainText('共 3 条 · 采购金额合计 ¥9900.50');
+    await expect(page.locator('[data-testid="terminals-summary"]')).toContainText('非处置 3 台');
+    await page.goto('/terminals?q=' + encodeURIComponent(bulkCodeA));
+    await expect(page.locator('[data-testid="terminals-summary"]')).toContainText('共 1 条 · 采购金额合计 ¥3200.00');
+    await page.goto(batchUrl);
+
+    // ---- 第二台设备挂草稿批次 → 批次详情关联设备 3 台（批量 2 + 手工 1）→ 完成批次 ----
     await page.goto('/terminals/new');
     await page.fill('#t-assetCode', DEV2_CODE);
     await page.fill('#t-name', DEV2_NAME);
@@ -190,14 +236,17 @@ test.describe('P4 终端台账（engineer 设备/批次/变动单/盘点单全�
     expect(dev2Id).not.toBe('');
     await expect(page.locator('a[href="/terminals/intake-batches/' + batchId + '"]')).toHaveText('查看入库批次');
     await page.goto(batchUrl);
-    await expect(page.locator('section[aria-label="关联设备（1）"] table.detail-table tbody tr')).toHaveCount(1);
-    await expect(page.locator('section[aria-label="关联设备（1）"]')).toContainText(DEV2_NAME);
-    await expect(page.locator('section[aria-label="关联设备（1）"]')).toContainText(DEV2_CODE);
+    await expect(page.locator('section[aria-label="关联设备（3）"] table.detail-table tbody tr')).toHaveCount(3);
+    await expect(page.locator('section[aria-label="关联设备（3）"]')).toContainText(DEV2_NAME);
+    await expect(page.locator('section[aria-label="关联设备（3）"]')).toContainText(DEV2_CODE);
+    await expect(page.locator('section[aria-label="关联设备（3）"]')).toContainText(bulkCodeA);
+    await expect(page.locator('section[aria-label="关联设备（3）"]')).toContainText(bulkCodeB);
     await Promise.all([page.waitForURL(new RegExp(`/terminals/intake-batches/${batchId}$`)), page.click('form.action-form[action="/terminals/intake-batches/' + batchId + '/complete"] button[type="submit"]')]);
     await expect(statusBadge(page)).toHaveText('已完成');
-    await expect(page.locator('.lead .muted')).toContainText('设备 1 台');
-    await expect(page.locator('.lead .muted')).toContainText('版本 v2');
-    await expect(page.locator('main')).toContainText('1800.50');
+    await expect(page.locator('.lead .muted')).toContainText('设备 3 台');
+    await expect(page.locator('.lead .muted')).toContainText('版本 v3');
+    await expect(page.locator('main')).toContainText('6501.00');
+    await expect(page.locator('form.batch-intake-form')).toHaveCount(0);
     await expect(page.locator('section[aria-label="可执行动作"]')).toContainText('当前状态或权限下没有可执行动作。');
     await assertNoTerminalsActionForms(page, '已完成批次');
 
@@ -251,10 +300,10 @@ test.describe('P4 终端台账（engineer 设备/批次/变动单/盘点单全�
     await assertCleanHtml(page, '/terminals/inventories/:id');
     await Promise.all([page.waitForURL(new RegExp(`/terminals/inventories/${invId}$`)), page.click('form.action-form[action="/terminals/inventories/' + invId + '/start"] button[type="submit"]')]);
     await expect(statusBadge(page)).toHaveText('盘点中');
-    await expect(page.locator('h2#terminals-inv-items-title')).toContainText('盘点明细（已盘 0 / 共 2');
-    await expect(page.locator('table.inventory-table tbody tr')).toHaveCount(2);
+    await expect(page.locator('h2#terminals-inv-items-title')).toContainText('盘点明细（已盘 0 / 共 4');
+    await expect(page.locator('table.inventory-table tbody tr')).toHaveCount(4);
     const itemForms = page.locator('form.item-form');
-    await expect(itemForms).toHaveCount(2);
+    await expect(itemForms).toHaveCount(4);
     const firstRow = page.locator('table.inventory-table tbody tr').first();
     const firstItemForm = firstRow.locator('form.item-form');
     const firstItemAction = await firstItemForm.getAttribute('action');
@@ -264,14 +313,14 @@ test.describe('P4 终端台账（engineer 设备/批次/变动单/盘点单全�
     await page.fill(`#item-loc-${firstItemId}`, '门诊 1 楼 101');
     await page.fill(`#item-remark-${firstItemId}`, '账实相符');
     await Promise.all([page.waitForURL(new RegExp(`/terminals/inventories/${invId}$`)), firstItemForm.locator('button[type="submit"]').click()]);
-    await expect(page.locator('h2#terminals-inv-items-title')).toContainText('盘点明细（已盘 1 / 共 2');
+    await expect(page.locator('h2#terminals-inv-items-title')).toContainText('盘点明细（已盘 1 / 共 4');
     await expect(page.locator('table.inventory-table tbody tr').first()).toContainText('账实相符');
     await expect(page.locator('table.inventory-table tbody tr').first()).toContainText('门诊 1 楼 101');
     await Promise.all([page.waitForURL(new RegExp(`/terminals/inventories/${invId}$`)), page.click('form.action-form[action="/terminals/inventories/' + invId + '/complete"] button[type="submit"]')]);
     await expect(statusBadge(page)).toHaveText('已完成');
     await expect(page.locator('section[aria-label="可执行动作"]')).toContainText('当前状态或权限下没有可执行动作。');
     await expect(page.locator('form.item-form')).toHaveCount(0);
-    await expect(page.locator('table.inventory-table span.muted', { hasText: '不可登记' })).toHaveCount(2);
+    await expect(page.locator('table.inventory-table span.muted', { hasText: '不可登记' })).toHaveCount(4);
 
     // ---- 360 / 390：设备/批次/变动/盘点各页面无横向溢出、热区 ≥44px ----
     for (const width of [390, 360]) {
@@ -319,6 +368,7 @@ test.describe('P4 终端台账（engineer 设备/批次/变动单/盘点单全�
     await expect(page.locator('section[aria-label="可执行动作"]')).toContainText('当前状态或权限下没有可执行动作。');
     await page.goto(batchUrl);
     await expect(page.locator('.readonly-notice')).toContainText('当前账号为只读权限，不能创建或操作批次。');
+    await expect(page.locator('form.batch-intake-form')).toHaveCount(0);
     await assertNoTerminalsActionForms(page, 'viewer 批次详情');
     await page.goto(changeUrl);
     await expect(page.locator('.readonly-notice')).toContainText('当前账号为只读权限，不能审批或操作变动单。');

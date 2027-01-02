@@ -6,7 +6,7 @@ import { PERMISSIONS } from '../../server/shared/rbac.js';
 import { byPermission, eps, type MatrixEndpoint } from './permission-matrix-base.js';
 
 export const TERMINALS_MATRIX: readonly MatrixEndpoint[] = [
-  // ---- 终端台账：API（24 条：设备 6 + 批次 5 + 变动单 6 + 盘点 7）----
+  // ---- 终端台账：API（25 条：设备 6 + 批次 6 + 变动单 6 + 盘点 7）----
   ...eps(PERMISSIONS.TERMINAL_READ, true, byPermission(PERMISSIONS.TERMINAL_READ), [
     'GET /api/v2/terminals',
     'GET /api/v2/terminals/:id',
@@ -25,6 +25,7 @@ export const TERMINALS_MATRIX: readonly MatrixEndpoint[] = [
     'POST /api/v2/terminals/intake-batches',
     'POST /api/v2/terminals/intake-batches/:id/complete',
     'POST /api/v2/terminals/intake-batches/:id/cancel',
+    'POST /api/v2/terminals/intake-batches/:id/intake',
     'POST /api/v2/terminals/changes',
     'POST /api/v2/terminals/changes/:id/approve',
     'POST /api/v2/terminals/changes/:id/reject',
@@ -35,7 +36,7 @@ export const TERMINALS_MATRIX: readonly MatrixEndpoint[] = [
     'POST /api/v2/terminals/inventories/:id/complete',
     'POST /api/v2/terminals/inventories/:id/cancel',
   ]),
-  // ---- 终端台账：SSR 页面（28 条：设备 7 + 批次 6 + 变动单 7 + 盘点 8）----
+  // ---- 终端台账：SSR 页面（29 条：设备 7 + 批次 7 + 变动单 7 + 盘点 8）----
   ...eps(PERMISSIONS.TERMINAL_READ, true, byPermission(PERMISSIONS.TERMINAL_READ), [
     'GET /terminals',
     'GET /terminals/:id',
@@ -56,6 +57,7 @@ export const TERMINALS_MATRIX: readonly MatrixEndpoint[] = [
     'POST /terminals/intake-batches',
     'POST /terminals/intake-batches/:id/complete',
     'POST /terminals/intake-batches/:id/cancel',
+    'POST /terminals/intake-batches/:id/intake',
     'GET /terminals/changes/new',
     'POST /terminals/changes',
     'POST /terminals/changes/:id/approve',

@@ -95,12 +95,51 @@ export function buildBatchForm(opts: { departments: readonly OptionRow[]; suppli
   };
 }
 
+export interface BatchIntakeFormVm {
+  readonly action: string;
+  readonly expectedVersion: number;
+  readonly idempotencyKey: string;
+  readonly rowsText: string;
+  readonly rowsTextLabel: string;
+  readonly hint: string;
+  readonly placeholder: string;
+  readonly submitLabel: string;
+  readonly columnHint: string;
+}
+
+/** 详情页批量入库表单（仅可写且草稿批次展示；key 由 SSR 每次渲染生成）。 */
+export function buildBatchIntakeForm(batch: TerminalBatchView, canWrite: boolean, keySeed: string): BatchIntakeFormVm | null {
+  if (!canWrite || batch.status !== 'draft') return null;
+  return {
+    action: `/terminals/intake-batches/${batch.id}/intake`,
+    expectedVersion: batch.version,
+    idempotencyKey: `${keySeed}-intake`,
+    rowsText: '',
+    rowsTextLabel: '设备清单（每行一台设备，逗号分隔）',
+    hint: '必填列：资产编码, 设备名称, 设备分类编码；可选列依次：设备类型, 主机名, IP 地址, MAC 地址, 操作系统, 规格, 型号, 序列号, 生产厂家, 采购金额, 采购日期, 保修截止日期, 存放位置, 备注',
+    placeholder: 'TRM-PC-101, 影像科工作站, term_desktop, 台式机, ws-101, 192.168.1.10, 00:1A:2B:3C:4D:5E, Windows 11, i7/16G, OptiPlex 7010, SN-101, Dell, 5200.00, 2025-06-01, 2028-06-01, 影像科 1 室, 首次入库',
+    submitLabel: '批量入库',
+    columnHint: '列顺序（17 列）：资产编码, 设备名称, 设备分类编码, 设备类型, 主机名, IP 地址, MAC 地址, 操作系统, 规格, 型号, 序列号, 生产厂家, 采购金额, 采购日期, 保修截止日期, 存放位置, 备注；设备类型支持 desktop/laptop/printer/pda/network/other 或 台式机/笔记本/打印机/PDA/网络设备/其他（一行失败整批回滚，不产生部分数据）',
+  };
+}
+
+/** 批量入库文本域回填（仅错误回显；不信任为业务值）。 */
+export function patchIntakeRowsText(form: BatchIntakeFormVm | null, rawValue: unknown): BatchIntakeFormVm | null {
+  if (!form || typeof rawValue !== 'string') return form;
+  return { ...form, rowsText: rawValue };
+}
+
 export function buildBatchDetailVm(input: {
   readonly batch: TerminalBatchView;
   readonly devices: Array<{ id: string; assetCode: string; name: string; statusLabel: string; deviceTypeLabel: string }>;
   readonly canWrite: boolean;
   readonly key: string;
-}): TerminalsDetailVm & { readonly batch: TerminalBatchView; readonly editHref: string | null; readonly backHref: string } {
+}): TerminalsDetailVm & {
+  readonly batch: TerminalBatchView;
+  readonly editHref: string | null;
+  readonly backHref: string;
+  readonly intakeForm: BatchIntakeFormVm | null;
+} {
   const b = input.batch;
   const sections: DetailSectionVm[] = [
     {
@@ -159,6 +198,7 @@ export function buildBatchDetailVm(input: {
     sections,
     actions,
     batch: b,
+    intakeForm: buildBatchIntakeForm(b, input.canWrite, input.key),
     editHref: null,
   };
 }

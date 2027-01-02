@@ -9,6 +9,7 @@ import {
   TERMINAL_STATUS_LABELS,
 } from './constants.js';
 import type { TerminalHistoryItemView, TerminalDeviceView } from './schema.js';
+import { formatMoney } from './view-model.js';
 import {
   buildPagination,
   dash,
@@ -25,6 +26,7 @@ import {
   type TerminalsDetailVm,
   type TerminalsFormVm,
   type TerminalsListVm,
+  type TerminalsSummaryVm,
 } from './page-model-base.js';
 
 export * from './page-model-base.js';
@@ -47,6 +49,16 @@ export function listCardFromRow(v: TerminalDeviceView): ListCardVm {
   };
 }
 
+export function buildListSummary(summary: { readonly total: number; readonly activeCount: number; readonly totalAmount: string }): TerminalsSummaryVm {
+  const amountLabel = formatMoney(summary.totalAmount) || '¥0.00';
+  return {
+    total: summary.total,
+    activeCount: summary.activeCount,
+    totalAmountLabel: amountLabel,
+    text: `共 ${summary.total} 条 · 采购金额合计 ${amountLabel}`,
+  };
+}
+
 export function buildDeviceListVm(input: {
   readonly rows: TerminalDeviceView[];
   readonly total: number;
@@ -56,6 +68,7 @@ export function buildDeviceListVm(input: {
   readonly opts: TerminalOptionsInput;
   readonly canWrite: boolean;
   readonly principalName: string;
+  readonly summary?: { readonly total: number; readonly activeCount: number; readonly totalAmount: string };
 }): TerminalsListVm {
   const filters: ListFilterVm[] = [
     { name: 'q', label: '搜索', type: 'search', value: input.filter.q ?? '', placeholder: '资产编码 / 名称 / 主机名 / IP / MAC / 型号 / 序列号', options: [] },
@@ -79,6 +92,7 @@ export function buildDeviceListVm(input: {
     emptyText: '暂无符合条件的终端设备。',
     cards: input.rows.map(listCardFromRow),
     pagination: buildPagination('/terminals', { q: input.filter.q, deviceType: input.filter.deviceType, categoryId: input.filter.categoryId, departmentId: input.filter.departmentId, status: input.filter.status }, input.page, input.pageSize, input.total),
+    ...(input.summary ? { summary: buildListSummary(input.summary) } : {}),
   };
 }
 

@@ -7,6 +7,7 @@ import { AppError, ERROR_CODES } from '../../shared/errors.js';
 import { HTTP_STATUS } from '../../config/constants.js';
 import { hasPermission, PERMISSIONS } from '../../shared/rbac.js';
 import * as repo from './repository.js';
+import { parseIntakeRows } from './schema.js';
 import { formatMoney, toBatchView, toChangeView, toHistoryView, toTerminalView, statusLabel as deviceStatusLabel, deviceTypeLabel } from './view-model.js';
 import { buildDeviceDetailVm, buildDeviceForm, buildDeviceListVm } from './page-model.js';
 import { buildBatchDetailVm, buildBatchForm, buildBatchListVm, buildChangeDetailVm, buildChangeForm, buildChangeListVm, buildInventoryDetailVm, buildInventoryForm, buildInventoryListVm } from './page-model-ops.js';
@@ -53,15 +54,26 @@ export const ssrMethods: TerminalsServiceSsr = {
     return { departments, suppliers, staff };
   },
 
+  async batchIntakeForm(this: SsrHost, principal, id, form, ctx = {}) {
+    const c: RequestCtx = { ...ctx, idempotencyKey: ctx.idempotencyKey ?? form._idempotencyKey };
+    const parsed = parseIntakeRows(form.rowsText);
+    if (!parsed.ok) {
+      const first = parsed.errors[0]!;
+      throw badRequest(first.line > 0 ? `第 ${first.line} 行：${first.message}` : first.message);
+    }
+    return this.intakeBatch(principal, id, { rows: parsed.rows, expectedVersion: form.expectedVersion }, c);
+  },
+
   async deviceListPage(this: SsrHost, principal, query) {
     const filter = { q: query.q, deviceType: query.deviceType, categoryId: query.categoryId, departmentId: query.departmentId, status: query.status };
-    const [list, opts] = await Promise.all([
+    const [list, opts, sum] = await Promise.all([
       this.list({ ...filter, page: query.page, pageSize: query.pageSize }),
       this.options(),
+      this.terminalsSummary(filter),
     ]);
     const canWrite = hasPermission(principal, PERMISSIONS.TERMINAL_WRITE);
     return {
-      ...buildDeviceListVm({ rows: list.items, total: list.total, filter, page: query.page, pageSize: query.pageSize, opts, canWrite, principalName: principal.displayName }),
+      ...buildDeviceListVm({ rows: list.items, total: list.total, filter, page: query.page, pageSize: query.pageSize, opts, canWrite, principalName: principal.displayName, summary: sum }),
       canWrite,
       principalName: principal.displayName,
     };

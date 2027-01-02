@@ -33,6 +33,7 @@ import type {
   TerminalChangeView,
   TerminalDeviceView,
   TerminalHistoryItemView,
+  TerminalIntakeBatchBody,
   TerminalInventoryDetailView,
   TerminalInventoryView,
   UpdateTerminalBody,
@@ -116,6 +117,17 @@ export class TerminalsService {
     return { items: rows.map(toTerminalView), total };
   }
 
+  /** 列表合计条（与 list() 同筛选口径）：总条数 / 非处置台数 / 采购金额合计。 */
+  async terminalsSummary(query: Omit<ListTerminalsQuery, 'page' | 'pageSize'>): Promise<repo.TerminalSummary> {
+    return repo.terminalsSummary(this.db(), {
+      q: query.q,
+      deviceType: query.deviceType,
+      categoryId: query.categoryId,
+      departmentId: query.departmentId,
+      status: query.status,
+    });
+  }
+
   async get(id: string): Promise<TerminalDeviceView> {
     const row = await repo.findTerminalById(this.db(), id);
     if (!row) throw terminalNotFound();
@@ -177,6 +189,12 @@ export class TerminalsService {
   async cancelBatch(principal: RequestPrincipal, id: string, body: { expectedVersion: number; _idempotencyKey?: string }, ctx: RequestCtx = {}): Promise<TerminalsWriteOutcome<TerminalBatchView>> {
     const c = { ...ctx, idempotencyKey: ctx.idempotencyKey ?? body._idempotencyKey };
     const res = await this.batchCommands.cancel(principal, id, { expectedVersion: body.expectedVersion }, c);
+    return { item: await this.getBatch(res.id), replayed: res.replayed };
+  }
+
+  async intakeBatch(principal: RequestPrincipal, id: string, body: TerminalIntakeBatchBody, ctx: RequestCtx = {}): Promise<TerminalsWriteOutcome<TerminalBatchView>> {
+    const c = { ...ctx, idempotencyKey: ctx.idempotencyKey ?? body._idempotencyKey };
+    const res = await this.batchCommands.intake(principal, id, body, c);
     return { item: await this.getBatch(res.id), replayed: res.replayed };
   }
 

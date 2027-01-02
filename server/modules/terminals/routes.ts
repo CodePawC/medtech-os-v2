@@ -1,4 +1,4 @@
-/** terminals API 路由聚合：设备 6 + 批次 5 + 变动单 6 + 盘点 7 = 24 条（均声明 config.permission + zod schema）。 */
+/** terminals API 路由聚合：设备 6 + 批次 6 + 变动单 6 + 盘点 7 = 25 条（均声明 config.permission + zod schema）。 */
 import type { AppServer } from '../../shared/types.js';
 import type { TerminalsService } from './service.js';
 import { registerTerminalDeviceRoutes } from './routes-device.js';
