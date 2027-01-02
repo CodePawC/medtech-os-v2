@@ -18,6 +18,8 @@ export interface ChangeRow {
   from_person: string;
   to_person: string;
   amount: string;
+  allocated_amount: string;
+  allocation_ratio: string;
   reason: string;
   status: string;
   requested_by: string;
@@ -34,7 +36,8 @@ export interface ChangeRow {
 const CHANGE_SELECT = `
   SELECT c.id, c.asset_id, a.card_no AS asset_card_no, a.name AS asset_name, c.target_asset_id,
          t.card_no AS target_card_no, t.name AS target_name, c.change_type, c.from_department, c.to_department,
-         c.from_person, c.to_person, c.amount::text AS amount, c.reason, c.status, c.requested_by,
+         c.from_person, c.to_person, c.amount::text AS amount, c.allocated_amount::text AS allocated_amount,
+         c.allocation_ratio::text AS allocation_ratio, c.reason, c.status, c.requested_by,
          ru.display_name AS requested_by_name, c.decided_by, du.display_name AS decided_by_name, c.decided_at,
          c.decision_comment, c.version, c.created_at, c.updated_at
     FROM finance_fixed_asset_changes c
@@ -106,6 +109,8 @@ export interface InsertChangeInput {
   readonly fromPerson: string;
   readonly toPerson: string;
   readonly amount: string;
+  readonly allocatedAmount?: string;
+  readonly allocationRatio?: string;
   readonly reason: string;
   readonly requestedBy: string;
 }
@@ -113,15 +118,23 @@ export interface InsertChangeInput {
 export async function insertChange(client: pg.PoolClient, i: InsertChangeInput): Promise<ChangeRow> {
   const res = await client.query<ChangeRow>(
     `INSERT INTO finance_fixed_asset_changes
-       (id, asset_id, target_asset_id, change_type, from_department, to_department, from_person, to_person, amount, reason, status, requested_by, version)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::numeric, $10, 'pending', $11, 1)
+       (id, asset_id, target_asset_id, change_type, from_department, to_department, from_person, to_person, amount,
+        allocated_amount, allocation_ratio, reason, status, requested_by, version)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::numeric, $10::numeric, $11::numeric, $12, 'pending', $13, 1)
      RETURNING id, asset_id, target_asset_id, change_type, from_department, to_department, from_person, to_person,
-               amount::text AS amount, reason, status, requested_by, decided_by, decided_at, decision_comment, version, created_at, updated_at`,
-    [i.id, i.assetId, i.targetAssetId, i.changeType, i.fromDepartment, i.toDepartment, i.fromPerson, i.toPerson, i.amount, i.reason, i.requestedBy],
+               amount::text AS amount, allocated_amount::text AS allocated_amount, allocation_ratio::text AS allocation_ratio,
+               reason, status, requested_by, decided_by, decided_at, decision_comment, version, created_at, updated_at`,
+    [i.id, i.assetId, i.targetAssetId, i.changeType, i.fromDepartment, i.toDepartment, i.fromPerson, i.toPerson, i.amount,
+      i.allocatedAmount ?? '0.00', i.allocationRatio ?? '0.00', i.reason, i.requestedBy],
   );
   const row = res.rows[0];
   if (!row) throw new Error('insertChange returned no row');
   return row;
+}
+
+/** 拆分自动生成子卡后回写变更申请的目标资产（target_asset_id 可空 FK）。 */
+export async function setChangeTargetAssetId(client: pg.PoolClient, changeId: string, targetAssetId: string): Promise<void> {
+  await client.query('UPDATE finance_fixed_asset_changes SET target_asset_id = $2, updated_at = now() WHERE id = $1', [changeId, targetAssetId]);
 }
 
 export function changeDecisionFieldsSet(status: string, decidedBy: string, decisionComment: string, startIndex = 3): { setSql: string; params: unknown[] } {

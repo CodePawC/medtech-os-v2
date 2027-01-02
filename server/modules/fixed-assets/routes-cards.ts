@@ -15,6 +15,8 @@ import {
   assetListResponseSchema,
   assetResponseSchema,
   assetStatusBodySchema,
+  batchDepreciateBodySchema,
+  batchDepreciateResponseSchema,
   createAssetBodySchema,
   depreciateBodySchema,
   depreciationListResponseSchema,
@@ -66,6 +68,25 @@ export async function registerCardRoutes(app: AppServer, deps: FixedAssetsRouteD
     },
     async (req, reply) => {
       const out = await svc.createAsset(requirePrincipal(req), req.body, reqMeta(req));
+      reply.header('Idempotency-Replayed', out.replayed ? 'true' : 'false');
+      return ok({ item: out.item });
+    },
+  );
+
+  typed.post(
+    `${API_PREFIX}/fixed-assets/depreciations/batch`,
+    {
+      config: { permission: PERMISSIONS.FIXED_ASSET_WRITE },
+      schema: {
+        tags: TAGS,
+        summary: '批量计提月度折旧（锁定全部未处置卡片逐卡计提/跳过；单事务全部成功或全部回滚；返回 { period, total, accrued, skipped, items }；幂等重放原样返回）',
+        body: batchDepreciateBodySchema,
+        querystring: EMPTY_QUERY.querystring,
+        response: { 200: batchDepreciateResponseSchema, ...errorResponses },
+      },
+    },
+    async (req, reply) => {
+      const out = await svc.depreciateBatch(requirePrincipal(req), req.body, reqMeta(req));
       reply.header('Idempotency-Replayed', out.replayed ? 'true' : 'false');
       return ok({ item: out.item });
     },

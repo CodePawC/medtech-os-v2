@@ -103,6 +103,8 @@ export class FixedAssetsChangeInvPages extends FixedAssetsCardPages {
       fromPerson: form.fromPerson,
       toPerson: form.toPerson,
       amount: form.amount,
+      allocatedAmount: form.allocatedAmount,
+      allocationRatio: form.allocationRatio,
       reason: form.reason,
       _idempotencyKey: form._idempotencyKey,
     };

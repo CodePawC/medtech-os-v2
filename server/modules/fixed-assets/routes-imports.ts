@@ -52,7 +52,7 @@ export async function registerImportRoutes(app: AppServer, deps: FixedAssetsRout
       config: { permission: PERMISSIONS.FIXED_ASSET_WRITE },
       schema: {
         tags: TAGS,
-        summary: '新建导入批次（JSON rows 数组 1–500 行；row_no 从 1 起；draft；同事务写批次+行+审计/outbox）',
+        summary: '新建导入批次（JSON rows 数组 1–500 行；importMode 仅支持 merge_by_card_no，缺省即该值，replace_all 等 400；row_no 从 1 起；draft；同事务写批次+行+审计/outbox）',
         body: createImportBatchBodySchema,
         querystring: EMPTY_QUERY.querystring,
         response: { 200: importBatchResponseSchema, ...errorResponses },
@@ -89,7 +89,7 @@ export async function registerImportRoutes(app: AppServer, deps: FixedAssetsRout
       config: { permission: PERMISSIONS.FIXED_ASSET_WRITE },
       schema: {
         tags: TAGS,
-        summary: '执行导入批次匹配处理（draft/processing→completed；1:1 卡片编号匹配 / many_to_one / one_to_many / 新建卡片 / error 行；同事务）',
+        summary: '执行导入批次匹配处理（draft/processing→completed；仅 merge_by_card_no：按卡片号精确匹配，单行一对一 / 同卡多行多对一，未命中行落 error 不新建卡片，created_count 恒为 0；同事务）',
         params: importBatchIdParamSchema,
         body: importActionBodySchema,
         querystring: EMPTY_QUERY.querystring,

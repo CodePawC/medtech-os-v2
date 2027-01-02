@@ -123,6 +123,14 @@ export const IMPORT_MATCH_TYPE_LABELS: Record<ImportMatchType, string> = {
   many_to_one: '多对一',
 };
 
+/** 导入唯一支持的模式：按卡片号合并（命中卡片挂接，未命中行落 error，不新建卡片）。 */
+export const IMPORT_MODES = ['merge_by_card_no'] as const;
+export type ImportMode = (typeof IMPORT_MODES)[number];
+export const IMPORT_MODE_LABELS: Record<ImportMode, string> = {
+  merge_by_card_no: '按卡片号合并',
+};
+export const IMPORT_UNMATCHED_MESSAGE = '未匹配到卡片编号（仅支持按卡片号合并，不新建卡片）';
+
 export const RECONCILIATION_STATUSES = ['draft', 'in_progress', 'balanced', 'unbalanced', 'closed', 'cancelled'] as const;
 export type ReconciliationStatus = (typeof RECONCILIATION_STATUSES)[number];
 export const RECONCILIATION_STATUS_LABELS: Record<ReconciliationStatus, string> = {
@@ -140,6 +148,7 @@ export const FIXED_ASSET_COMMANDS = {
   ASSET_UPDATE: 'fixed_asset.update',
   ASSET_STATUS: 'fixed_asset.status',
   DEPRECIATION_ACCRUE: 'fixed_asset.depreciate',
+  DEPRECIATION_BATCH: 'fixed_asset.depreciate.batch',
   CHANGE_CREATE: 'fixed_asset.change.create',
   CHANGE_APPROVE: 'fixed_asset.change.approve',
   CHANGE_REJECT: 'fixed_asset.change.reject',

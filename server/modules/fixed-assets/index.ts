@@ -14,6 +14,7 @@ import { registerImportRoutes } from './routes-imports.js';
 import { registerReconciliationRoutes } from './routes-reconciliations.js';
 import { registerCardRoutes } from './routes-cards.js';
 import { registerCardPages } from './pages-cards.js';
+import { registerDepreciationBatchPages } from './pages-depreciations.js';
 import { registerChangeInvPages } from './pages-changes.js';
 import { registerImportPages } from './pages-imports.js';
 import { registerReconciliationPages } from './pages-reconciliations.js';
@@ -40,6 +41,7 @@ export async function registerFixedAssetsModule(app: AppInstance, deps: FixedAss
   await registerImportRoutes(app, routeDeps);
   await registerReconciliationRoutes(app, routeDeps);
   await registerCardRoutes(app, routeDeps);
+  await registerDepreciationBatchPages(app, pageDeps);
   await registerCardPages(app, pageDeps);
   await registerChangeInvPages(app, pageDeps);
   await registerImportPages(app, pageDeps);

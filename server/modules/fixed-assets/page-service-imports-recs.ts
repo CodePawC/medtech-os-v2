@@ -85,6 +85,7 @@ export class FixedAssetsLedgerPages extends FixedAssetsChangeInvPages {
       batchNo: form.batchNo,
       sourceFilename: form.sourceFilename,
       remark: form.remark,
+      importMode: form.importMode,
       rows: parsed.rows,
       _idempotencyKey: form._idempotencyKey,
     };

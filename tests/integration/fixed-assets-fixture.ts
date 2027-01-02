@@ -95,6 +95,8 @@ export interface ChangeItem {
   fromPerson: string;
   toPerson: string;
   amount: string;
+  allocatedAmount: string;
+  allocationRatio: string;
   reason: string;
   status: string;
   statusLabel: string;
@@ -145,6 +147,8 @@ export interface ImportBatchItem {
   id: string;
   batchNo: string;
   sourceFilename: string;
+  importMode: string;
+  importModeLabel: string;
   totalRows: number;
   matchedCount: number;
   createdCount: number;

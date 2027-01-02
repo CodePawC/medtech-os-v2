@@ -1,0 +1,126 @@
+<section class="hero" aria-labelledby="form-title">
+  <div class="hero-main">
+<% if (it.form) { %>
+    <p><a href="<%= it.form.cancelHref %>">← 返回固定资产台账</a></p>
+    <h1 id="form-title"><%= it.form.title %></h1>
+<% } else { %>
+    <p><a href="/fixed-assets">← 返回固定资产台账</a></p>
+    <h1 id="form-title">批量计提折旧</h1>
+<% } %>
+    <p class="muted">对全部未处置卡片（status ≠ disposed）逐卡按与单卡计提相同规则处理：期间早于启用月份 / 本期已计提 / 已提足折旧的卡片自动跳过并给出原因；其余卡片计提月度折旧并同步更新累计折旧、账面净值与版本，写履历、审计与 outbox。整批在单一事务内执行，任一步失败全部回滚。</p>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="固定资产台账导航">
+<% for (const tab of it.tabs) { %>
+  <a class="tab<%= tab.active ? ' tab-active' : '' %>" href="<%= tab.href %>"><%= tab.label %></a>
+<% } %>
+</nav>
+
+<% if (it.error) { %>
+  <p class="form-error" role="alert"><%= it.error %></p>
+<% } %>
+
+<% if (it.result) { %>
+<section class="fa-stats" aria-label="批量计提结果汇总">
+  <div class="fa-stat">
+    <span class="fa-stat-label">计提期间</span>
+    <span class="fa-stat-value"><%= it.result.period %></span>
+  </div>
+  <div class="fa-stat">
+    <span class="fa-stat-label">参与卡片</span>
+    <span class="fa-stat-value"><%= it.result.total %> 张</span>
+  </div>
+  <div class="fa-stat fa-stat-ok">
+    <span class="fa-stat-label">已计提</span>
+    <span class="fa-stat-value"><%= it.result.accrued %> 张</span>
+  </div>
+  <div class="fa-stat fa-stat-warn">
+    <span class="fa-stat-label">已跳过</span>
+    <span class="fa-stat-value"><%= it.result.skipped %> 张</span>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="result-title">
+  <h2 id="result-title">批量计提结果（<%= it.result.period %>）</h2>
+<% if (it.result.items.length === 0) { %>
+  <p class="empty">当前没有未处置的固定资产卡片，未执行任何计提。</p>
+<% } else { %>
+  <div class="table-wrap fa-table-wrap">
+    <table class="fa-table">
+      <thead>
+        <tr>
+          <th scope="col">卡片编号</th>
+          <th scope="col">资产名称</th>
+          <th scope="col">结果</th>
+          <th scope="col">跳过原因</th>
+          <th scope="col" class="fa-num">本期计提</th>
+          <th scope="col" class="fa-num">累计折旧</th>
+          <th scope="col" class="fa-num">账面净值</th>
+        </tr>
+      </thead>
+      <tbody>
+<% for (const row of it.result.items) { %>
+        <tr<%= row.outcomeTone === 'muted' ? ' class="fa-row-muted"' : '' %>>
+          <td class="fa-nowrap"><a href="/fixed-assets/<%= row.assetId %>"><%= row.cardNo %></a></td>
+          <td><%= row.name %></td>
+          <td class="fa-nowrap"><span class="badge badge-<%= row.outcomeTone %>"><%= row.outcomeLabel %></span></td>
+          <td><%= row.reason %></td>
+          <td class="fa-num"><%= row.amountLabel %></td>
+          <td class="fa-num"><%= row.accumulatedLabel %></td>
+          <td class="fa-num"><%= row.netLabel %></td>
+        </tr>
+<% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+  <div class="action-bar">
+    <a class="button" href="/fixed-assets">返回固定资产台账</a>
+  </div>
+</section>
+<% } %>
+
+<% if (!it.canWrite) { %>
+<p class="readonly-notice" role="note">当前账号为只读角色，仅可查看表单，不可提交批量计提。</p>
+<% } %>
+
+<% if (!it.result && it.form) { %>
+<section class="panel" aria-labelledby="form-panel-title">
+  <h2 id="form-panel-title">批量计提参数</h2>
+  <form method="post" action="<%= it.form.action %>" class="form form-wide fa-form">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.form.idempotencyKey %>">
+    <div class="form-cols">
+<% for (const field of it.form.fields) { %>
+  <% if (field.type === 'textarea') { %>
+      <div class="form-field form-field-wide">
+        <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+        <textarea id="f-<%= field.name %>" name="<%= field.name %>" rows="4" maxlength="<%= field.maxLength %>" placeholder="<%= field.placeholder %>"<%= field.required ? ' required' : '' %>><%= field.value %></textarea>
+        <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+      </div>
+  <% } else if (field.type === 'select') { %>
+      <div class="form-field">
+        <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+        <select id="f-<%= field.name %>" name="<%= field.name %>"<%= field.required ? ' required' : '' %>>
+    <% for (const opt of field.options) { %>
+          <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+    <% } %>
+        </select>
+        <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+      </div>
+  <% } else { %>
+      <div class="form-field">
+        <label for="f-<%= field.name %>"><%= field.label %><%= field.required ? ' *' : '' %></label>
+        <input id="f-<%= field.name %>" name="<%= field.name %>" type="<%= field.type %>" value="<%= field.value %>"<% if (field.maxLength) { %> maxlength="<%= field.maxLength %>"<% } %><% if (field.placeholder) { %> placeholder="<%= field.placeholder %>"<% } %><%= field.required ? ' required' : '' %>>
+        <% if (field.hint) { %><p class="hint"><%= field.hint %></p><% } %>
+      </div>
+  <% } %>
+<% } %>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="button"><%= it.form.submitLabel %></button>
+      <a class="button button-ghost" href="<%= it.form.cancelHref %>">取消</a>
+    </div>
+  </form>
+</section>
+<% } %>

@@ -1,6 +1,6 @@
 /**
  * fixed-assets 纯函数单元测试：常量/错误码、calc（金额分/折旧/期末日期/时间）、API 契约（查询/参数/请求体/导入行宽松归一）、
- * SSR 表单 schema 与 parseImportCsv、import-match（rowError/validateForCreate）、view-model 标签/色调/行 → 视图。不访问 DB / 网络。
+ * SSR 表单 schema 与 parseImportCsv、import-match（rowError）、view-model 标签/色调/行 → 视图。不访问 DB / 网络。
  */
 import { describe, it, expect } from 'vitest';
 import { ERROR_CODES } from '../../server/shared/errors.js';
@@ -36,6 +36,7 @@ import {
 import {
   assetListPageQuerySchema,
   assetStatusBodySchema,
+  batchDepreciateBodySchema,
   changeDecisionBodySchema,
   changeIdParamSchema,
   createAssetBodySchema,
@@ -58,6 +59,7 @@ import {
 } from '../../server/modules/fixed-assets/schema.js';
 import {
   assetFormSchema,
+  batchDepreciateFormSchema,
   changeFormSchema,
   depreciateFormSchema,
   importFormSchema,
@@ -76,7 +78,7 @@ import {
   periodEndDate,
   shanghaiToday,
 } from '../../server/modules/fixed-assets/calc.js';
-import { CARD_NO_RE, rowError, validateForCreate } from '../../server/modules/fixed-assets/import-match.js';
+import { CARD_NO_RE, rowError } from '../../server/modules/fixed-assets/import-match.js';
 import type { ImportRowRow } from '../../server/modules/fixed-assets/repository-imports.js';
 
 function impRow(overrides: Partial<ImportRowRow> = {}): ImportRowRow {
@@ -231,11 +233,21 @@ describe('fixed-assets API schema：查询/参数/请求体/导入行宽松归�
     expect(assetStatusBodySchema.safeParse({ expectedVersion: 1, status: 'bad' }).success).toBe(false);
     expect(depreciateBodySchema.parse({ period: '2026-01' })).toEqual({ period: '2026-01', note: '' });
     expect(depreciateBodySchema.safeParse({ period: '2026-13' }).success).toBe(false);
+    expect(batchDepreciateBodySchema.parse({ period: '2026-01' })).toEqual({ period: '2026-01', note: '' });
+    expect(batchDepreciateBodySchema.safeParse({ period: '2026-13' }).success).toBe(false);
+    expect(batchDepreciateBodySchema.safeParse({ period: '2026-01', note: 'x'.repeat(501) }).success).toBe(false);
+    expect(batchDepreciateBodySchema.safeParse({ period: '2026-01', extra: 1 }).success).toBe(false);
   });
 
   it('台账请求体：变更/盘点/对账/导入批次（行 1–500）', () => {
     const chg = createChangeBodySchema.parse({ assetId: 'FA-ABCDEF123456', changeType: 'transfer', reason: ' 调拨 ' });
-    expect(chg).toMatchObject({ assetId: 'FA-ABCDEF123456', changeType: 'transfer', targetAssetId: null, amount: '0', reason: '调拨', toDepartment: '' });
+    expect(chg).toMatchObject({ assetId: 'FA-ABCDEF123456', changeType: 'transfer', targetAssetId: null, amount: '0', reason: '调拨', toDepartment: '', allocatedAmount: null, allocationRatio: null });
+    // 0020 分摊：拆分/合并可带 allocatedAmount / allocationRatio；比例上限 100；空串归一 null
+    const split = createChangeBodySchema.parse({ assetId: 'FA-ABCDEF123456', changeType: 'split', targetAssetId: 'FA-ABCDEF654321', amount: '4000.00', allocatedAmount: '4000.00', allocationRatio: '40', reason: '拆分' });
+    expect(split).toMatchObject({ changeType: 'split', amount: '4000.00', allocatedAmount: '4000.00', allocationRatio: '40' });
+    expect(createChangeBodySchema.parse({ assetId: 'FA-ABCDEF123456', changeType: 'merge', amount: '0', allocatedAmount: '', allocationRatio: '', reason: '合并' })).toMatchObject({ allocatedAmount: null, allocationRatio: null });
+    expect(createChangeBodySchema.safeParse({ assetId: 'FA-ABCDEF123456', changeType: 'split', amount: '4000.00', allocationRatio: '100.01', reason: '拆分' }).success).toBe(false);
+    expect(createChangeBodySchema.safeParse({ assetId: 'FA-ABCDEF123456', changeType: 'split', amount: '4000.00', allocatedAmount: '-1', reason: '拆分' }).success).toBe(false);
     expect(createChangeBodySchema.safeParse({ assetId: 'FA-ABCDEF123456', changeType: 'bad', reason: 'x' }).success).toBe(false);
     expect(createChangeBodySchema.safeParse({ assetId: 'FA-ABCDEF123456', changeType: 'transfer', reason: '' }).success).toBe(false);
     expect(createChangeBodySchema.safeParse({ assetId: 'FAC-ABCDEF123456', changeType: 'transfer', reason: 'x' }).success).toBe(false);
@@ -249,6 +261,10 @@ describe('fixed-assets API schema：查询/参数/请求体/导入行宽松归�
     expect(createReconciliationBodySchema.safeParse({ title: '对账', period: '2026-1' }).success).toBe(false);
     expect(createImportBatchBodySchema.safeParse({ batchNo: 'IMP-1', rows: [] }).success).toBe(false);
     expect(createImportBatchBodySchema.parse({ batchNo: ' IMP-1 ', rows: [{ assetName: 'x' }] })).toMatchObject({ batchNo: 'IMP-1', sourceFilename: '', remark: '' });
+    // 0020 导入模式仅 merge_by_card_no：显式允许，其他值 400
+    expect(createImportBatchBodySchema.parse({ batchNo: 'IMP-1', rows: [{ assetName: 'x' }], importMode: 'merge_by_card_no' }).importMode).toBe('merge_by_card_no');
+    expect(createImportBatchBodySchema.safeParse({ batchNo: 'IMP-1', rows: [{}], importMode: 'replace_all' }).success).toBe(false);
+    expect(createImportBatchBodySchema.safeParse({ batchNo: 'IMP-1', rows: [{}], importMode: 'one_to_one' }).success).toBe(false);
     expect(createImportBatchBodySchema.safeParse({ batchNo: 'IMP-1', rows: Array.from({ length: 501 }, () => ({})) }).success).toBe(false);
   });
 
@@ -280,12 +296,21 @@ describe('fixed-assets SSR 表单 schema 与 parseImportCsv', () => {
     expect(assetFormSchema.safeParse({ name: 'x', startDate: '2026-01-01', expectedVersion: '' }).success).toBe(false);
     expect(assetFormSchema.safeParse({ name: 'x', startDate: '2026-01-01', extra: '1' }).success).toBe(false);
     expect(depreciateFormSchema.parse({ period: '2026-01' })).toEqual({ period: '2026-01', note: '' });
-    expect(changeFormSchema.parse({ assetId: 'FA-ABCDEF123456', changeType: 'dispose', reason: '报废' })).toMatchObject({ amount: '0', targetAssetId: null });
+    expect(batchDepreciateFormSchema.parse({ period: '2026-01' })).toEqual({ period: '2026-01', note: '' });
+    expect(batchDepreciateFormSchema.safeParse({ period: '2026-13' }).success).toBe(false);
+    expect(batchDepreciateFormSchema.parse({ period: '2026-01', note: ' 批量 ', _idempotencyKey: 'k1' })).toEqual({ period: '2026-01', note: '批量', _idempotencyKey: 'k1' });
+    const chgForm = changeFormSchema.parse({ assetId: 'FA-ABCDEF123456', changeType: 'dispose', reason: '报废' });
+    expect(chgForm).toMatchObject({ amount: '0', targetAssetId: null, allocatedAmount: null, allocationRatio: null });
+    expect(changeFormSchema.parse({ assetId: 'FA-ABCDEF123456', changeType: 'split', amount: '100.00', allocatedAmount: '100.00', allocationRatio: '10', reason: '拆分' })).toMatchObject({ allocatedAmount: '100.00', allocationRatio: '10' });
+    expect(changeFormSchema.safeParse({ assetId: 'FA-ABCDEF123456', changeType: 'split', amount: '100.00', allocationRatio: '100.01', reason: '拆分' }).success).toBe(false);
+    expect(changeFormSchema.parse({ assetId: 'FA-ABCDEF123456', changeType: 'merge', allocatedAmount: '', allocationRatio: '', reason: '合并' })).toMatchObject({ amount: '0', allocatedAmount: null, allocationRatio: null });
     expect(inventoryFormSchema.parse({ title: '盘点' })).toEqual({ title: '盘点', remark: '' });
     expect(inventoryActionFormSchema.parse({})).toEqual({});
     expect(inventoryItemFormSchema.safeParse({ result: 'pending' }).success).toBe(false);
     expect(inventoryItemFormSchema.parse({ result: 'missing' })).toEqual({ result: 'missing', actualLocation: '', remark: '' });
     expect(importFormSchema.parse({ batchNo: 'IMP-1' })).toEqual({ batchNo: 'IMP-1', sourceFilename: '', remark: '', rowsText: '' });
+    expect(importFormSchema.parse({ batchNo: 'IMP-1', importMode: 'merge_by_card_no' })).toMatchObject({ importMode: 'merge_by_card_no' });
+    expect(importFormSchema.safeParse({ batchNo: 'IMP-1', importMode: 'replace_all' }).success).toBe(false);
     expect(reconciliationFormSchema.parse({ title: '对账', period: '2026-01' })).toEqual({ title: '对账', period: '2026-01', note: '' });
     expect(reconciliationActionFormSchema.parse({ expectedVersion: '3' })).toEqual({ expectedVersion: 3 });
   });
@@ -311,7 +336,7 @@ describe('fixed-assets SSR 表单 schema 与 parseImportCsv', () => {
   });
 });
 
-describe('fixed-assets import-match：rowError 与 validateForCreate', () => {
+describe('fixed-assets import-match：rowError', () => {
   it('CARD_NO_RE 与 rowError 截断 1000 字', () => {
     expect(CARD_NO_RE.test('FA-2026-001')).toBe(true);
     expect(CARD_NO_RE.test('A')).toBe(false);
@@ -319,21 +344,6 @@ describe('fixed-assets import-match：rowError 与 validateForCreate', () => {
     const e = rowError(impRow(), 'x'.repeat(1200));
     expect(e).toMatchObject({ status: 'error', matchType: 'none', matchedAssetId: null, createdAssetId: null });
     expect(e.errorMessage.length).toBe(1000);
-  });
-
-  it('validateForCreate：缺字段/非法枚举/卡号格式逐项报错；完整行通过', () => {
-    const ok = impRow({ card_no: 'FA-2026-009', asset_name: '新资产' });
-    expect(validateForCreate(ok, 'FA-2026-009')).toBeNull();
-    expect(validateForCreate(ok, 'autoGenerated123')).toBeNull();
-    expect(validateForCreate(impRow({ asset_name: '' }), 'FA-2026-009')).toBe('缺少资产名称');
-    expect(validateForCreate(impRow({ original_value: null }), 'FA-2026-009')).toBe('原值缺失或格式不正确');
-    expect(validateForCreate(impRow({ start_date: null }), 'FA-2026-009')).toBe('启用日期缺失或格式不正确');
-    expect(validateForCreate(impRow({ category: null }), 'FA-2026-009')).toBe('资产分类缺失或无效');
-    expect(validateForCreate(impRow({ depreciation_method: null }), 'FA-2026-009')).toBe('折旧方法缺失或无效');
-    expect(validateForCreate(impRow({ residual_rate: null }), 'FA-2026-009')).toBe('残值率缺失或超出 0–100');
-    expect(validateForCreate(impRow({ useful_life_years: null }), 'FA-2026-009')).toBe('使用年限缺失或超出 1–100');
-    expect(validateForCreate(impRow({ card_no: 'bad!' }), 'bad!')).toBe('卡片编号格式不正确（2–64 位字母/数字/下划线/连字符）');
-    expect(validateForCreate(impRow({ card_no: '' }), 'bad!')).toBe('卡片编号自动生成失败');
   });
 });
 

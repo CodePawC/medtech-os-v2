@@ -10,6 +10,7 @@ import {
   HISTORY_ACTION_LABELS,
   IMPORT_BATCH_STATUS_LABELS,
   IMPORT_MATCH_TYPE_LABELS,
+  IMPORT_MODE_LABELS,
   IMPORT_ROW_STATUS_LABELS,
   INVENTORY_ITEM_RESULT_LABELS,
   INVENTORY_STATUS_LABELS,
@@ -34,6 +35,7 @@ import type {
 } from './schema-views.js';
 
 export * from './calc.js';
+export * from './view-model-batch.js';
 
 function labelOf(labels: Record<string, string>, v: string): string {
   return labels[v] ?? v;
@@ -71,6 +73,9 @@ export function importRowStatusLabel(v: string): string {
 }
 export function importMatchTypeLabel(v: string): string {
   return labelOf(IMPORT_MATCH_TYPE_LABELS, v);
+}
+export function importModeLabel(v: string): string {
+  return labelOf(IMPORT_MODE_LABELS, v);
 }
 export function reconciliationStatusLabel(v: string): string {
   return labelOf(RECONCILIATION_STATUS_LABELS, v);
@@ -219,6 +224,8 @@ export function toChangeView(r: ChangeRow): ChangeView {
     fromPerson: r.from_person,
     toPerson: r.to_person,
     amount: r.amount,
+    allocatedAmount: r.allocated_amount,
+    allocationRatio: r.allocation_ratio,
     reason: r.reason,
     status: r.status,
     statusLabel: changeStatusLabel(r.status),
@@ -281,6 +288,8 @@ export function toImportBatchView(r: ImportBatchRow): ImportBatchView {
     id: r.id,
     batchNo: r.batch_no,
     sourceFilename: r.source_filename,
+    importMode: r.import_mode,
+    importModeLabel: importModeLabel(r.import_mode),
     totalRows: r.total_rows,
     matchedCount: r.matched_count,
     createdCount: r.created_count,

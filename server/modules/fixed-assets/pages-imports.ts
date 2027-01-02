@@ -105,7 +105,7 @@ export async function registerImportPages(app: AppInstance, deps: FixedAssetsPag
   );
 
   const importLabels: Record<'process' | 'cancel', string> = {
-    process: '执行导入批次匹配处理（1:1 / 多对一 / 一对多 / 新建 / 错误行）',
+    process: '执行导入批次匹配处理（按卡片号合并 merge_by_card_no：命中卡片更新/挂接，未命中行落 error，不新建卡片）',
     cancel: '取消导入批次',
   };
   for (const batchAction of ['process', 'cancel'] as const) {

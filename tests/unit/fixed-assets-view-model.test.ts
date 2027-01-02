@@ -23,6 +23,7 @@ import {
   reconciliationStatusLabel,
   reconciliationStatusTone,
   toAssetView,
+  toBatchDepreciateResultVm,
   toChangeView,
   toDepreciationView,
   toHistoryView,
@@ -125,6 +126,8 @@ function chgRow(overrides: Partial<ChangeRow> = {}): ChangeRow {
     from_person: '王工',
     to_person: '李工',
     amount: '0.00',
+    allocated_amount: '0.00',
+    allocation_ratio: '0.00',
     reason: '科室调整',
     status: 'pending',
     requested_by: 'USR-T-ENG',
@@ -187,6 +190,7 @@ function impBatchRow(overrides: Partial<ImportBatchRow> = {}): ImportBatchRow {
     id: 'FIM-ABCDEF1234567890ABCD',
     batch_no: 'IMP-2026-001',
     source_filename: 'fixed-assets.csv',
+    import_mode: 'merge_by_card_no',
     total_rows: 2,
     matched_count: 1,
     created_count: 1,
@@ -329,5 +333,23 @@ describe('fixed-assets view-model：标签/色调/行 → 视图', () => {
     expect(r).toMatchObject({ rowNo: 1, categoryLabel: '', depreciationMethodLabel: '', statusLabel: '已匹配', matchTypeLabel: '一对一', matchedAssetCardNo: 'FA-2026-001', createdAssetId: null });
     const rec = toReconciliationView(recRow({ closed_by: 'USR-T-ADMIN', closed_by_name: '系统管理员', closed_at: CREATED, status: 'closed', difference: '0.00' }));
     expect(rec).toMatchObject({ period: '2026-01', statusLabel: '已关闭', ledgerCount: 2, financeCount: 2, ledgerTotal: '125000.00', financeTotal: '125000.00', difference: '0.00', closedByName: '系统管理员', closedAt: '2026-01-02 11:04' });
+  });
+
+  it('toBatchDepreciateResultVm：已计提/已跳过标签与色调、金额 ¥ 前缀、空原因回退 —', () => {
+    const vm = toBatchDepreciateResultVm({
+      period: '2026-07',
+      total: 3,
+      accrued: 1,
+      skipped: 2,
+      items: [
+        { assetId: 'FA-1', cardNo: 'FA-2026-001', name: '彩超', outcome: 'accrued', reason: '', amount: '1000.00', accumulatedAfter: '1000.00', netValueAfter: '11000.00' },
+        { assetId: 'FA-2', cardNo: 'FA-2026-002', name: '监护仪', outcome: 'skipped', reason: '本期已计提', amount: '0.00', accumulatedAfter: '100.00', netValueAfter: '1100.00' },
+        { assetId: 'FA-3', cardNo: 'FA-2026-003', name: '心电图机', outcome: 'skipped', reason: '', amount: '0.00', accumulatedAfter: '600.00', netValueAfter: '0.00' },
+      ],
+    });
+    expect(vm).toMatchObject({ period: '2026-07', total: 3, accrued: 1, skipped: 2 });
+    expect(vm.items[0]).toEqual({ assetId: 'FA-1', cardNo: 'FA-2026-001', name: '彩超', outcomeLabel: '已计提', outcomeTone: 'ok', reason: '—', amountLabel: '¥1000.00', accumulatedLabel: '¥1000.00', netLabel: '¥11000.00' });
+    expect(vm.items[1]).toMatchObject({ outcomeLabel: '已跳过', outcomeTone: 'muted', reason: '本期已计提', amountLabel: '¥0.00', accumulatedLabel: '¥100.00', netLabel: '¥1100.00' });
+    expect(vm.items[2]).toMatchObject({ outcomeLabel: '已跳过', outcomeTone: 'muted', reason: '—' });
   });
 });

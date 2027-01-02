@@ -90,6 +90,8 @@ export const changeViewSchema = z.object({
   fromPerson: z.string(),
   toPerson: z.string(),
   amount: z.string(),
+  allocatedAmount: z.string(),
+  allocationRatio: z.string(),
   reason: z.string(),
   status: z.string(),
   statusLabel: z.string(),
@@ -149,6 +151,8 @@ export const importBatchViewSchema = z.object({
   id: z.string(),
   batchNo: z.string(),
   sourceFilename: z.string(),
+  importMode: z.string(),
+  importModeLabel: z.string(),
   totalRows: z.number(),
   matchedCount: z.number(),
   createdCount: z.number(),
@@ -234,3 +238,27 @@ export const importBatchResponseSchema = itemEnvelope(importBatchViewSchema);
 export const importBatchDetailResponseSchema = okEnvelope(z.object({ item: importBatchViewSchema, rows: z.array(importRowViewSchema) }));
 export const reconciliationListResponseSchema = listEnvelope(reconciliationViewSchema);
 export const reconciliationResponseSchema = itemEnvelope(reconciliationViewSchema);
+
+/** 批量计提折旧单卡结果（API 与 SSR 结果页共用）。 */
+export const batchDepreciateItemSchema = z.object({
+  assetId: z.string(),
+  cardNo: z.string(),
+  name: z.string(),
+  outcome: z.enum(['accrued', 'skipped']),
+  reason: z.string(),
+  amount: z.string(),
+  accumulatedAfter: z.string(),
+  netValueAfter: z.string(),
+});
+export type BatchDepreciateItem = z.infer<typeof batchDepreciateItemSchema>;
+
+export const batchDepreciateResultSchema = z.object({
+  period: z.string(),
+  total: z.number(),
+  accrued: z.number(),
+  skipped: z.number(),
+  items: z.array(batchDepreciateItemSchema),
+});
+export type BatchDepreciateResult = z.infer<typeof batchDepreciateResultSchema>;
+
+export const batchDepreciateResponseSchema = itemEnvelope(batchDepreciateResultSchema);

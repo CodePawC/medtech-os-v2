@@ -2,7 +2,7 @@
   <div class="hero-main">
     <p><a href="<%= it.form.cancelHref %>">← 返回导入批次</a></p>
     <h1 id="form-title"><%= it.form.title %></h1>
-    <p class="muted">粘贴 CSV/TSV 文本创建草稿批次（解析为待处理行）；随后在详情页执行匹配处理：1:1 按卡片编号匹配、同名多行按多对一匹配、一卡多行按一对多匹配、其余新建卡片或记错误行。</p>
+    <p class="muted">粘贴 CSV/TSV 文本创建草稿批次（解析为待处理行）；导入模式仅支持按卡片号合并（merge_by_card_no）：命中卡片更新/挂接，未命中行落 error，不新建卡片。</p>
   </div>
 </section>
 

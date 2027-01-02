@@ -2,6 +2,7 @@
  * fixed-assets 数据访问层（固定资产卡片 / 履历 / 折旧 / 关联设备 / 对账聚合）。SQL 仅出现在 repository*.ts。
  */
 import type pg from 'pg';
+import { newId } from './command-helpers.js';
 
 export type Db = pg.Pool | pg.PoolClient;
 
@@ -122,17 +123,22 @@ export interface ListAssetsFilter {
   readonly offset: number;
 }
 
-export async function listAssets(db: Db, f: ListAssetsFilter): Promise<{ rows: AssetRow[]; total: number }> {
+/** 列表/汇总共用 WHERE 构造（q 搜索 + 分类/状态/使用科室筛选）。 */
+export function buildAssetWhere(f: Omit<ListAssetsFilter, 'limit' | 'offset'>): { clause: string; params: unknown[] } {
   const b = whereBuilder();
   if (f.category !== undefined) b.add('a.category = ?', f.category);
   if (f.status !== undefined) b.add('a.status = ?', f.status);
   if (f.usingDepartment !== undefined && f.usingDepartment.trim() !== '') b.add('a.using_department = ?', f.usingDepartment.trim());
   if (f.q !== undefined && f.q.trim() !== '') b.like('(a.card_no ILIKE ? OR a.name ILIKE ? OR a.using_department ILIKE ? OR a.responsible_person ILIKE ?)', f.q);
-  const clause = b.where.length > 0 ? `WHERE ${b.where.join(' AND ')}` : '';
-  const total = await db.query<{ c: string }>(`SELECT count(*)::text AS c FROM finance_fixed_assets a ${clause}`, b.params);
+  return { clause: b.where.length > 0 ? `WHERE ${b.where.join(' AND ')}` : '', params: b.params };
+}
+
+export async function listAssets(db: Db, f: ListAssetsFilter): Promise<{ rows: AssetRow[]; total: number }> {
+  const { clause, params } = buildAssetWhere(f);
+  const total = await db.query<{ c: string }>(`SELECT count(*)::text AS c FROM finance_fixed_assets a ${clause}`, params);
   const res = await db.query<AssetRow>(
-    `${ASSET_SELECT} ${clause} ORDER BY a.updated_at DESC, a.id DESC LIMIT $${b.params.length + 1} OFFSET $${b.params.length + 2}`,
-    [...b.params, f.limit, f.offset],
+    `${ASSET_SELECT} ${clause} ORDER BY a.updated_at DESC, a.id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+    [...params, f.limit, f.offset],
   );
   return { rows: res.rows, total: Number(total.rows[0]?.c ?? 0) };
 }
@@ -160,43 +166,21 @@ export async function findAssetsByCardNos(
   return res.rows;
 }
 
-/** 导入 one_to_many 规则一：卡片编号前缀匹配（至少 2 位），返回候选卡片（按 card_no 升序）。 */
-export async function findCardsByCardNoPrefix(
-  db: Db,
-  prefix: string,
-): Promise<{ id: string; card_no: string; name: string; original_value: string }[]> {
-  const res = await db.query<{ id: string; card_no: string; name: string; original_value: string }>(
-    `SELECT id, card_no, name, original_value::text AS original_value
-       FROM finance_fixed_assets
-      WHERE card_no LIKE $1 ESCAPE '\\'
-      ORDER BY card_no ASC, id ASC
-      LIMIT 50`,
-    [`${escapeLike(prefix)}%`],
-  );
-  return res.rows;
-}
-
-/** 导入 one_to_many 规则二：资产名称精确匹配多张卡片（配合原值合计校验）。 */
-export async function findCardsByName(
-  db: Db,
-  name: string,
-): Promise<{ id: string; card_no: string; name: string; original_value: string }[]> {
-  const res = await db.query<{ id: string; card_no: string; name: string; original_value: string }>(
-    `SELECT id, card_no, name, original_value::text AS original_value
-       FROM finance_fixed_assets
-      WHERE name = $1
-      ORDER BY card_no ASC, id ASC
-      LIMIT 50`,
-    [name],
-  );
-  return res.rows;
-}
-
 export async function countAssetsByCardNo(db: Db, cardNo: string, excludeId?: string): Promise<number> {
   const res = excludeId
     ? await db.query<{ c: string }>(`SELECT count(*)::text AS c FROM finance_fixed_assets WHERE card_no = $1 AND id <> $2`, [cardNo, excludeId])
     : await db.query<{ c: string }>(`SELECT count(*)::text AS c FROM finance_fixed_assets WHERE card_no = $1`, [cardNo]);
   return Number(res.rows[0]?.c ?? 0);
+}
+
+/** 拆分自动生成子卡时查找首个空闲子卡号：`${源卡号}-S1`、`-S2`…（源卡号过长或均被占用时回退 `FA-<uuid20>`）。 */
+export async function nextSplitChildCardNo(client: pg.PoolClient, sourceCardNo: string): Promise<string> {
+  for (let n = 1; n <= 99; n += 1) {
+    const candidate = `${sourceCardNo}-S${n}`;
+    if (candidate.length > 64) break;
+    if ((await countAssetsByCardNo(client, candidate)) === 0) return candidate;
+  }
+  return newId('FA-').slice(0, 32);
 }
 
 export interface InsertAssetInput {
@@ -285,6 +269,29 @@ export function assetTouchFieldsSet(status: string, startIndex = 3): { setSql: s
 export function assetOriginalValueFieldsSet(originalValue: string, netBookValue: string, startIndex = 3): { setSql: string; params: unknown[] } {
   const s = startIndex;
   return { setSql: `original_value = $${s}::numeric, net_book_value = $${s + 1}::numeric`, params: [originalValue, netBookValue] };
+}
+
+/** 合并：目标卡片并入源卡原值/累计折旧并重算净值（单条 UPDATE，版本只推进一次）。 */
+export function assetMergeTargetFieldsSet(
+  originalValue: string,
+  accumulated: string,
+  netBookValue: string,
+  startIndex = 3,
+): { setSql: string; params: unknown[] } {
+  const s = startIndex;
+  return {
+    setSql: `original_value = $${s}::numeric, accumulated_depreciation = $${s + 1}::numeric, net_book_value = $${s + 2}::numeric`,
+    params: [originalValue, accumulated, netBookValue],
+  };
+}
+
+/** 合并：源卡片归零并置为已处置（原值/累计折旧/净值/状态单条 UPDATE，版本只推进一次）。 */
+export function assetMergeSourceFieldsSet(startIndex = 3): { setSql: string; params: unknown[] } {
+  const s = startIndex;
+  return {
+    setSql: `original_value = 0, accumulated_depreciation = 0, net_book_value = 0, status = $${s}`,
+    params: ['disposed'],
+  };
 }
 
 // ---- 履历 ----
