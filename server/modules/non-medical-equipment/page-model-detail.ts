@@ -87,6 +87,18 @@ export function buildEquipmentDetailVm(
 
 // ---- 入库批次详情 ----
 
+export interface BatchIntakeFormVm {
+  readonly action: string;
+  readonly expectedVersion: number;
+  readonly idempotencyKey: string;
+  readonly rowsText: string;
+  readonly rowsTextLabel: string;
+  readonly hint: string;
+  readonly placeholder: string;
+  readonly submitLabel: string;
+  readonly columnHint: string;
+}
+
 export interface BatchDetailVm {
   readonly batch: BatchView;
   readonly statusTone: string;
@@ -95,6 +107,9 @@ export interface BatchDetailVm {
   readonly canCancel: boolean;
   readonly completeKey: string;
   readonly cancelKey: string;
+  readonly showIntakeForm: boolean;
+  readonly intakeForm: BatchIntakeFormVm | null;
+  readonly intakeError: string | null;
   readonly itemRows: readonly EquipmentRowVm[];
   readonly backHref: string;
   readonly tabs: LinkTabVm[];
@@ -102,11 +117,27 @@ export interface BatchDetailVm {
   readonly readOnlyNotice: string | null;
 }
 
+/** 批量入库表单 VM：仅草稿批次且当前用户可写时返回，否则 null（模板据此隐藏表单并提示不可入库）。 */
+export function buildBatchIntakeForm(batch: BatchView, canWrite: boolean, keySeed: string): BatchIntakeFormVm | null {
+  if (!canWrite || batch.status !== 'draft') return null;
+  return {
+    action: `/non-medical-equipment/intake-batches/${batch.id}/intake`,
+    expectedVersion: batch.version,
+    idempotencyKey: `${keySeed}-intake`,
+    rowsText: '',
+    rowsTextLabel: '设备清单（每行一台设备，英文逗号分隔）',
+    hint: '必填列：资产编码, 设备名称, 设备分类编码；可选列依次：规格型号, 采购金额, 序列号, 采购日期, 保修截止日期, 存放位置, 备注',
+    placeholder: 'NME-HVAC-101, 中央空调主机, nm_hvac, KFR-120, 120000.50',
+    submitLabel: '批量入库',
+    columnHint: '示例：NME-HVAC-101, 中央空调主机, nm_hvac, KFR-120, 120000.50\n（一行失败整批回滚，不产生部分数据）',
+  };
+}
+
 export function buildBatchDetailVm(
   batch: BatchView,
   items: readonly EquipmentView[],
   canWrite: boolean,
-  keys: { completeKey: string; cancelKey: string },
+  keys: { completeKey: string; cancelKey: string; intakeKey: string },
   tabs: LinkTabVm[],
 ): BatchDetailVm {
   const isDraft = batch.status === 'draft';
@@ -118,6 +149,9 @@ export function buildBatchDetailVm(
     canCancel: canWrite && isDraft,
     completeKey: keys.completeKey,
     cancelKey: keys.cancelKey,
+    showIntakeForm: canWrite && isDraft,
+    intakeForm: buildBatchIntakeForm(batch, canWrite, keys.intakeKey),
+    intakeError: null,
     itemRows: items.map(toEquipmentRowVm),
     backHref: '/non-medical-equipment/intake-batches',
     tabs,

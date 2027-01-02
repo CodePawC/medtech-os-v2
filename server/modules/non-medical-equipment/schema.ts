@@ -50,6 +50,17 @@ export const listEquipmentQuerySchema = z
   .strict();
 export type ListEquipmentQuery = z.infer<typeof listEquipmentQuerySchema>;
 
+/** CSV 导出查询：与列表相同筛选口径（q/categoryId/departmentId/status），不分页。 */
+export const exportEquipmentQuerySchema = z
+  .object({
+    q: z.string().trim().max(100).optional(),
+    categoryId: categoryIdSchema.optional(),
+    departmentId: departmentQueryRef,
+    status: statusSchema.optional(),
+  })
+  .strict();
+export type ExportEquipmentQuery = z.infer<typeof exportEquipmentQuerySchema>;
+
 export const equipmentIdParamSchema = z.object({ id: idRefSchema('NME', '设备编号') }).strict();
 
 const equipmentCommonFields = {

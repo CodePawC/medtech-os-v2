@@ -76,4 +76,28 @@
   </div>
 <% } %>
 </section>
+
+<section class="panel" aria-labelledby="batch-intake-title">
+  <h2 id="batch-intake-title">批量入库</h2>
+<% if (it.intakeError) { %>
+  <p class="form-error" role="alert"><%= it.intakeError %></p>
+<% } %>
+<% if (!it.showIntakeForm || !it.intakeForm) { %>
+  <p class="empty">当前批次状态不可批量入库（仅草稿状态的批次可入库）。</p>
+<% } else { %>
+  <form method="post" action="<%= it.intakeForm.action %>" class="form form-wide batch-intake-form">
+    <input type="hidden" name="_idempotencyKey" value="<%= it.intakeForm.idempotencyKey %>">
+    <input type="hidden" name="expectedVersion" value="<%= it.intakeForm.expectedVersion %>">
+    <div class="form-field form-field-wide">
+      <label for="nme-batch-rowsText"><%= it.intakeForm.rowsTextLabel %></label>
+      <textarea id="nme-batch-rowsText" name="rowsText" rows="8" placeholder="<%= it.intakeForm.placeholder %>" required><%= it.intakeForm.rowsText %></textarea>
+      <p class="hint"><%= it.intakeForm.hint %></p>
+      <p class="hint batch-column-hint"><%= it.intakeForm.columnHint %></p>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="button button-primary"><%= it.intakeForm.submitLabel %></button>
+    </div>
+  </form>
+<% } %>
+</section>
 </div>

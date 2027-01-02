@@ -334,17 +334,29 @@ describe('non-medical-equipment page-model-detail：详情 VM 与权限/状态�
     expect(ro).toMatchObject({ canWrite: false, editHref: null, purchaseAmountLabel: '', readOnlyNotice: '当前账号仅有只读权限，不能编辑设备或变更状态。' });
   });
 
-  it('批次详情：仅 draft 可完成/取消；完成后只读提示；总金额兜底 ¥0.00', () => {
+  it('批次详情：仅 draft 可完成/取消与批量入库；完成后只读提示；总金额兜底 ¥0.00', () => {
     const tabs = buildNmeTabs('batches');
-    const draft = buildBatchDetailVm(toBatchView(BATCH_ROW), [toEquipmentView(EQ_ROW)], true, { completeKey: 'kc', cancelKey: 'kx' }, tabs);
-    expect(draft).toMatchObject({ statusTone: 'warn', canComplete: true, canCancel: true, completeKey: 'kc', cancelKey: 'kx', totalAmountLabel: '¥108000.00', readOnlyNotice: null });
+    const keys = { completeKey: 'kc', cancelKey: 'kx', intakeKey: 'ki' };
+    const draft = buildBatchDetailVm(toBatchView(BATCH_ROW), [toEquipmentView(EQ_ROW)], true, keys, tabs);
+    expect(draft).toMatchObject({ statusTone: 'warn', canComplete: true, canCancel: true, completeKey: 'kc', cancelKey: 'kx', totalAmountLabel: '¥108000.00', readOnlyNotice: null, showIntakeForm: true, intakeError: null });
+    expect(draft.intakeForm).toMatchObject({
+      action: `/non-medical-equipment/intake-batches/${BATCH_ROW.id}/intake`,
+      expectedVersion: 1,
+      idempotencyKey: 'ki-intake',
+      rowsText: '',
+      rowsTextLabel: '设备清单（每行一台设备，英文逗号分隔）',
+      submitLabel: '批量入库',
+    });
+    expect(draft.intakeForm!.hint).toContain('必填列：资产编码, 设备名称, 设备分类编码');
+    expect(draft.intakeForm!.placeholder).toContain('NME-HVAC-101, 中央空调主机, nm_hvac');
+    expect(draft.intakeForm!.columnHint).toContain('一行失败整批回滚');
     expect(draft.itemRows).toHaveLength(1);
     expect(draft.itemRows[0]!.detailHref).toBe(`/non-medical-equipment/${EQ}`);
 
-    const done = buildBatchDetailVm(toBatchView({ ...BATCH_ROW, status: 'completed', total_amount: '0' }), [], true, { completeKey: 'kc', cancelKey: 'kx' }, tabs);
-    expect(done).toMatchObject({ statusTone: 'ok', canComplete: false, canCancel: false, totalAmountLabel: '¥0.00', readOnlyNotice: '批次已完成或已取消，不可再操作。' });
-    const ro = buildBatchDetailVm(toBatchView(BATCH_ROW), [], false, { completeKey: 'kc', cancelKey: 'kx' }, tabs);
-    expect(ro).toMatchObject({ canComplete: false, canCancel: false, readOnlyNotice: null });
+    const done = buildBatchDetailVm(toBatchView({ ...BATCH_ROW, status: 'completed', total_amount: '0' }), [], true, keys, tabs);
+    expect(done).toMatchObject({ statusTone: 'ok', canComplete: false, canCancel: false, totalAmountLabel: '¥0.00', readOnlyNotice: '批次已完成或已取消，不可再操作。', showIntakeForm: false, intakeForm: null });
+    const ro = buildBatchDetailVm(toBatchView(BATCH_ROW), [], false, keys, tabs);
+    expect(ro).toMatchObject({ canComplete: false, canCancel: false, readOnlyNotice: null, showIntakeForm: false, intakeForm: null });
   });
 
   it('变动单详情：仅 pending 可决策；from/to 标签与设备链接预计算', () => {

@@ -49,6 +49,13 @@ export function nonMedicalPayloadFor(path: string, role: string | null): unknown
   if (path === '/api/v2/non-medical-equipment/intake-batches/:id/complete' || path === '/api/v2/non-medical-equipment/intake-batches/:id/cancel') {
     return { expectedVersion: 1, comment: '探针', _idempotencyKey: key };
   }
+  if (path === '/api/v2/non-medical-equipment/intake-batches/:id/intake') {
+    return {
+      rows: [{ assetCode: `NME-PROBE-${role ?? 'anon'}`, name: '权限矩阵探针非医设备', categoryId: 'nm_hvac' }],
+      expectedVersion: 1,
+      _idempotencyKey: key,
+    };
+  }
   if (path === '/api/v2/non-medical-equipment/changes') {
     return { equipmentId: NME_ID, changeType: 'repair', reason: '权限矩阵探针变动', _idempotencyKey: key };
   }

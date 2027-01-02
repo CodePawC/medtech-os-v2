@@ -118,6 +118,7 @@ export const NME_COMMANDS = {
   BATCH_CREATE: 'non_medical_equipment_batch.create',
   BATCH_COMPLETE: 'non_medical_equipment_batch.complete',
   BATCH_CANCEL: 'non_medical_equipment_batch.cancel',
+  BATCH_INTAKE: 'non_medical_equipment_batch.intake',
   CHANGE_CREATE: 'non_medical_equipment_change.create',
   CHANGE_APPROVE: 'non_medical_equipment_change.approve',
   CHANGE_REJECT: 'non_medical_equipment_change.reject',
