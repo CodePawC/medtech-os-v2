@@ -16,6 +16,8 @@ import {
   IMPORT_BATCH_STATUSES,
   IMPORT_BATCH_STATUS_LABELS,
   IMPORT_CSV_COLUMNS,
+  IMPORT_MODES,
+  IMPORT_MODE_LABELS,
   INVENTORY_ITEM_RESULTS,
   INVENTORY_ITEM_RESULT_LABELS,
   INVENTORY_STATUSES,
@@ -115,8 +117,16 @@ export function buildDepreciateForm(assetId: string, idempotencyKey: string, per
   return formVm('create', '计提月度折旧', `/fixed-assets/${assetId}/depreciate`, fields, null, idempotencyKey, '计提折旧', `/fixed-assets/${assetId}`);
 }
 
-// ---- 变更申请表单 ----
+/** 批量计提折旧表单（/fixed-assets/depreciation/batch）：默认当前月份；逐卡按与单卡相同规则计提或跳过。 */
+export function buildBatchDepreciateForm(idempotencyKey: string, defaultPeriod: string): FixedAssetsFormVm {
+  const fields: FormFieldVm[] = [
+    fld('period', '计提期间', 'text', defaultPeriod, { required: true, maxLength: 7, placeholder: 'YYYY-MM', hint: '对全部未处置卡片计提该期间折旧；已处置/期间早于启用月份/本期已计提/已提足折旧的卡片自动跳过' }),
+    fld('note', '备注', 'text', '', { maxLength: 500, placeholder: '批次说明（可选，写入每张计提卡片的本期折旧记录）' }),
+  ];
+  return formVm('create', '批量计提折旧', '/fixed-assets/depreciation/batch', fields, null, idempotencyKey, '批量计提折旧', '/fixed-assets');
+}
 
+// ---- 变更申请表单 ----
 export function buildChangeForm(
   idempotencyKey: string,
   assetOptions: readonly OptionPair[],
@@ -132,13 +142,15 @@ export function buildChangeForm(
     fld('changeType', '变更类型', 'select', changeType, { required: true, options: selectOptions(CHANGE_TYPES, CHANGE_TYPE_LABELS, changeType) }),
     fld('targetAssetId', '目标资产（拆分/合并）', 'select', '', {
       options: withEmptyOption('不涉及目标资产', '', assetOptions),
-      hint: '拆分/合并时必填：拆分目标为承接卡片，合并目标为被并入卡片',
+      hint: '拆分/合并时必填：拆分目标为承接卡片（可留空，批准时自动生成子卡），合并目标为被并入卡片',
     }),
     fld('fromDepartment', '调出/原科室', 'text', '', { maxLength: 100, placeholder: '留空自动取卡片当前使用科室' }),
     fld('toDepartment', '调入/新科室', 'text', '', { maxLength: 100, placeholder: '调拨/信息调整时填写' }),
     fld('fromPerson', '原责任人', 'text', '', { maxLength: 100, placeholder: '留空自动取卡片当前责任人' }),
     fld('toPerson', '新责任人', 'text', '', { maxLength: 100, placeholder: '调拨/信息调整时填写' }),
-    fld('amount', '金额（元）', 'text', '0.00', { required: true, maxLength: 15, placeholder: '0.00', hint: '重估原值/追加原值/拆分/合并时填写；其余类型可为 0' }),
+    fld('amount', '金额（元）', 'text', '0.00', { required: true, maxLength: 15, placeholder: '0.00', hint: '重估原值/追加原值/拆分/合并时填写；合并填源卡原值或 0.00（整卡合并）；其余类型可为 0' }),
+    fld('allocatedAmount', '分摊金额（元）', 'text', '', { maxLength: 15, placeholder: '留空按拆分金额/源卡原值自动计算', hint: '拆分须等于金额；合并须等于源卡原值；其余类型留空（记 0.00）' }),
+    fld('allocationRatio', '分摊比例（%）', 'text', '', { maxLength: 6, placeholder: '留空自动计算（拆分=金额/源卡原值×100）', hint: '0–100，最多 2 位小数；拆分填写须与计算值一致（±0.01）；合并固定 100.00' }),
     fld('reason', '变更原因', 'textarea', '', { required: true, maxLength: 1000, placeholder: '变更依据与内容' }),
   ];
   return formVm('create', '新建变更申请', '/fixed-assets/changes', fields, null, idempotencyKey, '提交变更申请', '/fixed-assets/changes');
@@ -180,11 +192,16 @@ export function buildImportForm(idempotencyKey: string): FixedAssetsFormVm {
     fld('batchNo', '批次号', 'text', '', { required: true, maxLength: 64, placeholder: '如 IMP-2026-001' }),
     fld('sourceFilename', '来源文件名', 'text', '', { maxLength: 300, placeholder: '如 fixed-assets-2026.csv' }),
     fld('remark', '备注', 'text', '', { maxLength: 1000, placeholder: '导入说明（可选）' }),
+    fld('importMode', '导入模式', 'select', 'merge_by_card_no', {
+      required: true,
+      options: selectOptions(IMPORT_MODES, IMPORT_MODE_LABELS, 'merge_by_card_no'),
+      hint: '仅支持按卡片号合并（merge_by_card_no）：命中卡片挂接更新，未命中行落 error，不新建卡片',
+    }),
     fld('rowsText', 'CSV / TSV 数据', 'textarea', '', {
       required: true,
       maxLength: 200000,
       placeholder: `${header}\nFA-2026-001,彩色多普勒超声诊断仪,medical_equipment,120000.00,5.00,10,straight_line,2026-01-01,超声科,王工`,
-      hint: '首行可为表头（支持中文列名：卡片编号/资产名称/资产分类/原值/残值率/使用年限/折旧方法/启用日期/使用科室/责任人）；支持逗号或 Tab 分隔；以 # 开头为注释；单次最多 500 行',
+      hint: '按卡片号合并（merge_by_card_no）：仅按卡片编号精确匹配已有卡片，未匹配行落 error，不新建卡片；首行可为表头（支持中文列名：卡片编号/资产名称/资产分类/原值/残值率/使用年限/折旧方法/启用日期/使用科室/责任人）；支持逗号或 Tab 分隔；以 # 开头为注释；单次最多 500 行',
     }),
   ];
   return formVm('create', '新建导入批次', '/fixed-assets/import-batches', fields, null, idempotencyKey, '创建导入批次', '/fixed-assets/import-batches');

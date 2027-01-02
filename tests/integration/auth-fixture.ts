@@ -54,6 +54,14 @@ export interface TestHarness {
 
 export async function cleanupTestData(pool: pg.Pool): Promise<void> {
   // 财务（S5-b）：先清子表（折旧明细/合同变更/发票）再清主表（contracts → projects SET NULL；invoices → contracts SET NULL；fixed_assets.equipment_id → equipment SET NULL；created_by → users RESTRICT）
+  // P7-D：先清固定资产台账 7 张子表（对 finance_fixed_assets 为 RESTRICT / SET NULL），再清 finance_fixed_assets，避免上次中断残留阻塞
+  await pool.query('DELETE FROM finance_fixed_asset_inventory_items');
+  await pool.query('DELETE FROM finance_fixed_asset_inventories');
+  await pool.query('DELETE FROM finance_fixed_asset_changes');
+  await pool.query('DELETE FROM finance_fixed_asset_history');
+  await pool.query('DELETE FROM finance_fixed_asset_import_rows');
+  await pool.query('DELETE FROM finance_fixed_asset_import_batches');
+  await pool.query('DELETE FROM finance_fixed_asset_reconciliations');
   await pool.query('DELETE FROM finance_depreciation_entries');
   await pool.query('DELETE FROM finance_contract_changes');
   await pool.query('DELETE FROM finance_invoices');
@@ -157,7 +165,7 @@ export async function cleanupTestData(pool: pg.Pool): Promise<void> {
     `DELETE FROM outbox_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id FROM auth_sessions WHERE user_id = ANY($1::text[])) OR (entity = 'role' AND entity_id = ANY($2::text[])) OR entity_id IN (${approvalIds}) OR entity IN ('equipment','medical_equipment_batch') OR entity = 'workorder' OR entity = 'notice' OR entity = 'attachment' OR entity LIKE 'portal_%' OR entity IN ('inspection_plan','inspection_task','inspection_risk','project','project_milestone','project_weekly_report','tender','tender_bidder') OR entity IN ('department','staff','supplier','dictionary','equipment_category') OR entity IN ('negotiation','negotiation_quote','negotiation_round','negotiation_signoff','negotiation_participant','negotiation_recording') OR entity IN ('finance_contract','finance_contract_change','finance_invoice','finance_budget','finance_fixed_asset','finance_depreciation_entry') OR entity LIKE 'lifecycle_%' OR entity LIKE 'incentive_%' OR entity LIKE 'terminal%' OR entity LIKE 'non_medical_equipment%'`,
     [TEST_IDS, roleCodes],
   );
-  await pool.query(`DELETE FROM idempotency_keys WHERE command LIKE 'approvals.%' OR command LIKE 'master.%' OR command LIKE 'equipment.%' OR command LIKE 'medical_equipment_batch.%' OR command LIKE 'workorders.%' OR command LIKE 'notices.%' OR command LIKE 'attachments.%' OR command LIKE 'inspections.%' OR command LIKE 'projects.%' OR command LIKE 'tenders.%' OR command LIKE 'negotiations.%' OR command LIKE 'portal.%' OR command LIKE 'finance.%' OR command LIKE 'lifecycle.%' OR command LIKE 'incentive.%' OR command LIKE 'terminal%' OR command LIKE 'non_medical_equipment.%'`);
+  await pool.query(`DELETE FROM idempotency_keys WHERE command LIKE 'approvals.%' OR command LIKE 'master.%' OR command LIKE 'equipment.%' OR command LIKE 'medical_equipment_batch.%' OR command LIKE 'workorders.%' OR command LIKE 'notices.%' OR command LIKE 'attachments.%' OR command LIKE 'inspections.%' OR command LIKE 'projects.%' OR command LIKE 'tenders.%' OR command LIKE 'negotiations.%' OR command LIKE 'portal.%' OR command LIKE 'finance.%' OR command LIKE 'fixed_asset.%' OR command LIKE 'lifecycle.%' OR command LIKE 'incentive.%' OR command LIKE 'terminal%' OR command LIKE 'non_medical_equipment.%'`);
   await pool.query(`DELETE FROM approval_audit_logs WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
   await pool.query(`DELETE FROM approval_attachments WHERE application_id IN (${approvalIds})`, [TEST_IDS]);
   // S3-c 6 类：先清两张关系型子表，再清 5 张新增分型明细表与采购明细表

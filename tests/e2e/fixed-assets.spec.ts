@@ -18,13 +18,13 @@ import {
 
 /**
  * P5 固定资产台账 e2e（门禁 9，现代 Chromium）：
- * 1) 未登录 /fixed-assets → 302 /login；管理员登录 → 列表（标题/导航/新建入口/5 分区 tabs）；
- * 2) 卡片：新建（自动 cardNo）→ 详情（v1 履历 新建）→ 编辑（v2 编辑）→ 状态变更（v3 状态变更）→ 计提折旧（v4 计提折旧 + 明细表）；
- * 3) 变更申请：调拨（?assetId= 预选）→ 待审批 → 批准 → 卡片 v5 履历 变更 + 科室/责任人更新 + 关联变更列表；
- * 4) 盘点单：新建 → 开始盘点（快照明细）→ 登记明细 → 完成（明细只读）；导入批次：CSV 新建 → 匹配处理 → 已完成（统计 + 行徽标）；
- * 5) 对账单：新建 → 计算（台账口径 vs 财务口径，差异 ≠ 0 → 不平衡）→ 关闭（只读）；
- * 6) engineer 可写；viewer 只读（列表无新建、五类 /new 403、详情无写控件）；390/1366 无横向溢出 + 390 热区 ≥44px；
- * 7) 无内联脚本/style/hx-on，CSP 无 unsafe，控制台零错误；测试前后清理夹具账号 USR-E2E-FA*、固定资产各表、审计/outbox/幂等键。
+ * 1) 未登录 /fixed-assets → 302 /login；管理员登录 → 列表（标题/导航/新建与批量入口/5 tabs/汇总条）；
+ * 2) 卡片：新建（自动 cardNo）→ 详情（v1）→ 编辑（v2）→ 状态变更（v3）→ 计提折旧（v4 + 明细表）；
+ * 3) 变更：调拨（?assetId= 预选）→ 待审批 → 批准 → 卡片 v6 履历 + 科室/责任人 + 关联变更；
+ * 4) 盘点：新建 → 开始（快照明细）→ 登记 → 完成（只读）；导入：CSV 新建 → 仅按卡片号合并 → 已完成（未命中 error 不新建）；
+ * 5) 对账：新建 → 计算（台账 vs 财务口径，差异 ≠ 0 → 不平衡）→ 关闭（只读）；
+ * 6) 列表汇总条（P7-D）；批量折旧 e2e 见 fixed-assets-p7d.spec.ts；engineer 可写；viewer 只读；
+ * 7) 390/1366 无溢出 + 390 热区 ≥44px；无内联脚本/style/hx-on，CSP 无 unsafe，控制台零错误；前后清理夹具。
  */
 
 const { Pool } = pg;
@@ -66,8 +66,14 @@ test.describe('P5 固定资产台账（管理员全链；engineer 可写；viewe
     await expect(page.locator('h1#fa-title')).toHaveText('固定资产台账');
     await expect(page.locator('nav.nav a[href="/fixed-assets"]')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('a.button[href="/fixed-assets/new"]')).toBeVisible();
+    await expect(page.locator('a.button[href="/fixed-assets/depreciation/batch"]')).toBeVisible();
     await expect(page.locator('nav.tabs a.tab')).toHaveCount(5);
     await expect(page.locator('nav.tabs a.tab.tab-active')).toContainText('资产卡片');
+    // 列表汇总条（P7-D）：当前用户 · 共 N 张 · 原值合计 ¥X · 累计折旧 ¥Y · 账面净值 ¥Z
+    await expect(page.locator('.hero-main p.lead')).toContainText('原值合计');
+    await expect(page.locator('.hero-main p.lead')).toContainText('累计折旧');
+    await expect(page.locator('.hero-main p.lead')).toContainText('账面净值');
+    await expect(page.locator('.hero-main p.lead')).toContainText('¥');
     await assertCleanHtml(page, '/fixed-assets');
 
     // ---- 新建卡片（cardNo 留空自动生成；表单 POST → 302 详情） ----
@@ -86,7 +92,6 @@ test.describe('P5 固定资产台账（管理员全链；engineer 可写；viewe
     await page.selectOption('#f-status', 'in_use');
     await page.fill('#f-remark', 'E2E 首次建档');
     await Promise.all([page.waitForURL(/\/fixed-assets\/FA-[A-Za-z0-9_-]+$/), page.click('form.fa-form button[type="submit"]')]);
-
     const cardPath = new URL(page.url()).pathname;
     const cardId = /\/fixed-assets\/(FA-[A-Za-z0-9_-]+)$/.exec(cardPath)?.[1] ?? '';
     expect(cardId).not.toBe('');
@@ -101,7 +106,6 @@ test.describe('P5 固定资产台账（管理员全链；engineer 可写；viewe
     await expect(page.locator(`form[action="${cardPath}/status"]`)).toHaveCount(3);
     await expect(page.locator(`a.button[href="/fixed-assets/changes/new?assetId=${cardId}"]`)).toBeVisible();
     await assertCleanHtml(page, '/fixed-assets/:id');
-
     // 列表可见刚新建的卡片（自动生成 cardNo）与编辑入口
     await page.goto('/fixed-assets');
     const cardArticle = page.locator('article.fa-card', { hasText: CARD_NAME });
@@ -241,19 +245,20 @@ test.describe('P5 固定资产台账（管理员全链；engineer 可写；viewe
     await expect(page.locator('form.fa-check-form')).toHaveCount(0);
     await assertNoWriteForms(page, '已完成盘点单');
 
-    // ---- 导入批次：CSV 新建 → 执行匹配处理 → 已完成 ----
+    // ---- 导入批次：CSV 新建 → 仅按卡片号合并（merge_by_card_no）→ 已完成 ----
     await page.goto('/fixed-assets/import-batches');
     await expect(page.locator('h1#fa-imp-title')).toHaveText('导入批次');
     await page.click('a.button[href="/fixed-assets/import-batches/new"]');
     await expect(page.locator('h1#form-title')).toHaveText('新建导入批次');
+    await expect(page.locator('#f-importMode')).toHaveValue('merge_by_card_no');
     await page.fill('#f-batchNo', BATCH_NO);
     await page.fill('#f-sourceFilename', 'e2e-fixed-assets.csv');
     await page.fill('#f-remark', 'E2E 导入验证');
     const csv = [
-      `# E2E 导入：1 行按卡片编号精确匹配已有卡片，1 行新建卡片，1 行缺名称记错误`,
+      `# E2E 导入：1 行按卡片编号精确匹配已有卡片，2 行未命中记错误（不新建卡片）`,
       'cardNo,assetName,category,originalValue,residualRate,usefulLifeYears,depreciationMethod,startDate,usingDepartment,responsiblePerson',
       `${cardNo},${CARD_NAME}（更新）,medical_equipment,120000.00,5.00,10,straight_line,2026-01-01,${CHANGE_DEPT},E2E 王工`,
-      'E2E-IMP-0001,E2E 导入新建设备,general_equipment,5000.00,5.00,5,straight_line,2026-02-15,E2E 设备科,E2E 赵工',
+      'E2E-IMP-0001,E2E 导入未命中设备,general_equipment,5000.00,5.00,5,straight_line,2026-02-15,E2E 设备科,E2E 赵工',
       'E2E-IMP-0002,,general_equipment,800.00,5.00,5,straight_line,2026-02-15,E2E 设备科,E2E 赵工',
     ].join('\n');
     await page.fill('#f-rowsText', csv);
@@ -265,6 +270,7 @@ test.describe('P5 固定资产台账（管理员全链；engineer 可写；viewe
     await expect(page.locator('h1#detail-title')).toHaveText(BATCH_NO);
     await expect(page.locator('.lead .badge').first()).toContainText('草稿');
     await expect(page.locator('.lead')).toContainText('版本 v1');
+    await expect(page.locator('dl.kv')).toContainText('按卡片号合并');
     await expect(page.locator('table.fa-table tbody tr')).toHaveCount(3);
     await expect(page.locator('table.fa-table tbody tr').first()).toContainText('待处理');
     await expect(page.locator(`form[action="${batchPath}/process"] button[type="submit"]`)).toHaveText('执行匹配处理');
@@ -276,28 +282,21 @@ test.describe('P5 固定资产台账（管理员全链；engineer 可写；viewe
     await expect(page.locator('.readonly-notice')).toContainText('导入批次已完成处理，结果只读。');
     await expect(page.locator('.fa-stat-value').nth(0)).toHaveText('3 行');
     await expect(page.locator('.fa-stat-value').nth(1)).toHaveText('1 行');
-    await expect(page.locator('.fa-stat-value').nth(2)).toHaveText('1 行');
-    await expect(page.locator('.fa-stat-value').nth(3)).toHaveText('1 行');
+    await expect(page.locator('.fa-stat-value').nth(2)).toHaveText('0 行');
+    await expect(page.locator('.fa-stat-value').nth(3)).toHaveText('2 行');
     const importRows = page.locator('table.fa-table tbody tr');
     await expect(importRows.nth(0)).toContainText('已匹配');
     await expect(importRows.nth(0)).toContainText('一对一');
-    await expect(importRows.nth(1)).toContainText('已新建');
-    await expect(importRows.nth(1)).toContainText('E2E 导入新建设备');
+    await expect(importRows.nth(1)).toContainText('错误');
+    await expect(importRows.nth(1)).toContainText('未匹配到卡片编号（仅支持按卡片号合并，不新建卡片）');
     await expect(importRows.nth(2)).toContainText('错误');
-    await expect(importRows.nth(2)).toContainText('缺少资产名称');
+    await expect(importRows.nth(2)).toContainText('未匹配到卡片编号（仅支持按卡片号合并，不新建卡片）');
     await assertNoWriteForms(page, '已完成导入批次');
 
-    // 导入新建的卡片在列表可见（自动生成 cardNo，名称与备注为导入批次）
+    // 未命中行不新建卡片：列表不存在「E2E 导入未命中设备」，已有卡片字段未被导入改写
     await page.goto('/fixed-assets');
-    const importedCard = page.locator('article.fa-card', { hasText: 'E2E 导入新建设备' });
-    await expect(importedCard).toBeVisible();
-    await expect(importedCard).toContainText('¥5000.00');
-    await Promise.all([page.waitForURL(/\/fixed-assets\/FA-[A-Za-z0-9_-]+$/), importedCard.locator('a.finance-title-link').click()]);
-    await expect(page.locator('h1#detail-title')).toHaveText('E2E 导入新建设备');
-    await expect(page.locator('main')).toContainText('版本 v1');
-    await expect(page.locator('.timeline-item')).toHaveCount(1);
-    await expect(page.locator('.timeline')).toContainText('导入');
-    await expect(page.locator('.timeline')).toContainText(`导入批次 ${BATCH_NO} 第 2 行新建卡片`);
+    await expect(page.locator('article.fa-card', { hasText: 'E2E 导入未命中设备' })).toHaveCount(0);
+    await expect(page.locator('article.fa-card', { hasText: CARD_NAME }).first()).toContainText('¥120000.00');
 
     // ---- 对账单：新建 → 计算（台账口径 = 原值合计；财务口径 = 原值 − 已计提折旧；差异 ≠ 0 → 不平衡）→ 关闭 ----
     await page.goto('/fixed-assets/reconciliations');
@@ -320,10 +319,10 @@ test.describe('P5 固定资产台账（管理员全链；engineer 可写；viewe
     await Promise.all([page.waitForURL(new RegExp(`${escapeRe(recPath)}$`)), page.click(`form[action="${recPath}/compute"] button[type="submit"]`)]);
     await expect(page.locator('.lead .badge').first()).toContainText('不平衡');
     await expect(page.locator('.lead')).toContainText('版本 v2');
-    // 本 spec 在测试库写入的未处置卡片：主卡片 120000.00（已计提 950.00）+ 导入新建 5000.00（未计提）→ 台账 125000.00 / 财务 124050.00 / 差异 950.00
-    await expect(page.locator('.fa-stat-value').nth(0)).toHaveText('2 张 · ¥125000.00');
-    await expect(page.locator('.fa-stat-value').nth(1)).toHaveText('2 张 · ¥124050.00');
-    await expect(page.locator('.fa-stat-value').nth(2)).toHaveText('¥950.00');
+    // 共享测试库可能残留其他未处置卡片（如 finance.spec 的 E2E-FIN-FA-001），仅断言本 spec 的主卡片口径与差额非 0
+    await expect(page.locator('.fa-stat-value').nth(0)).toContainText('¥120000.00');
+    await expect(page.locator('.fa-stat-value').nth(1)).toContainText('¥119050.00');
+    await expect(page.locator('.fa-stat-value').nth(2)).not.toHaveText('¥0.00');
     await expect(page.locator(`form[action="${recPath}/close"] button[type="submit"]`)).toHaveText('关闭对账单');
     await Promise.all([page.waitForURL(new RegExp(`${escapeRe(recPath)}$`)), page.click(`form[action="${recPath}/close"] button[type="submit"]`)]);
     await expect(page.locator('.lead .badge').first()).toContainText('已关闭');
@@ -352,29 +351,34 @@ test.describe('P5 固定资产台账（管理员全链；engineer 可写；viewe
     ]);
     await logout(page);
 
-    // ---- engineer 可写：列表有新建入口；五类 /new 200 ----
+    // ---- engineer 可写：列表有新建/批量入口；五类 /new 200 ----
     await login(page, ENG.username);
     const engList = await page.goto('/fixed-assets');
     expect(engList?.status()).toBe(200);
     await expect(page.locator('a.button[href="/fixed-assets/new"]')).toBeVisible();
+    await expect(page.locator('a.button[href="/fixed-assets/depreciation/batch"]')).toBeVisible();
     for (const url of ['/fixed-assets/new', '/fixed-assets/changes/new', '/fixed-assets/inventories/new', '/fixed-assets/import-batches/new', '/fixed-assets/reconciliations/new']) {
       const res = await page.goto(url);
       expect(res?.status(), `engineer ${url}`).toBe(200);
     }
     await logout(page);
 
-    // ---- viewer 只读：列表无新建按钮；五类 /new 403；详情无写控件 ----
+    // ---- viewer 只读：列表无新建/批量；五类 /new 403；批量页只读无表单；详情无写控件 ----
     await login(page, VIEW.username);
     const viewList = await page.goto('/fixed-assets');
     expect(viewList?.status()).toBe(200);
     assertCsp(viewList, 'viewer /fixed-assets');
     await expect(page.locator('a.button[href="/fixed-assets/new"]')).toHaveCount(0);
+    await expect(page.locator('a.button[href="/fixed-assets/depreciation/batch"]')).toHaveCount(0);
     await expect(page.locator(`article.fa-card a[href="${cardPath}"]`).first()).toBeVisible();
     await expect(page.locator('article.fa-card a[href$="/edit"]')).toHaveCount(0);
     for (const url of ['/fixed-assets/new', '/fixed-assets/changes/new', '/fixed-assets/inventories/new', '/fixed-assets/import-batches/new', '/fixed-assets/reconciliations/new']) {
       const res = await page.goto(url);
       expect(res?.status(), `viewer ${url}`).toBe(403);
     }
+    expect((await page.goto('/fixed-assets/depreciation/batch'))?.status()).toBe(200);
+    await expect(page.locator('.readonly-notice')).toContainText('只读角色');
+    await assertNoWriteForms(page, 'viewer 批量折旧');
     expect((await page.goto(`${cardPath}/edit`))?.status()).toBe(403);
     await page.goto(cardPath);
     await expectNoMatches(page, [`a[href="${cardPath}/edit"]`, 'form[action$="/status"]', 'form[action$="/depreciate"]', `a[href="/fixed-assets/changes/new?assetId=${cardId}"]`], 'viewer 卡片详情');

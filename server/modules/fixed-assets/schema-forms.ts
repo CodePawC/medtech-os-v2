@@ -67,6 +67,16 @@ export const depreciateFormSchema = z
   .strict();
 export type DepreciateForm = z.infer<typeof depreciateFormSchema>;
 
+/** 批量计提折旧表单（期间 + 备注；与单卡计提同字段规则）。 */
+export const batchDepreciateFormSchema = z
+  .object({
+    period: periodSchema,
+    note: z.string().trim().max(500).default(''),
+    _idempotencyKey: z.string().trim().max(128).optional(),
+  })
+  .strict();
+export type BatchDepreciateForm = z.infer<typeof batchDepreciateFormSchema>;
+
 export const changeFormSchema = z
   .object({
     assetId: idRefSchema('FA', '资产编号'),
@@ -77,6 +87,8 @@ export const changeFormSchema = z
     fromPerson: z.string().trim().max(100).default(''),
     toPerson: z.string().trim().max(100).default(''),
     amount: moneySchema.default('0'),
+    allocatedAmount: optionalMoney,
+    allocationRatio: optionalMoney.refine((v) => v === null || Number(v) <= 100, '分摊比例应在 0–100 之间'),
     reason: z.string().trim().min(1).max(1000),
     _idempotencyKey: z.string().trim().max(128).optional(),
   })
@@ -124,6 +136,7 @@ export const importFormSchema = z
     batchNo: z.string().trim().min(1).max(64),
     sourceFilename: z.string().trim().max(300).default(''),
     remark: z.string().trim().max(1000).default(''),
+    importMode: z.literal('merge_by_card_no').optional(),
     rowsText: z.string().max(200000).default(''),
     _idempotencyKey: z.string().trim().max(128).optional(),
   })

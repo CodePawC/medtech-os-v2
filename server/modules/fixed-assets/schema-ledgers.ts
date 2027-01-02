@@ -17,6 +17,7 @@ import {
   dropEmptyStrings,
   idRefSchema,
   moneyDefaultZero,
+  moneySchema,
   optionalIdRef,
   periodSchema,
 } from './schema-common.js';
@@ -84,6 +85,19 @@ export const listReconciliationsQuerySchema = z.object(listReconciliationsBase).
 export type ListReconciliationsQuery = z.infer<typeof listReconciliationsQuerySchema>;
 
 // ---- 变更申请写命令 ----
+// 拆分/合并分摊（0020）：allocatedAmount 为分摊金额（拆分须等于 amount；合并取源卡原值），
+// allocationRatio 为占源卡原值百分比（0..100，最多 2 位小数；拆分缺省按 amount / 源卡原值 × 100 计算，合并固定 100.00）。
+
+const optionalAllocatedAmount = z
+  .union([moneySchema, z.literal(''), z.null()])
+  .optional()
+  .transform((v) => (v === undefined || v === null || v === '' ? null : v));
+
+const optionalAllocationRatio = z
+  .union([moneySchema, z.literal(''), z.null()])
+  .optional()
+  .transform((v) => (v === undefined || v === null || v === '' ? null : v))
+  .refine((v) => v === null || Number(v) <= 100, '分摊比例应在 0–100 之间');
 
 export const createChangeBodySchema = z
   .object({
@@ -95,6 +109,8 @@ export const createChangeBodySchema = z
     fromPerson: z.string().trim().max(100).default(''),
     toPerson: z.string().trim().max(100).default(''),
     amount: moneyDefaultZero,
+    allocatedAmount: optionalAllocatedAmount,
+    allocationRatio: optionalAllocationRatio,
     reason: z.string().trim().min(1).max(1000),
     _idempotencyKey: z.string().trim().max(128).optional(),
   })
@@ -229,6 +245,7 @@ export const createImportBatchBodySchema = z
     batchNo: z.string().trim().min(1).max(64),
     sourceFilename: z.string().trim().max(300).default(''),
     remark: z.string().trim().max(1000).default(''),
+    importMode: z.literal('merge_by_card_no').optional(),
     rows: z.array(importRowInputSchema).min(1).max(500),
     _idempotencyKey: z.string().trim().max(128).optional(),
   })

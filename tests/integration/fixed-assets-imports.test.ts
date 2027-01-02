@@ -10,14 +10,13 @@ import {
   type ImportBatchItem,
   type ImportRowItem,
   type FixedAssetItem,
-  type HistoryItem,
 } from './fixed-assets-fixture.js';
 
 /**
- * fixed-assets API 集成测试（导入批次）：新建（draft + 行 1..n + 宽松归一）、重复批次号 409、校验 400、
- * process 五类匹配（one_to_one / many_to_one / one_to_many 前缀与名称+原值合计 / 新建卡片 + import 履历 /
- * error 行）、批次计数与状态 completed、重复 process 422、取消（draft→cancelled；completed 422）、乐观锁 409、
- * 404、幂等重放、RBAC 403。
+ * fixed-assets API 集成测试（导入批次）：新建（draft + 行 1..n + 宽松归一 + importMode 仅 merge_by_card_no）、
+ * 重复批次号 409、校验 400、process 仅按卡片号合并（one_to_one / many_to_one；未命中/空卡号 → error 不新建卡片；
+ * createdCount 恒为 0；命中行不改写卡片字段、不写履历）、批次计数与状态 completed、重复 process 422、
+ * 取消（draft→cancelled；completed 422）、乐观锁 409、404、幂等重放、RBAC 403。
  */
 let c: FixedAssetsCtx;
 let h: FixedAssetsCtx['h'];
@@ -72,7 +71,7 @@ describe('fixed-assets API：导入批次（新建 / 匹配处理 / 取消）', 
     expect(created.statusCode, JSON.stringify(created.body)).toBe(200);
     const item = created.body.data!.item;
     expect(item.id).toMatch(/^FIM-[A-Za-z0-9_-]{6,64}$/);
-    expect(item).toMatchObject({ batchNo, sourceFilename: 'assets-2026.csv', totalRows: 2, matchedCount: 0, createdCount: 0, errorCount: 0, status: 'draft', statusLabel: '草稿', remark: '首批', createdBy: 'USR-T-ENG', version: 1 });
+    expect(item).toMatchObject({ batchNo, sourceFilename: 'assets-2026.csv', importMode: 'merge_by_card_no', importModeLabel: '按卡片号合并', totalRows: 2, matchedCount: 0, createdCount: 0, errorCount: 0, status: 'draft', statusLabel: '草稿', remark: '首批', createdBy: 'USR-T-ENG', version: 1 });
     expect(await auditCount(h.pool, `entity = 'finance_fixed_asset_import_batch' AND entity_id = $1 AND action = 'fixed_asset_import.create' AND entity_version = 1`, [item.id])).toBe(1);
     expect(await outboxCount(h.pool, `entity = 'finance_fixed_asset_import_batch' AND entity_id = $1 AND event_type = 'fixed_asset_import.created'`, [item.id])).toBe(1);
     const detail = await detailOf(item.id);
@@ -90,93 +89,62 @@ describe('fixed-assets API：导入批次（新建 / 匹配处理 / 取消）', 
     expect((await call('POST', '/api/v2/fixed-assets/import-batches', engineer, { rows: [{ assetName: 'x' }] })).statusCode).toBe(400);
     expect((await call('POST', '/api/v2/fixed-assets/import-batches', engineer, { batchNo: uniqCode('IMP'), rows: [{ assetName: 'x' }], extra: 1 })).statusCode).toBe(400);
     expect((await call('POST', '/api/v2/fixed-assets/import-batches', engineer, { batchNo: uniqCode('IMP'), rows: Array.from({ length: 501 }, () => ({ assetName: 'x' })) })).statusCode).toBe(400);
+    // importMode 仅支持 merge_by_card_no：显式该值 OK，replace_all / 其他 → 400
+    const explicitMode = await call<{ item: ImportBatchItem }>('POST', '/api/v2/fixed-assets/import-batches', engineer, { batchNo: uniqCode('IMPM'), importMode: 'merge_by_card_no', rows: [{ assetName: 'x' }] });
+    expect(explicitMode.statusCode, JSON.stringify(explicitMode.body)).toBe(200);
+    expect(explicitMode.body.data!.item.importMode).toBe('merge_by_card_no');
+    expect(explicitMode.body.data!.item.importModeLabel).toBe('按卡片号合并');
+    const replaceAll = await call('POST', '/api/v2/fixed-assets/import-batches', engineer, { batchNo: uniqCode('IMPR'), importMode: 'replace_all', rows: [{ assetName: 'x' }] });
+    expect(replaceAll.statusCode).toBe(400);
+    const bogusMode = await call('POST', '/api/v2/fixed-assets/import-batches', engineer, { batchNo: uniqCode('IMPB'), importMode: 'bogus', rows: [{ assetName: 'x' }] });
+    expect(bogusMode.statusCode).toBe(400);
   });
 
-  it('process：一对一 / 多对一 / 一对多（前缀、名称+原值合计）/ 新建卡片（import 履历 + 审计 + outbox）/ error 行；计数汇总；重复处理 422', async () => {
-    const prefix = uniqCode('IMPP');
-    const single = await createCard({ name: uniq('精确匹配卡'), originalValue: '500.00' });
+  it('process 仅 merge_by_card_no：one_to_one / many_to_one；未命中/空卡号 → error 不新建卡片；createdCount 恒为 0；不改写已有卡片；重复处理 422', async () => {
+    const single = await createCard({ name: uniq('精确匹配卡'), originalValue: '500.00', usingDepartment: '影像科' });
     const exact = await createCard({ name: uniq('多对一卡'), originalValue: '800.00' });
+    const prefix = uniqCode('IMPP');
     const prefA = await createCard({ cardNo: `${prefix}A`, name: uniq('前缀卡A'), originalValue: '100.00' });
-    const prefB = await createCard({ cardNo: `${prefix}B`, name: uniq('前缀卡B'), originalValue: '200.00' });
-    expect(prefA.cardNo < prefB.cardNo).toBe(true);
-    const namePrefix = uniqCode('IMPNAME');
-    const sharedName = uniq('同名卡');
-    const name1 = await createCard({ cardNo: `${namePrefix}1`, name: sharedName, originalValue: '100.00' });
-    const name2 = await createCard({ cardNo: `${namePrefix}2`, name: sharedName, originalValue: '200.00' });
-    expect(name1.cardNo < name2.cardNo).toBe(true);
-    const batchNo = uniqCode('IMP');
-    const explicitCardNo = uniqCode('IMPX');
-    const newName = uniq('导入新卡');
+    const cardsBefore = Number((await h.pool.query<{ c: string }>('SELECT count(*)::text AS c FROM finance_fixed_assets')).rows[0]!.c);
     const batch = await createImportBatch({
-      batchNo,
+      batchNo: uniqCode('IMP'),
       rows: [
-        { cardNo: single.cardNo, assetName: '一对一' },
+        { cardNo: single.cardNo, assetName: '命中后不应改写名称', originalValue: '999.00', usingDepartment: '改写科室' },
         { cardNo: exact.cardNo, assetName: '多对一甲' },
         { cardNo: exact.cardNo, assetName: '多对一乙' },
-        { cardNo: prefix, assetName: '前缀汇总' },
-        { assetName: sharedName, originalValue: '300.00' },
-        { assetName: newName, category: '医疗设备', originalValue: '12000.00', residualRate: '5.00', usefulLifeYears: '10', depreciationMethod: '年限平均法', startDate: '2026-02-01', usingDepartment: '影像科', responsiblePerson: '周工' },
-        { cardNo: explicitCardNo, assetName: uniq('指定编号新卡'), category: 'general_equipment', originalValue: '800.00', residualRate: '0', usefulLifeYears: 3, depreciationMethod: 'double_declining', startDate: '2026-03-01' },
-        { cardNo: uniqCode('IMPE'), assetName: '', originalValue: '100.00', startDate: '2026-01-01' },
-        { cardNo: uniqCode('IMPE'), assetName: uniq('无原值'), originalValue: 'abc', startDate: '2026-01-01' },
-        { cardNo: uniqCode('IMPE'), assetName: uniq('无日期'), originalValue: '100.00' },
-        { cardNo: uniqCode('IMPE'), assetName: uniq('坏分类'), originalValue: '100.00', category: '不存在的分类', startDate: '2026-01-01' },
-        { cardNo: uniqCode('IMPE'), assetName: uniq('坏方法'), originalValue: '100.00', category: '医疗设备', depreciationMethod: '年数总和法', startDate: '2026-01-01' },
-        { cardNo: uniqCode('IMPE'), assetName: uniq('坏残值'), originalValue: '100.00', category: '医疗设备', depreciationMethod: '年限平均法', residualRate: '120', startDate: '2026-01-01' },
-        { cardNo: uniqCode('IMPE'), assetName: uniq('坏年限'), originalValue: '100.00', category: '医疗设备', depreciationMethod: '年限平均法', residualRate: '5', usefulLifeYears: '0', startDate: '2026-01-01' },
-        { cardNo: 'A', assetName: uniq('坏编号'), originalValue: '100.00', category: '医疗设备', depreciationMethod: '年限平均法', residualRate: '5', usefulLifeYears: '5', startDate: '2026-01-01' },
+        { cardNo: prefix, assetName: '前缀不再一对多' },
+        { cardNo: uniqCode('IMPE'), assetName: uniq('未命中新资产'), originalValue: '12000.00', category: '医疗设备', residualRate: '5.00', usefulLifeYears: '10', depreciationMethod: '年限平均法', startDate: '2026-02-01', usingDepartment: '影像科', responsiblePerson: '周工' },
+        { cardNo: '', assetName: uniq('空卡号'), originalValue: '100.00', startDate: '2026-01-01' },
       ],
     });
-    expect(batch.totalRows).toBe(15);
-    // 处理：draft → completed，version 2
+    expect(batch.importMode).toBe('merge_by_card_no');
+    expect(batch.totalRows).toBe(6);
+    // 处理：draft → completed，version 2；matched 3 / created 0 / error 3
     const proc = await call<{ item: ImportBatchItem }>('POST', `/api/v2/fixed-assets/import-batches/${batch.id}/process`, engineer, { expectedVersion: 1 });
     expect(proc.statusCode, JSON.stringify(proc.body)).toBe(200);
-    expect(proc.body.data!.item).toMatchObject({ status: 'completed', statusLabel: '已完成', totalRows: 15, matchedCount: 5, createdCount: 2, errorCount: 8, version: 2 });
+    expect(proc.body.data!.item).toMatchObject({ status: 'completed', statusLabel: '已完成', totalRows: 6, matchedCount: 3, createdCount: 0, errorCount: 3, version: 2, importMode: 'merge_by_card_no' });
     expect(await auditCount(h.pool, `entity = 'finance_fixed_asset_import_batch' AND entity_id = $1 AND action = 'fixed_asset_import.process' AND entity_version = 2`, [batch.id])).toBe(1);
     expect(await outboxCount(h.pool, `entity = 'finance_fixed_asset_import_batch' AND entity_id = $1 AND event_type = 'fixed_asset_import.completed' AND entity_version = 2`, [batch.id])).toBe(1);
     const detail = await detailOf(batch.id);
-    expect(detail.item).toMatchObject({ matchedCount: 5, createdCount: 2, errorCount: 8, status: 'completed', version: 2 });
+    expect(detail.item).toMatchObject({ matchedCount: 3, createdCount: 0, errorCount: 3, status: 'completed', version: 2 });
     const byNo = (n: number): ImportRowItem => detail.rows.find((r) => r.rowNo === n)!;
     // 1: one_to_one
     expect(byNo(1)).toMatchObject({ status: 'matched', statusLabel: '已匹配', matchType: 'one_to_one', matchTypeLabel: '一对一', matchedAssetId: single.id, matchedAssetCardNo: single.cardNo, createdAssetId: null, errorMessage: '' });
-    // 2/3: many_to_one（同 card_no 两行）
-    expect(byNo(2)).toMatchObject({ status: 'matched', matchType: 'many_to_one', matchTypeLabel: '多对一', matchedAssetId: exact.id, matchedAssetCardNo: exact.cardNo });
+    // 2/3: many_to_one（同 card_no 两行命中同一卡片）
+    expect(byNo(2)).toMatchObject({ status: 'matched', matchType: 'many_to_one', matchTypeLabel: '多对一', matchedAssetId: exact.id, matchedAssetCardNo: exact.cardNo, createdAssetId: null });
     expect(byNo(3)).toMatchObject({ status: 'matched', matchType: 'many_to_one', matchedAssetId: exact.id, matchedAssetCardNo: exact.cardNo });
-    // 4: one_to_many（前缀命中 ≥2 张，首张 = card_no 升序第一张）
-    expect(byNo(4)).toMatchObject({ status: 'matched', matchType: 'one_to_many', matchTypeLabel: '一对多', matchedAssetId: prefA.id, matchedAssetCardNo: prefA.cardNo, createdAssetId: null });
-    // 5: one_to_many（名称精确匹配 ≥2 张且原值合计 300.00）
-    expect(byNo(5)).toMatchObject({ status: 'matched', matchType: 'one_to_many', matchedAssetId: name1.id, matchedAssetCardNo: name1.cardNo });
-    // 6: 新建（cardNo 留空自动生成）
-    const r6 = byNo(6);
-    expect(r6).toMatchObject({ status: 'created', statusLabel: '已新建', matchType: 'none', matchTypeLabel: '未匹配', matchedAssetId: null, errorMessage: '', assetName: newName, category: 'medical_equipment', originalValue: '12000.00', residualRate: '5.00', usefulLifeYears: 10, depreciationMethod: 'straight_line', startDate: '2026-02-01', usingDepartment: '影像科', responsiblePerson: '周工' });
-    expect(r6.createdAssetId).toMatch(/^FA-[A-Za-z0-9_-]{6,64}$/);
-    expect(r6.createdAssetCardNo).toBe(r6.createdAssetId!.replace(/-/g, '').slice(0, 32));
-    const newCard = await call<{ item: FixedAssetItem }>('GET', `/api/v2/fixed-assets/${r6.createdAssetId}`, viewer);
-    expect(newCard.statusCode).toBe(200);
-    expect(newCard.body.data!.item).toMatchObject({ id: r6.createdAssetId, cardNo: r6.createdAssetCardNo, name: newName, category: 'medical_equipment', originalValue: '12000.00', residualRate: '5.00', usefulLifeYears: 10, depreciationMethod: 'straight_line', startDate: '2026-02-01', usingDepartment: '影像科', responsiblePerson: '周工', status: 'in_use', remark: `导入批次 ${batchNo}`, createdBy: 'USR-T-ENG', version: 1, entryCount: 0 });
-    const hist = await call<{ items: HistoryItem[] }>('GET', `/api/v2/fixed-assets/${r6.createdAssetId}/history`, viewer);
-    expect(hist.body.data!.items).toHaveLength(1);
-    expect(hist.body.data!.items[0]).toMatchObject({ assetVersion: 1, action: 'import', actionLabel: '导入', fromStatus: null, toStatus: 'in_use', operatorId: 'USR-T-ENG', comment: `导入批次 ${batchNo} 第 6 行新建卡片` });
-    expect(await auditCount(h.pool, `entity = 'finance_fixed_asset' AND entity_id = $1 AND action = 'fixed_asset.import.commit' AND entity_version = 1`, [r6.createdAssetId])).toBe(1);
-    expect(await outboxCount(h.pool, `entity = 'finance_fixed_asset' AND entity_id = $1 AND event_type = 'fixed_asset.imported'`, [r6.createdAssetId])).toBe(1);
-    // 7: 新建（显式 cardNo + 双倍余额递减法 + 残值率 0）
-    const r7 = byNo(7);
-    expect(r7).toMatchObject({ status: 'created', matchType: 'none', cardNo: explicitCardNo, createdAssetCardNo: explicitCardNo, depreciationMethod: 'double_declining', residualRate: '0.00', usefulLifeYears: 3 });
-    expect(r7.createdAssetId).not.toBeNull();
-    // 8–15: error 行及错误信息
-    const errorCases: [number, string][] = [
-      [8, '缺少资产名称'],
-      [9, '原值缺失或格式不正确'],
-      [10, '启用日期缺失或格式不正确'],
-      [11, '资产分类缺失或无效'],
-      [12, '折旧方法缺失或无效'],
-      [13, '残值率缺失或超出 0–100'],
-      [14, '使用年限缺失或超出 1–100'],
-      [15, '卡片编号格式不正确（2–64 位字母/数字/下划线/连字符）'],
-    ];
-    for (const [rowNo, msg] of errorCases) {
-      expect(byNo(rowNo), `row ${rowNo}`).toMatchObject({ status: 'error', statusLabel: '错误', matchType: 'none', matchedAssetId: null, createdAssetId: null, errorMessage: msg });
+    // 4–6: error（前缀不算命中；未命中不新建；空卡号 error）
+    const unmatchedMsg = '未匹配到卡片编号（仅支持按卡片号合并，不新建卡片）';
+    for (const rowNo of [4, 5, 6]) {
+      expect(byNo(rowNo), `row ${rowNo}`).toMatchObject({ status: 'error', statusLabel: '错误', matchType: 'none', matchTypeLabel: '未匹配', matchedAssetId: null, matchedAssetCardNo: null, createdAssetId: null, createdAssetCardNo: null, errorMessage: unmatchedMsg });
     }
+    // 未新建任何卡片；命中行不改写已有卡片字段（原值/名称/科室不变）
+    const cardsAfter = Number((await h.pool.query<{ c: string }>('SELECT count(*)::text AS c FROM finance_fixed_assets')).rows[0]!.c);
+    expect(cardsAfter).toBe(cardsBefore);
+    const singleAfter = await call<{ item: FixedAssetItem }>('GET', `/api/v2/fixed-assets/${single.id}`, viewer);
+    expect(singleAfter.body.data!.item).toMatchObject({ name: single.name, originalValue: '500.00', usingDepartment: '影像科', version: 1 });
+    const prefAfter = await call<{ item: FixedAssetItem }>('GET', `/api/v2/fixed-assets/${prefA.id}`, viewer);
+    expect(prefAfter.body.data!.item).toMatchObject({ originalValue: '100.00', version: 1 });
     // 已完成批次不可重复处理、不可取消
     const again = await call('POST', `/api/v2/fixed-assets/import-batches/${batch.id}/process`, engineer, {});
     expect(again.statusCode).toBe(422);

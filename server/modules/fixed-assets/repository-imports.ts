@@ -8,6 +8,7 @@ export interface ImportBatchRow {
   id: string;
   batch_no: string;
   source_filename: string;
+  import_mode: string;
   total_rows: number;
   matched_count: number;
   created_count: number;
@@ -47,7 +48,7 @@ export interface ImportRowRow {
 }
 
 const BATCH_SELECT = `
-  SELECT b.id, b.batch_no, b.source_filename, b.total_rows, b.matched_count, b.created_count, b.error_count, b.status,
+  SELECT b.id, b.batch_no, b.source_filename, b.import_mode, b.total_rows, b.matched_count, b.created_count, b.error_count, b.status,
          b.remark, b.created_by, u.display_name AS created_by_name, b.version, b.created_at, b.updated_at
     FROM finance_fixed_asset_import_batches b
     JOIN users u ON u.id = b.created_by`;
@@ -130,9 +131,9 @@ export interface InsertImportBatchInput {
 export async function insertImportBatch(client: pg.PoolClient, i: InsertImportBatchInput): Promise<ImportBatchRow> {
   const res = await client.query<ImportBatchRow>(
     `INSERT INTO finance_fixed_asset_import_batches
-       (id, batch_no, source_filename, total_rows, matched_count, created_count, error_count, status, remark, created_by, version)
-     VALUES ($1, $2, $3, $4, 0, 0, 0, 'draft', $5, $6, 1)
-     RETURNING id, batch_no, source_filename, total_rows, matched_count, created_count, error_count, status, remark,
+       (id, batch_no, source_filename, total_rows, matched_count, created_count, error_count, status, remark, created_by, version, import_mode)
+     VALUES ($1, $2, $3, $4, 0, 0, 0, 'draft', $5, $6, 1, 'merge_by_card_no')
+     RETURNING id, batch_no, source_filename, import_mode, total_rows, matched_count, created_count, error_count, status, remark,
                created_by, version, created_at, updated_at`,
     [i.id, i.batchNo, i.sourceFilename, i.totalRows, i.remark, i.createdBy],
   );

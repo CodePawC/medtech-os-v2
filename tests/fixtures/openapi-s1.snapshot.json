@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.20.0"
+    "version": "0.21.0"
   },
   "paths": {
     "/": {
@@ -1294,6 +1294,24 @@
         ]
       }
     },
+    "/api/v2/fixed-assets/depreciations/batch": {
+      "post": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "批量计提月度折旧（锁定全部未处置卡片逐卡计提/跳过；单事务全部成功或全部回滚；返回 { period, total, accrued, skipped, items }；幂等重放原样返回）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/api/v2/fixed-assets/import-batches": {
       "get": {
         "tags": [
@@ -1315,7 +1333,7 @@
         "tags": [
           "fixed-assets"
         ],
-        "summary": "新建导入批次（JSON rows 数组 1–500 行；row_no 从 1 起；draft；同事务写批次+行+审计/outbox）",
+        "summary": "新建导入批次（JSON rows 数组 1–500 行；importMode 仅支持 merge_by_card_no，缺省即该值，replace_all 等 400；row_no 从 1 起；draft；同事务写批次+行+审计/outbox）",
         "responses": [
           "200",
           "400",
@@ -1369,7 +1387,7 @@
         "tags": [
           "fixed-assets"
         ],
-        "summary": "执行导入批次匹配处理（draft/processing→completed；1:1 卡片编号匹配 / many_to_one / one_to_many / 新建卡片 / error 行；同事务）",
+        "summary": "执行导入批次匹配处理（draft/processing→completed；仅 merge_by_card_no：按卡片号精确匹配，单行一对一 / 同卡多行多对一，未命中行落 error 不新建卡片，created_count 恒为 0；同事务）",
         "responses": [
           "200",
           "400",
@@ -7181,6 +7199,26 @@
         ]
       }
     },
+    "/fixed-assets/depreciation/batch": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 批量计提折旧表单（默认当前月份；仅未处置卡片参与）",
+        "responses": [
+          "200"
+        ]
+      },
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 批量计提折旧表单提交（单事务逐卡计提/跳过；成功渲染结果页）",
+        "responses": [
+          "200"
+        ]
+      }
+    },
     "/fixed-assets/import-batches": {
       "get": {
         "tags": [
@@ -7228,7 +7266,7 @@
         "tags": [
           "pages"
         ],
-        "summary": "SSR 执行导入批次匹配处理（1:1 / 多对一 / 一对多 / 新建 / 错误行）",
+        "summary": "SSR 执行导入批次匹配处理（按卡片号合并 merge_by_card_no：命中卡片更新/挂接，未命中行落 error，不新建卡片）",
         "responses": [
           "200"
         ]

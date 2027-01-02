@@ -109,6 +109,9 @@ export function checkError(err: unknown): AppError {
   if (constraint.includes('complete_consistent')) return unprocessable(ERROR_CODES.VALIDATION_ERROR, '盘点完成人/完成时间不一致');
   if (constraint.includes('close_consistent')) return unprocessable(ERROR_CODES.VALIDATION_ERROR, '对账关闭人/关闭时间不一致');
   if (constraint.includes('amount_non_negative')) return unprocessable(ERROR_CODES.VALIDATION_ERROR, '金额不得为负', { field: 'amount' });
+  if (constraint.includes('allocated_amount_non_negative')) return unprocessable(ERROR_CODES.VALIDATION_ERROR, '分摊金额不得为负', { field: 'allocatedAmount' });
+  if (constraint.includes('allocation_ratio_range')) return unprocessable(ERROR_CODES.VALIDATION_ERROR, '分摊比例应在 0–100 之间', { field: 'allocationRatio' });
+  if (constraint.includes('import_mode_valid')) return unprocessable(ERROR_CODES.VALIDATION_ERROR, '仅支持按卡片号合并导入（merge_by_card_no）', { field: 'importMode' });
   if (constraint.includes('period_format')) return unprocessable(ERROR_CODES.VALIDATION_ERROR, '期间格式应为 YYYY-MM', { field: 'period' });
   if (constraint.includes('reason_len')) return unprocessable(ERROR_CODES.VALIDATION_ERROR, '变更原因应为 1–1000 字', { field: 'reason' });
   if (constraint.includes('title_len')) return unprocessable(ERROR_CODES.VALIDATION_ERROR, '标题应为 1–200 字', { field: 'title' });

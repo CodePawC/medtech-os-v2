@@ -109,7 +109,7 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
       ]),
     );
     for (const t of TABLES) expect(t.backup).toBe(BACKUP_STRATEGY);
-    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0019']);
+    expect(MIGRATIONS.map((m) => m.version)).toEqual(['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016', '0019', '0020']);
     expect(MIGRATIONS[1]?.tables).toEqual(
       expect.arrayContaining(['users', 'roles', 'permissions', 'role_permissions', 'user_roles', 'auth_sessions', 'dictionaries', 'site_settings']),
     );
@@ -224,6 +224,9 @@ describe('数据登记表 registry.ts（蓝图 §2.3 第 8 条：单一登记表
     expect(MIGRATIONS[16]?.version).toBe('0019');
     expect(MIGRATIONS[16]?.file).toBe('0019_fixed_asset_ops.ts');
     expect(MIGRATIONS[16]?.tables).toEqual([]);
+    expect(MIGRATIONS[17]?.version).toBe('0020');
+    expect(MIGRATIONS[17]?.file).toBe('0020_fixed_asset_allocations_and_import_mode.ts');
+    expect(MIGRATIONS[17]?.tables).toEqual([]);
   });
 
   it('outbox_events.event_data 登记为 JSONB 白名单例外（仅投递信封、永不查询）', () => {

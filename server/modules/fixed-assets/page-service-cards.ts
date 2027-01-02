@@ -7,13 +7,14 @@ import { newSsrKey, type RequestCtx } from './service.js';
 import { buildFixedAssetsPagination, buildFixedAssetsTabs, buildAssetStatusActions } from './page-model.js';
 import { toAssetRowVm } from './page-model-lists.js';
 import { buildAssetDetailVm } from './page-model-detail.js';
-import { buildAssetFilterSelects, buildAssetForm, buildDepreciateForm } from './page-model-forms.js';
-import { shanghaiToday } from './view-model.js';
+import { buildAssetFilterSelects, buildAssetForm, buildBatchDepreciateForm, buildDepreciateForm } from './page-model-forms.js';
+import { shanghaiToday, toBatchDepreciateResultVm, type BatchDepreciateResultVm } from './view-model.js';
 import { FixedAssetsPageCore, badRequest, readonlyError } from './page-service-core.js';
-import type { AssetForm, DepreciateForm } from './schema-forms.js';
+import type { AssetForm, BatchDepreciateForm, DepreciateForm } from './schema-forms.js';
 import type {
   AssetListPageQuery,
   AssetStatusBody,
+  BatchDepreciateBody,
   CreateAssetBody,
   DepreciateBody,
   UpdateAssetBody,
@@ -31,12 +32,24 @@ export class FixedAssetsCardPages extends FixedAssetsPageCore {
       page: query.page,
       pageSize: query.pageSize,
     });
+    const summary = await this.svc.assetsSummary(principal, {
+      q: query.q,
+      category: query.category,
+      status: query.status,
+      usingDepartment: query.usingDepartment,
+    });
     const canWrite = this.canWriteFixedAssets(principal);
     const filter = { q: query.q, category: query.category, status: query.status, usingDepartment: query.usingDepartment };
     return {
       tabs: buildFixedAssetsTabs('cards'),
       rows: list.items.map((v) => toAssetRowVm(v, canWrite)),
       total: list.total,
+      summary: {
+        count: summary.count,
+        originalLabel: `¥${summary.originalTotal}`,
+        accumulatedLabel: `¥${summary.accumulatedTotal}`,
+        netLabel: `¥${summary.netTotal}`,
+      },
       filters: {
         q: query.q ?? '',
         category: query.category ?? '',
@@ -141,5 +154,29 @@ export class FixedAssetsCardPages extends FixedAssetsPageCore {
     const c: RequestCtx = { ...ctx, idempotencyKey: ctx.idempotencyKey ?? form._idempotencyKey };
     const body: DepreciateBody = { period: form.period, note: form.note, _idempotencyKey: form._idempotencyKey };
     return this.svc.depreciate(principal, id, body, c);
+  }
+
+  // ---------- 批量折旧 ----------
+
+  async batchDepreciatePage(principal: RequestPrincipal): Promise<Record<string, unknown>> {
+    const period = shanghaiToday().slice(0, 7);
+    const canWrite = this.canWriteFixedAssets(principal);
+    return {
+      tabs: buildFixedAssetsTabs('cards'),
+      form: canWrite ? buildBatchDepreciateForm(newSsrKey(), period) : null,
+      canWrite,
+      principalName: principal.displayName,
+    };
+  }
+
+  async depreciateBatchAction(
+    principal: RequestPrincipal,
+    form: BatchDepreciateForm,
+    ctx: RequestCtx = {},
+  ): Promise<{ resultVm: BatchDepreciateResultVm; replayed: boolean }> {
+    const c: RequestCtx = { ...ctx, idempotencyKey: ctx.idempotencyKey ?? form._idempotencyKey };
+    const body: BatchDepreciateBody = { period: form.period, note: form.note, _idempotencyKey: form._idempotencyKey };
+    const out = await this.svc.depreciateBatch(principal, body, c);
+    return { resultVm: toBatchDepreciateResultVm(out.item), replayed: out.replayed };
   }
 }

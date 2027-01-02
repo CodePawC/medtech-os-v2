@@ -19,6 +19,7 @@ import {
   assetStatusTone,
   changeStatusTone,
   importBatchStatusTone,
+  importModeLabel,
   inventoryStatusTone,
   reconciliationStatusTone,
 } from './view-model.js';
@@ -212,6 +213,7 @@ export function buildInventoryDetailVm(
 
 export interface ImportBatchDetailVm {
   readonly batch: ImportBatchView;
+  readonly importModeLabel: string;
   readonly statusTone: string;
   readonly canWrite: boolean;
   readonly backHref: string;
@@ -237,6 +239,7 @@ export function buildImportBatchDetailVm(
   if (batch.status === 'cancelled') readOnlyNotice = '导入批次已取消，结果只读。';
   return {
     batch,
+    importModeLabel: importModeLabel(batch.importMode),
     statusTone: importBatchStatusTone(batch.status),
     canWrite,
     backHref: '/fixed-assets/import-batches',

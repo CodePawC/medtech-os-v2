@@ -10,56 +10,30 @@ import { HTTP_STATUS } from '../../config/constants.js';
 import type { RequestPrincipal } from '../../shared/request-auth.js';
 import { hasPermission, PERMISSIONS } from '../../shared/rbac.js';
 import * as cardRepo from './repository-cards.js';
+import * as batchRepo from './repository-cards-batch.js';
 import * as changeRepo from './repository-changes.js';
 import * as invRepo from './repository-inventories.js';
 import * as impRepo from './repository-imports.js';
 import * as recRepo from './repository-reconciliations.js';
 import { CardCommands } from './commands-cards.js';
+import { BatchDepreciationCommands } from './commands-depreciation-batch.js';
 import { ChangeCommands } from './commands-changes.js';
 import { InventoryCommands } from './commands-inventories.js';
 import { ImportCommands } from './commands-imports.js';
 import { ReconciliationCommands } from './commands-reconciliations.js';
 import {
-  toAssetView,
-  toChangeView,
-  toDepreciationView,
-  toHistoryView,
-  toImportBatchView,
-  toImportRowView,
-  toInventoryItemView,
-  toInventoryView,
-  toReconciliationView,
+  toAssetView, toChangeView, toDepreciationView, toHistoryView, toImportBatchView,
+  toImportRowView, toInventoryItemView, toInventoryView, toReconciliationView,
 } from './view-model.js';
 import { assetNotFound, changeNotFound, importBatchNotFound, inventoryNotFound, reconciliationNotFound } from './command-helpers.js';
 import type { BroadcastFn, CommandDeps, RequestCtx } from './types.js';
 import type {
-  AssetStatusBody,
-  AssetView,
-  ChangeDecisionBody,
-  ChangeView,
-  CreateAssetBody,
-  CreateChangeBody,
-  CreateImportBatchBody,
-  CreateInventoryBody,
-  CreateReconciliationBody,
-  DepreciateBody,
-  DepreciationView,
-  HistoryView,
-  ImportActionBody,
-  ImportBatchView,
-  ImportRowView,
-  InventoryActionBody,
-  InventoryItemCheckBody,
-  InventoryItemView,
-  InventoryView,
-  ListAssetsQuery,
-  ListChangesQuery,
-  ListImportBatchesQuery,
-  ListInventoriesQuery,
-  ListReconciliationsQuery,
-  ReconciliationActionBody,
-  ReconciliationView,
-  UpdateAssetBody,
+  AssetStatusBody, AssetView, BatchDepreciateBody, BatchDepreciateResult, ChangeDecisionBody, ChangeView,
+  CreateAssetBody, CreateChangeBody, CreateImportBatchBody, CreateInventoryBody, CreateReconciliationBody,
+  DepreciateBody, DepreciationView, HistoryView, ImportActionBody, ImportBatchView, ImportRowView,
+  InventoryActionBody, InventoryItemCheckBody, InventoryItemView, InventoryView, ListAssetsQuery,
+  ListChangesQuery, ListImportBatchesQuery, ListInventoriesQuery, ListReconciliationsQuery,
+  ReconciliationActionBody, ReconciliationView, UpdateAssetBody,
 } from './schema.js';
 
 export interface FixedAssetsServiceOptions {
@@ -106,6 +80,7 @@ export class FixedAssetsService {
   private readonly pool: pg.Pool;
   private readonly broadcast?: BroadcastFn;
   private readonly cardCommands: CardCommands;
+  private readonly batchDepreciationCommands: BatchDepreciationCommands;
   private readonly changeCommands: ChangeCommands;
   private readonly inventoryCommands: InventoryCommands;
   private readonly importCommands: ImportCommands;
@@ -116,6 +91,7 @@ export class FixedAssetsService {
     this.broadcast = opts.broadcast;
     const deps = (): CommandDeps => this.cmdDeps();
     this.cardCommands = new CardCommands(deps);
+    this.batchDepreciationCommands = new BatchDepreciationCommands(deps);
     this.changeCommands = new ChangeCommands(deps);
     this.inventoryCommands = new InventoryCommands(deps);
     this.importCommands = new ImportCommands(deps);
@@ -196,6 +172,25 @@ export class FixedAssetsService {
     await this.getAsset(principal, id);
     const rows = await cardRepo.listDepreciationByAsset(this.db(), id);
     return rows.map((r) => toDepreciationView(r));
+  }
+
+  /** 批量计提折旧（单事务；返回完整批次结果，幂等重放原样返回）。 */
+  async depreciateBatch(principal: RequestPrincipal, body: BatchDepreciateBody, ctx: RequestCtx = {}): Promise<WriteOutcome<BatchDepreciateResult>> {
+    const res = await this.batchDepreciationCommands.batch(principal, body, ctx);
+    return { item: res.result, replayed: res.replayed };
+  }
+
+  /** 列表汇总条（与 listAssets 同筛选）：卡片数 + 原值/累计折旧/账面净值合计。 */
+  async assetsSummary(
+    _principal: RequestPrincipal,
+    query: Pick<ListAssetsQuery, 'q' | 'category' | 'status' | 'usingDepartment'>,
+  ): Promise<batchRepo.AssetsSummary> {
+    return batchRepo.summarizeAssets(this.db(), {
+      q: query.q,
+      category: query.category,
+      status: query.status,
+      usingDepartment: query.usingDepartment,
+    });
   }
 
   // ---------- 变更申请 ----------

@@ -103,6 +103,16 @@ export const depreciateBodySchema = z
   .strict();
 export type DepreciateBody = z.infer<typeof depreciateBodySchema>;
 
+/** 批量计提折旧请求体：期间 + 备注；未处置卡片逐卡计提或跳过，单事务全部成功或全部回滚。 */
+export const batchDepreciateBodySchema = z
+  .object({
+    period: periodSchema,
+    note: z.string().trim().max(500).default(''),
+    _idempotencyKey: z.string().trim().max(128).optional(),
+  })
+  .strict();
+export type BatchDepreciateBody = z.infer<typeof batchDepreciateBodySchema>;
+
 // ---- SSR 页面查询 ----
 
 const listAssetPageBase = {
