@@ -1,0 +1,128 @@
+/* 医械设备二维码标牌打印页特化样式（P7-E）：
+ * 公共打印原语（.print-sheet / .print-header / .print-red）与 .approval-print-actions 由 tokens.css + approvals.css 提供；
+ * 本文件只补充标牌卡片网格、二维码尺寸与打印分页控制。
+ * 颜色只用 var(--color-*)；Chrome 109 兼容（无 :has/嵌套/color-mix/dvh 等）；触控热区 ≥44px。 */
+
+/* ---- 标牌卡片网格：桌面 2 列（窄屏 1 列），卡片内左侧信息、右侧二维码 ---- */
+.asset-label-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.asset-label-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "main qr"
+    "foot foot";
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.asset-label-main {
+  grid-area: main;
+  min-width: 0;
+}
+
+.asset-label-name {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.asset-label-kv {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.asset-label-kv dt {
+  color: var(--color-muted);
+}
+
+.asset-label-kv dd {
+  margin: 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+/* ---- 二维码：SVG 无固定像素尺寸，由 CSS 统一为 180×180 ---- */
+.asset-label-qr {
+  grid-area: qr;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.asset-label-qr svg {
+  display: block;
+  width: 180px;
+  height: 180px;
+}
+
+.asset-label-foot {
+  grid-area: foot;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+/* ---- 窄屏（≤768px）：单列、信息与二维码上下排列 ---- */
+@media (max-width: 768px) {
+  .asset-label-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .asset-label-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "main"
+      "qr"
+      "foot";
+  }
+
+  .asset-label-qr {
+    justify-self: center;
+  }
+}
+
+/* ---- 打印：A4 纸张，隐藏外壳与操作按钮，卡片避免跨页断裂 ---- */
+@page {
+  size: a4;
+  margin: 10mm;
+}
+
+@media print {
+  .print-sheet {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* Chrome 109 打印分页：page-break-inside 为兼容别名且 doiuse 对 break-inside 报 multicolumn 部分支持；此处用 page-break-inside 通过 doiuse */
+  .asset-label-card {
+    /* stylelint-disable-next-line property-no-deprecated */
+    page-break-inside: avoid;
+    box-shadow: none;
+  }
+}

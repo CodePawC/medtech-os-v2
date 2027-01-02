@@ -68,6 +68,18 @@ export interface EquipmentFilterInput {
   readonly intakeBatchId?: string;
 }
 
+/** 导出 CSV 链接（与列表同筛选，不带 page/pageSize；空筛选返回裸路径）。 */
+export function buildExportHref(input: EquipmentFilterInput): string {
+  const p = new URLSearchParams();
+  if (input.q) p.set('q', input.q);
+  if (input.categoryId) p.set('categoryId', input.categoryId);
+  if (input.departmentId) p.set('departmentId', input.departmentId);
+  if (input.status) p.set('status', input.status);
+  if (input.intakeBatchId) p.set('intakeBatchId', input.intakeBatchId);
+  const qs = p.toString();
+  return qs ? `/api/v2/equipment/export?${qs}` : '/api/v2/equipment/export';
+}
+
 export function buildEquipmentPagination(input: EquipmentFilterInput & { page: number; pageSize: number; total: number }): PaginationVm {
   const totalPages = Math.max(1, Math.ceil(input.total / input.pageSize));
   const href = (page: number): string => {
@@ -244,6 +256,7 @@ export interface EquipmentDetailVm {
   readonly backHref: string;
   readonly purchaseAmountLabel: string;
   readonly intakeBatchHref: string | null;
+  readonly labelHref: string;
 }
 
 export function buildEquipmentDetailVm(equipment: EquipmentView, history: readonly EquipmentHistoryItemView[], canWrite: boolean, amountLabel: string): EquipmentDetailVm {
@@ -256,5 +269,6 @@ export function buildEquipmentDetailVm(equipment: EquipmentView, history: readon
     backHref: '/equipment',
     purchaseAmountLabel: amountLabel,
     intakeBatchHref: equipment.intakeBatchId ? `/equipment/intake-batches/${equipment.intakeBatchId}` : null,
+    labelHref: `/equipment/${equipment.id}/label`,
   };
 }

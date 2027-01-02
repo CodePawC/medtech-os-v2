@@ -26,6 +26,7 @@ import {
 } from './schema.js';
 import type { EquipmentService, RequestCtx } from './service.js';
 import { registerEquipmentBatchRoutes } from './routes-batch.js';
+import { registerEquipmentExportRoutes } from './routes-export.js';
 
 export interface EquipmentRouteDeps {
   readonly equipmentService: EquipmentService;
@@ -49,6 +50,8 @@ export async function registerEquipmentRoutes(app: AppServer, deps: EquipmentRou
 
   // 入库批次路由先注册，避免 /equipment/:id 抢占 /equipment/intake-batches*。
   await registerEquipmentBatchRoutes(app, deps);
+  // CSV 导出路由必须在 /equipment/:id 之前注册，避免被 :id 抢占。
+  await registerEquipmentExportRoutes(app, deps);
 
   typed.get(
     `${API_PREFIX}/equipment`,
