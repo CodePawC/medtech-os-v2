@@ -18,7 +18,7 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     expect(declared).toContain('GET /api/health');
     expect(declared).toContain('GET /');
     expect(declared).toContain('GET /api/v2/events');
-    expect(declared).toHaveLength(749);
+    expect(declared).toHaveLength(751);
   });
 
   it('每个路由源码声明的 permission 与矩阵一致', () => {
@@ -47,8 +47,8 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     }
   });
 
-  it('矩阵规模：749 条路由 × 5 主体（匿名 + 4 角色）；角色权限边界符合蓝图', () => {
-    expect(PERMISSION_MATRIX).toHaveLength(749);
+  it('矩阵规模：751 条路由 × 5 主体（匿名 + 4 角色）；角色权限边界符合蓝图', () => {
+    expect(PERMISSION_MATRIX).toHaveLength(751);
     const find = (method: string, path: string) => PERMISSION_MATRIX.find((e) => e.method === method && e.path === path)!;
     expect(find('GET', '/api/v2/users').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'deny', viewer: 'deny' });
     expect(find('PUT', '/api/v2/users/:id/roles').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'deny', viewer: 'deny' });
@@ -217,6 +217,8 @@ describe('权限矩阵基线（每接口 × 每角色允许/拒绝）', () => {
     expect(find('POST', '/api/v2/fixed-assets/depreciations/batch').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
     expect(find('GET', '/fixed-assets/depreciation/batch').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
     expect(find('POST', '/fixed-assets/depreciation/batch').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
+    expect(find('GET', '/api/v2/fixed-assets/export').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
+    expect(find('GET', '/api/v2/fixed-assets/reconciliations/:id/export').expected).toMatchObject({ anonymous: 'deny', admin: 'allow', auditor: 'allow', engineer: 'allow', viewer: 'allow' });
     expect(find('POST', '/api/v2/fixed-assets/changes/:id/approve').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
     expect(find('POST', '/fixed-assets').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });
     expect(find('GET', '/fixed-assets/changes/new').expected).toMatchObject({ admin: 'allow', auditor: 'deny', engineer: 'allow', viewer: 'deny' });

@@ -1312,6 +1312,24 @@
         ]
       }
     },
+    "/api/v2/fixed-assets/export": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产台账 CSV 导出（同列表筛选口径 q/分类/状态/使用科室，不分页；UTF-8 BOM + 公式注入清洗 + attachment 下载头）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/api/v2/fixed-assets/import-batches": {
       "get": {
         "tags": [
@@ -1618,6 +1636,24 @@
           "fixed-assets"
         ],
         "summary": "计算对账结果（仅 draft/in_progress；台账口径=启用且未处置卡片数量+原值；财务口径=期末净值；difference=ledger-finance；balanced/unbalanced）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/fixed-assets/reconciliations/{id}/export": {
+      "get": {
+        "tags": [
+          "fixed-assets"
+        ],
+        "summary": "固定资产对账明细 CSV 导出（对账单信息 + 汇总 + 逐卡台账/财务口径与差异；复用 compute 口径；不存在 404）",
         "responses": [
           "200",
           "400",

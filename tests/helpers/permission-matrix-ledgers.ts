@@ -109,9 +109,10 @@ export const LEDGER_MATRIX: readonly MatrixEndpoint[] = [
     'POST /non-medical-equipment/inventories/:id/cancel',
   ]),
 
-  // ---- 固定资产台账（P5 fixed-assets + P7-D 批量折旧）：API（37 条）----
+  // ---- 固定资产台账（P5 fixed-assets + P7-D 批量折旧 / CSV 导出）：API（35 条）----
   ...eps(PERMISSIONS.FIXED_ASSET_READ, true, byPermission(PERMISSIONS.FIXED_ASSET_READ), [
     'GET /api/v2/fixed-assets',
+    'GET /api/v2/fixed-assets/export',
     'GET /api/v2/fixed-assets/:id',
     'GET /api/v2/fixed-assets/:id/history',
     'GET /api/v2/fixed-assets/:id/depreciations',
@@ -123,6 +124,7 @@ export const LEDGER_MATRIX: readonly MatrixEndpoint[] = [
     'GET /api/v2/fixed-assets/import-batches/:id',
     'GET /api/v2/fixed-assets/reconciliations',
     'GET /api/v2/fixed-assets/reconciliations/:id',
+    'GET /api/v2/fixed-assets/reconciliations/:id/export',
   ]),
   ...eps(PERMISSIONS.FIXED_ASSET_WRITE, true, byPermission(PERMISSIONS.FIXED_ASSET_WRITE), [
     'POST /api/v2/fixed-assets',
@@ -147,7 +149,7 @@ export const LEDGER_MATRIX: readonly MatrixEndpoint[] = [
     'POST /api/v2/fixed-assets/reconciliations/:id/close',
     'POST /api/v2/fixed-assets/reconciliations/:id/cancel',
   ]),
-  // ---- 固定资产台账（P5 fixed-assets + P7-D 批量折旧）：SSR 页面（34 条）----
+  // ---- 固定资产台账（P5 fixed-assets + P7-D 批量折旧 / CSV 导出）：SSR 页面（38 条）----
   ...eps(PERMISSIONS.FIXED_ASSET_READ, true, byPermission(PERMISSIONS.FIXED_ASSET_READ), [
     'GET /fixed-assets',
     'GET /fixed-assets/:id',
