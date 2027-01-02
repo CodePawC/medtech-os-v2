@@ -16,6 +16,8 @@ import type {
   ListTerminalInventoriesQuery,
   ListTerminalsQuery,
   TerminalBatchForm,
+  TerminalBatchIntakeForm,
+  TerminalIntakeBatchBody,
   TerminalBatchListPageQuery,
   TerminalBatchView,
   TerminalChangeForm,
@@ -54,6 +56,7 @@ export interface TerminalsServiceSsr {
   batchNewPage(principal: RequestPrincipal): Promise<Record<string, unknown>>;
   batchDetailPage(principal: RequestPrincipal, id: string): Promise<Record<string, unknown>>;
   saveBatchForm(principal: RequestPrincipal, form: TerminalBatchForm, ctx?: RequestCtx): Promise<TerminalsWriteOutcome<TerminalBatchView>>;
+  batchIntakeForm(principal: RequestPrincipal, id: string, form: TerminalBatchIntakeForm, ctx?: RequestCtx): Promise<TerminalsWriteOutcome<TerminalBatchView>>;
   changeListPage(principal: RequestPrincipal, query: TerminalChangeListPageQuery): Promise<Record<string, unknown>>;
   changeNewPage(principal: RequestPrincipal, preselectDeviceId?: string): Promise<Record<string, unknown>>;
   changeDetailPage(principal: RequestPrincipal, id: string): Promise<Record<string, unknown>>;
@@ -67,12 +70,14 @@ export interface TerminalsServiceSsr {
 export interface SsrHost {
   db(): pg.Pool;
   list(query: ListTerminalsQuery): Promise<TerminalsListResult<TerminalDeviceView>>;
+  terminalsSummary(query: Omit<ListTerminalsQuery, 'page' | 'pageSize'>): Promise<import('./repository-device.js').TerminalSummary>;
   listBatches(query: ListTerminalBatchesQuery): Promise<TerminalsListResult<TerminalBatchView>>;
   listChanges(query: ListTerminalChangesQuery): Promise<TerminalsListResult<TerminalChangeView>>;
   listInventories(query: ListTerminalInventoriesQuery): Promise<TerminalsListResult<TerminalInventoryView>>;
   create(principal: RequestPrincipal, body: CreateTerminalBody, ctx?: RequestCtx): Promise<TerminalsWriteOutcome<TerminalDeviceView>>;
   update(principal: RequestPrincipal, id: string, body: UpdateTerminalBody, ctx?: RequestCtx): Promise<TerminalsWriteOutcome<TerminalDeviceView>>;
   createBatch(principal: RequestPrincipal, body: CreateTerminalBatchBody, ctx?: RequestCtx): Promise<TerminalsWriteOutcome<TerminalBatchView>>;
+  intakeBatch(principal: RequestPrincipal, id: string, body: TerminalIntakeBatchBody, ctx?: RequestCtx): Promise<TerminalsWriteOutcome<TerminalBatchView>>;
   createChange(principal: RequestPrincipal, body: CreateTerminalChangeBody, ctx?: RequestCtx): Promise<TerminalsWriteOutcome<TerminalChangeView>>;
   getInventoryDetail(id: string): Promise<TerminalInventoryDetailView>;
   createInventory(principal: RequestPrincipal, body: CreateTerminalInventoryBody, ctx?: RequestCtx): Promise<TerminalsWriteOutcome<TerminalInventoryView>>;

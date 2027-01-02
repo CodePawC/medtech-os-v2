@@ -1,4 +1,4 @@
-/** terminals SSR 页面聚合：设备 7 + 批次 6 + 变动单 7 + 盘点 8 = 28 条（均声明 config.permission）。 */
+/** terminals SSR 页面聚合：设备 7 + 批次 7 + 变动单 7 + 盘点 8 = 29 条（均声明 config.permission）。 */
 import type { AppInstance } from '../../shared/types.js';
 import type { TerminalsService } from './service.js';
 import { registerTerminalDevicePages } from './pages-device.js';

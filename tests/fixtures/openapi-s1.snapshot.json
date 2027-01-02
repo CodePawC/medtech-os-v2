@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.17.0"
+    "version": "0.19.0"
   },
   "paths": {
     "/": {
@@ -5776,6 +5776,24 @@
         ]
       }
     },
+    "/api/v2/terminals/export": {
+      "get": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "终端台账 CSV 导出（同列表筛选口径 q/类型/分类/科室/状态，不分页；UTF-8 BOM + 公式注入清洗 + attachment 下载头）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/api/v2/terminals/intake-batches": {
       "get": {
         "tags": [
@@ -5852,6 +5870,24 @@
           "terminals"
         ],
         "summary": "完成入库批次（仅 draft；重算 item_count/total_amount）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/terminals/intake-batches/{id}/intake": {
+      "post": {
+        "tags": [
+          "terminals"
+        ],
+        "summary": "终端批量入库（rows 数组；单事务整批原子，任一行失败返回 422 含行号/字段错误且不产生部分数据）",
         "responses": [
           "200",
           "400",
@@ -10037,6 +10073,17 @@
           "pages"
         ],
         "summary": "SSR 完成验收入库批次",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/terminals/intake-batches/{id}/intake": {
+      "post": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 批量入库表单提交（rowsText 一行一台设备；单事务整批原子）",
         "responses": [
           "200"
         ]

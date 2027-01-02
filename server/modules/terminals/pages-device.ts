@@ -1,6 +1,6 @@
 /**
  * terminals SSR 设备页面（7 条路由，视图模型在 service 预计算，模板只展示）：
- * - GET  /terminals               列表（筛选 + 分页）
+ * - GET  /terminals               列表（筛选 + 分页 + 合计条）
  * - GET  /terminals/new           新增终端设备表单
  * - POST /terminals               新增提交（表单 POST；非表单 415）
  * - GET  /terminals/:id           详情（含履历时间线 + 状态变更动作）

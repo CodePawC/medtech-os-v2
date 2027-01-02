@@ -102,6 +102,7 @@ export const TERMINAL_COMMANDS = {
   BATCH_CREATE: 'terminal_batch.create',
   BATCH_COMPLETE: 'terminal_batch.complete',
   BATCH_CANCEL: 'terminal_batch.cancel',
+  BATCH_INTAKE: 'terminal_batch.intake',
   CHANGE_CREATE: 'terminal_change.create',
   CHANGE_APPROVE: 'terminal_change.approve',
   CHANGE_REJECT: 'terminal_change.reject',

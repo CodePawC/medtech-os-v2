@@ -5,6 +5,8 @@
  * - GET  /api/v2/terminals/intake-batches/:id         批次详情
  * - POST /api/v2/terminals/intake-batches/:id/complete 完成批次（重算 item_count/total_amount）
  * - POST /api/v2/terminals/intake-batches/:id/cancel   取消批次（已挂设备 422 LEDGER_INVALID_STATE）
+ * - POST /api/v2/terminals/intake-batches/:id/intake   批量入库（rows 数组；单事务整批原子，任一行失败 422 带行号）
+ * 批次 6 条；聚合见 routes.ts。
  */
 import type { ZodTypeProvider } from '@fastify/type-provider-zod';
 import type { AppServer } from '../../shared/types.js';
@@ -22,6 +24,7 @@ import {
   terminalBatchIdParamSchema,
   terminalBatchListResponseSchema,
   terminalBatchResponseSchema,
+  terminalIntakeBatchBodySchema,
 } from './schema.js';
 import type { TerminalsService } from './service.js';
 
@@ -126,6 +129,26 @@ export async function registerTerminalBatchRoutes(app: AppServer, deps: Terminal
     },
     async (req, reply) => {
       const out = await svc.cancelBatch(requirePrincipal(req), req.params.id, req.body, reqMeta(req));
+      reply.header('Idempotency-Replayed', out.replayed ? 'true' : 'false');
+      return ok({ item: out.item });
+    },
+  );
+
+  typed.post(
+    `${BATCH_BASE}/:id/intake`,
+    {
+      config: { permission: PERMISSIONS.TERMINAL_WRITE },
+      schema: {
+        tags: TERMINALS_TAGS,
+        summary: '终端批量入库（rows 数组；单事务整批原子，任一行失败返回 422 含行号/字段错误且不产生部分数据）',
+        params: terminalBatchIdParamSchema,
+        body: terminalIntakeBatchBodySchema,
+        querystring: EMPTY_QUERY.querystring,
+        response: { 200: terminalBatchResponseSchema, ...errorResponses },
+      },
+    },
+    async (req, reply) => {
+      const out = await svc.intakeBatch(requirePrincipal(req), req.params.id, req.body, reqMeta(req));
       reply.header('Idempotency-Replayed', out.replayed ? 'true' : 'false');
       return ok({ item: out.item });
     },
