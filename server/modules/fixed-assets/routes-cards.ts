@@ -1,9 +1,10 @@
 /**
  * fixed-assets 固定资产卡片 API 路由（薄入口）：
- * 列表 / 新建 / 详情（含折旧明细）/ 编辑 / 状态变更 / 履历 / 折旧计提 / 折旧明细列表。
+ * 列表 / CSV 导出 / 新建 / 详情（含折旧明细）/ 编辑 / 状态变更 / 履历 / 折旧计提 / 批量折旧 / 折旧明细列表。
  * 每条路由显式声明 config.permission 与 zod schema。
  */
 import type { ZodTypeProvider } from '@fastify/type-provider-zod';
+import { z } from 'zod';
 import type { AppServer } from '../../shared/types.js';
 import { ok } from '../../shared/response.js';
 import { PERMISSIONS } from '../../shared/rbac.js';
@@ -22,6 +23,7 @@ import {
   depreciationListResponseSchema,
   depreciationResponseSchema,
   emptyQuerySchema,
+  exportAssetsQuerySchema,
   historyListResponseSchema,
   listAssetsQuerySchema,
   updateAssetBodySchema,
@@ -89,6 +91,24 @@ export async function registerCardRoutes(app: AppServer, deps: FixedAssetsRouteD
       const out = await svc.depreciateBatch(requirePrincipal(req), req.body, reqMeta(req));
       reply.header('Idempotency-Replayed', out.replayed ? 'true' : 'false');
       return ok({ item: out.item });
+    },
+  );
+
+  typed.get(
+    `${API_PREFIX}/fixed-assets/export`,
+    {
+      config: { permission: PERMISSIONS.FIXED_ASSET_READ },
+      schema: {
+        tags: TAGS,
+        summary: '固定资产台账 CSV 导出（同列表筛选口径 q/分类/状态/使用科室，不分页；UTF-8 BOM + 公式注入清洗 + attachment 下载头）',
+        querystring: exportAssetsQuerySchema,
+        response: { 200: z.string(), ...errorResponses },
+      },
+    },
+    async (req, reply) => {
+      const out = await svc.exportAssets(requirePrincipal(req), req.query);
+      for (const [k, v] of Object.entries(out.headers)) reply.header(k, v);
+      return reply.send(out.body);
     },
   );
 

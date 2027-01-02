@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import pg from 'pg';
 import {
@@ -17,8 +18,10 @@ import {
  * P7-D 固定资产台账增强 e2e（门禁 9，现代 Chromium）：
  * 1) 批量折旧：engineer 从列表「批量计提折旧」入口 → 表单（默认当月）→ 提交 → 结果页（汇总 4 卡 + 逐卡明细：已计提 / 本期已计提 / 已提足折旧）；
  *    结果页无写表单；重复提交同期间全部跳过；卡片详情累计折旧/净值联动；390/1366 无横向溢出 + 390 热区 ≥44px；CSP/干净 HTML/控制台零错误；
- * 2) viewer 只读：列表无批量入口；批量折旧页 200 但只读提示且无 POST 表单；直接 POST 403；
- * 3) 导入仅 merge_by_card_no：表单导入模式锁定、未命中行 error 不新建卡片（API 语义见 tests/integration/fixed-assets-imports.test.ts）。
+ * 2) CSV 导出（P7-D 交付 4）：列表 hero-actions「导出 CSV」保留当前筛选参数 + 真实浏览器下载（BOM/表头/18 列/筛选口径/下载头）；
+ *    对账详情「导出对账明细 CSV」两段式布局（汇总段 + 逐卡明细段，BOM 仅一次）+ 下载头 + viewer 可见；
+ * 3) viewer 只读：列表无批量入口但有导出链接；批量折旧页 200 但只读提示且无 POST 表单；直接 POST 403；
+ * 4) 导入仅 merge_by_card_no：表单导入模式锁定、未命中行 error 不新建卡片（API 语义见 tests/integration/fixed-assets-imports.test.ts）。
  */
 
 const { Pool } = pg;
@@ -124,6 +127,77 @@ test.describe('P7-D 固定资产台账增强（批量折旧表单/结果页；vi
     await expect(page.locator('.fa-stats .fa-stat-value').nth(3)).toHaveText('3 张');
     await expect(rows.filter({ hasText: CARD_NORMAL })).toContainText('本期已计提');
 
+    // ---- CSV 导出（列表页 hero-actions）：导出链接始终渲染，保留当前筛选 querystring（q/category/status/usingDepartment） ----
+    const deptFilter = 'E2E-P7D 导出科室';
+    const exportCardPath = await mk('E2E-P7D 导出卡', '1500.00', '2026-01-01');
+    // 自动生成卡片编号 = id 去掉连字符（FA-93df... → FA93df...），新建默认分类为医疗设备
+    const exportCardNo = (exportCardPath.split('/').pop() as string).replace(/-/g, '');
+    await page.goto(`${exportCardPath}/edit`);
+    await page.fill('#f-usingDepartment', deptFilter);
+    await Promise.all([page.waitForURL(new RegExp(`${exportCardPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)), page.click('form.fa-form button[type="submit"]')]);
+    await page.goto(`/fixed-assets?usingDepartment=${encodeURIComponent(deptFilter)}`);
+    // URLSearchParams.toString() 把空格编码为 +（查询解析等价于 %20）
+    const filteredExportHref = `/api/v2/fixed-assets/export?usingDepartment=${encodeURIComponent(deptFilter).replace(/%20/g, '+')}`;
+    await expect(page.locator(`a.button[href="${filteredExportHref}"]`)).toHaveText('导出 CSV');
+    await page.goto('/fixed-assets?q=E2E-P7D&category=general_equipment&status=in_use');
+    const qExportHref = '/api/v2/fixed-assets/export?q=E2E-P7D&category=general_equipment&status=in_use';
+    await expect(page.locator(`a.button[href="${qExportHref}"]`)).toBeVisible();
+    await page.goto('/fixed-assets');
+    await expect(page.locator('a.button[href="/api/v2/fixed-assets/export"]')).toBeVisible();
+    // 真实浏览器下载：文件名 fixed-assets-YYYYMMDD-HHmm.csv + BOM + 18 列表头 + 筛选口径（仅导出卡）
+    await page.goto(`/fixed-assets?usingDepartment=${encodeURIComponent(deptFilter)}`);
+    const [listDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click(`a.button[href="${filteredExportHref}"]`),
+    ]);
+    expect(listDownload.suggestedFilename()).toMatch(/^fixed-assets-\d{8}-\d{4}\.csv$/);
+    const listCsv = await readFile(await listDownload.path(), 'utf8');
+    expect(listCsv.startsWith('\uFEFF')).toBe(true);
+    expect(listCsv.startsWith('\uFEFF"卡片编号","名称","资产分类","状态","原值","残值率","使用年限","折旧方法","累计折旧","账面净值","启用日期","使用科室","责任人","关联设备编号","关联设备名称","备注","创建时间","更新时间"\r\n')).toBe(true);
+    expect(listCsv).toContain(`"${exportCardNo}","E2E-P7D 导出卡","医疗设备","在用","1500.00"`);
+    expect(listCsv).toContain(`,"${deptFilter}",`);
+    expect(listCsv).not.toContain(CARD_NORMAL);
+    const listExportRes = await page.request.get(filteredExportHref);
+    expect(listExportRes.status()).toBe(200);
+    expect(listExportRes.headers()['content-type']).toBe('text/csv; charset=utf-8');
+    expect(listExportRes.headers()['content-disposition']).toContain('attachment');
+    expect(listExportRes.headers()['cache-control']).toBe('no-store');
+    expect(listExportRes.headers()['x-content-type-options']).toBe('nosniff');
+    // 未筛选导出包含全部夹具卡片；未知分页参数 400
+    expect((await page.request.get('/api/v2/fixed-assets/export')).status()).toBe(200);
+    expect((await page.request.get('/api/v2/fixed-assets/export?page=2')).status()).toBe(400);
+
+    // ---- 对账详情「导出对账明细 CSV」：新建对账 → 计算 → 两段式 CSV 下载 ----
+    await page.goto('/fixed-assets/reconciliations/new');
+    await page.fill('#f-title', 'E2E-P7D 对账导出');
+    await page.fill('#f-period', PERIOD);
+    await Promise.all([page.waitForURL(/\/fixed-assets\/reconciliations\/FAR-[A-Za-z0-9_-]+$/), page.click('form.fa-form button[type="submit"]')]);
+    const recPathP7d = new URL(page.url()).pathname;
+    const recIdP7d = recPathP7d.split('/').pop() as string;
+    await Promise.all([page.waitForURL(new RegExp(`${recPathP7d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)), page.click(`form[action="${recPathP7d}/compute"] button[type="submit"]`)]);
+    const recExportHref = `/api/v2/fixed-assets/reconciliations/${recIdP7d}/export`;
+    await expect(page.locator(`a.button[href="${recExportHref}"]`)).toHaveText('导出对账明细 CSV');
+    const [recDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click(`a.button[href="${recExportHref}"]`),
+    ]);
+    expect(recDownload.suggestedFilename()).toMatch(/^fixed-asset-reconciliation-\d{8}-\d{4}\.csv$/);
+    const recCsv = await readFile(await recDownload.path(), 'utf8');
+    expect(recCsv.startsWith('\uFEFF')).toBe(true);
+    expect(recCsv.split('\uFEFF')).toHaveLength(2); // 两段式仅文件首部一个 BOM
+    expect(recCsv).toContain('"对账单编号","对账单标题","对账期间","对账状态","对账期间期末日","台账口径张数","台账口径原值合计","财务口径张数","财务口径净值合计","差异","导出时间"\r\n');
+    expect(recCsv).toContain(`"${recIdP7d}","E2E-P7D 对账导出","${PERIOD}"`);
+    expect(recCsv).toContain('"卡片编号","名称","分类","状态","启用日期","原值","累计折旧","账面净值","是否纳入台账口径","财务口径期末净值","差异"\r\n');
+    expect(recCsv).toContain('E2E-P7D 导出卡');
+    expect(recCsv).toContain('E2E-P7D 已提足卡');
+    const recExportRes = await page.request.get(recExportHref);
+    expect(recExportRes.status()).toBe(200);
+    expect(recExportRes.headers()['content-type']).toBe('text/csv; charset=utf-8');
+    expect(recExportRes.headers()['content-disposition']).toContain('attachment');
+    expect(recExportRes.headers()['cache-control']).toBe('no-store');
+    expect(recExportRes.headers()['x-content-type-options']).toBe('nosniff');
+    expect((await page.request.get('/api/v2/fixed-assets/reconciliations/FAR-00000000000000000000/export')).status()).toBe(404);
+
     // ---- 390 / 1366：批量折旧表单与结果页无横向溢出；390 热区 ≥44px ----
     await assertResponsivePages(page, [
       ['/fixed-assets/depreciation/batch', '批量折旧表单'],
@@ -149,6 +223,21 @@ test.describe('P7-D 固定资产台账增强（批量折旧表单/结果页；vi
     await login(page, VIEW.username);
     await page.goto('/fixed-assets');
     await expect(page.locator('a.button[href="/fixed-assets/depreciation/batch"]')).toHaveCount(0);
+    await expect(page.locator('a.button[href="/fixed-assets/new"]')).toHaveCount(0);
+    // 导出链接对只读角色可见且可用（不受 canWrite 门控）
+    await expect(page.locator('a.button[href="/api/v2/fixed-assets/export"]')).toHaveText('导出 CSV');
+    const viewerListExport = await page.request.get('/api/v2/fixed-assets/export');
+    expect(viewerListExport.status()).toBe(200);
+    expect(viewerListExport.headers()['content-type']).toBe('text/csv; charset=utf-8');
+    expect(await viewerListExport.text()).toContain(exportCardNo);
+    const viewerRecPage = await page.goto(recPathP7d);
+    expect(viewerRecPage?.status()).toBe(200);
+    await expect(page.locator(`a.button[href="${recExportHref}"]`)).toHaveText('导出对账明细 CSV');
+    const viewerRecExport = await page.request.get(recExportHref);
+    expect(viewerRecExport.status()).toBe(200);
+    expect(viewerRecExport.headers()['content-type']).toBe('text/csv; charset=utf-8');
+    expect(await viewerRecExport.text()).toContain(`"${recIdP7d}","E2E-P7D 对账导出"`);
+    await page.goto('/fixed-assets');
     const viewBatch = await page.goto('/fixed-assets/depreciation/batch');
     expect(viewBatch?.status()).toBe(200);
     await expect(page.locator('.readonly-notice')).toContainText('只读角色');

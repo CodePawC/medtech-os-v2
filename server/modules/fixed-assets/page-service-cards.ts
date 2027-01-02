@@ -40,6 +40,13 @@ export class FixedAssetsCardPages extends FixedAssetsPageCore {
     });
     const canWrite = this.canWriteFixedAssets(principal);
     const filter = { q: query.q, category: query.category, status: query.status, usingDepartment: query.usingDepartment };
+    // 导出链接保留当前筛选 querystring（与列表/汇总同口径；空值/未定义不写入）
+    const exportParams = new URLSearchParams();
+    for (const [k, v] of Object.entries(filter)) {
+      if (v !== undefined && v !== '') exportParams.set(k, v);
+    }
+    const exportQs = exportParams.toString();
+    const exportHref = `/api/v2/fixed-assets/export${exportQs ? `?${exportQs}` : ''}`;
     return {
       tabs: buildFixedAssetsTabs('cards'),
       rows: list.items.map((v) => toAssetRowVm(v, canWrite)),
@@ -50,6 +57,7 @@ export class FixedAssetsCardPages extends FixedAssetsPageCore {
         accumulatedLabel: `¥${summary.accumulatedTotal}`,
         netLabel: `¥${summary.netTotal}`,
       },
+      exportHref,
       filters: {
         q: query.q ?? '',
         category: query.category ?? '',

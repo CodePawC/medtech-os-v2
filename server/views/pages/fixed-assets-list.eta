@@ -3,12 +3,13 @@
     <h1 id="fa-title">固定资产台账</h1>
     <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.summary.count %></strong> 张 · 原值合计 <strong><%= it.summary.originalLabel %></strong> · 累计折旧 <strong><%= it.summary.accumulatedLabel %></strong> · 账面净值 <strong><%= it.summary.netLabel %></strong></p>
   </div>
-<% if (it.canWrite) { %>
   <div class="hero-actions fa-hero-actions">
+    <a class="button button-secondary" href="<%= it.exportHref %>">导出 CSV</a>
+<% if (it.canWrite) { %>
     <a class="button" href="/fixed-assets/new">新建固定资产卡片</a>
     <a class="button button-secondary" href="/fixed-assets/depreciation/batch">批量计提折旧</a>
-  </div>
 <% } %>
+  </div>
 </section>
 
 <nav class="tabs" aria-label="固定资产台账导航">

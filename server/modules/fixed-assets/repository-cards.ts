@@ -66,7 +66,7 @@ export interface DepreciationRow {
   updated_at: Date;
 }
 
-const ASSET_SELECT = `
+export const ASSET_SELECT = `
   SELECT a.id, a.card_no, a.name, a.category, a.original_value::text AS original_value, a.residual_rate::text AS residual_rate,
          a.useful_life_years, a.depreciation_method, a.accumulated_depreciation::text AS accumulated_depreciation,
          a.net_book_value::text AS net_book_value, to_char(a.start_date, 'YYYY-MM-DD') AS start_date, a.using_department,

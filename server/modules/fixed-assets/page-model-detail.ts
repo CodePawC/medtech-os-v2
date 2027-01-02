@@ -259,6 +259,7 @@ export interface ReconciliationDetailVm {
   readonly differenceLabel: string;
   readonly canWrite: boolean;
   readonly backHref: string;
+  readonly exportHref: string;
   readonly readOnlyNotice: string | null;
   readonly actions: StatusActionVm[];
 }
@@ -291,6 +292,7 @@ export function buildReconciliationDetailVm(
     differenceLabel: moneyLabel(rec.difference),
     canWrite,
     backHref: '/fixed-assets/reconciliations',
+    exportHref: `/api/v2/fixed-assets/reconciliations/${rec.id}/export`,
     readOnlyNotice,
     actions,
   };

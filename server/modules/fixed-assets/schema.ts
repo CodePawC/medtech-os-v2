@@ -35,15 +35,23 @@ const pageBase = {
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 };
 
-const listAssetsBase = {
+const assetFilterBase = {
   q: z.string().trim().max(100).optional(),
   category: assetCategorySchema.optional(),
   status: assetStatusSchema.optional(),
   usingDepartment: z.string().trim().max(100).optional(),
+};
+
+const listAssetsBase = {
+  ...assetFilterBase,
   ...pageBase,
 };
 export const listAssetsQuerySchema = z.object(listAssetsBase).strict();
 export type ListAssetsQuery = z.infer<typeof listAssetsQuerySchema>;
+
+/** CSV 导出查询：与列表相同筛选口径（q/分类/状态/使用科室），不分页（page/pageSize 等未知字段 strict 拒绝）。 */
+export const exportAssetsQuerySchema = z.object(assetFilterBase).strict();
+export type ExportAssetsQuery = z.infer<typeof exportAssetsQuerySchema>;
 
 export const assetIdParamSchema = z.object({ id: assetIdSchema }).strict();
 

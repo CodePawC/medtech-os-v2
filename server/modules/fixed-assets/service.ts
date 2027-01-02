@@ -21,6 +21,8 @@ import { ChangeCommands } from './commands-changes.js';
 import { InventoryCommands } from './commands-inventories.js';
 import { ImportCommands } from './commands-imports.js';
 import { ReconciliationCommands } from './commands-reconciliations.js';
+import * as exportSvc from './service-export.js';
+import type { FixedAssetsCsvExport } from './service-export.js';
 import {
   toAssetView, toChangeView, toDepreciationView, toHistoryView, toImportBatchView,
   toImportRowView, toInventoryItemView, toInventoryView, toReconciliationView,
@@ -30,7 +32,7 @@ import type { BroadcastFn, CommandDeps, RequestCtx } from './types.js';
 import type {
   AssetStatusBody, AssetView, BatchDepreciateBody, BatchDepreciateResult, ChangeDecisionBody, ChangeView,
   CreateAssetBody, CreateChangeBody, CreateImportBatchBody, CreateInventoryBody, CreateReconciliationBody,
-  DepreciateBody, DepreciationView, HistoryView, ImportActionBody, ImportBatchView, ImportRowView,
+  DepreciateBody, DepreciationView, ExportAssetsQuery, HistoryView, ImportActionBody, ImportBatchView, ImportRowView,
   InventoryActionBody, InventoryItemCheckBody, InventoryItemView, InventoryView, ListAssetsQuery,
   ListChangesQuery, ListImportBatchesQuery, ListInventoriesQuery, ListReconciliationsQuery,
   ReconciliationActionBody, ReconciliationView, UpdateAssetBody,
@@ -70,7 +72,7 @@ export interface WriteOutcome<T> {
   readonly replayed: boolean;
 }
 
-export type { CommandDeps, RequestCtx };
+export type { CommandDeps, FixedAssetsCsvExport, RequestCtx };
 
 export function newSsrKey(): string {
   return `ssr-${randomUUID()}`;
@@ -191,6 +193,11 @@ export class FixedAssetsService {
       status: query.status,
       usingDepartment: query.usingDepartment,
     });
+  }
+
+  /** 卡片台账 CSV 导出（与列表同筛选口径 q/分类/状态/使用科室，不分页；shared/csv 清洗/转义/BOM/下载头）。 */
+  async exportAssets(_principal: RequestPrincipal, query: ExportAssetsQuery, now: Date = new Date()): Promise<FixedAssetsCsvExport> {
+    return exportSvc.exportAssets(this.db(), query, now);
   }
 
   // ---------- 变更申请 ----------
@@ -371,6 +378,11 @@ export class FixedAssetsService {
   async cancelReconciliation(principal: RequestPrincipal, id: string, body: ReconciliationActionBody, ctx: RequestCtx = {}): Promise<WriteOutcome<ReconciliationView>> {
     const res = await this.reconciliationCommands.cancel(principal, id, body, ctx);
     return { item: await this.getReconciliation(principal, res.id), replayed: res.replayed };
+  }
+
+  /** 对账明细 CSV 导出（对账单信息 + 汇总 + 逐卡台账/财务口径与差异；复用 compute 口径；不存在 404）。 */
+  async exportReconciliationDetail(_principal: RequestPrincipal, id: string, now: Date = new Date()): Promise<FixedAssetsCsvExport> {
+    return exportSvc.exportReconciliationDetail(this.db(), id, now);
   }
 
   // ---------- 权限辅助（页面用） ----------

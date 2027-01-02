@@ -1,7 +1,8 @@
 /**
- * fixed-assets 对账单 API 路由（薄入口）：列表 / 新建 / 详情 / 计算 / 关闭 / 取消。
+ * fixed-assets 对账单 API 路由（薄入口）：列表 / 新建 / 对账明细 CSV 导出 / 详情 / 计算 / 关闭 / 取消。
  */
 import type { ZodTypeProvider } from '@fastify/type-provider-zod';
+import { z } from 'zod';
 import type { AppServer } from '../../shared/types.js';
 import { ok } from '../../shared/response.js';
 import { PERMISSIONS } from '../../shared/rbac.js';
@@ -60,6 +61,25 @@ export async function registerReconciliationRoutes(app: AppServer, deps: FixedAs
       const out = await svc.createReconciliation(requirePrincipal(req), req.body, reqMeta(req));
       reply.header('Idempotency-Replayed', out.replayed ? 'true' : 'false');
       return ok({ item: out.item });
+    },
+  );
+
+  typed.get(
+    `${API_PREFIX}/fixed-assets/reconciliations/:id/export`,
+    {
+      config: { permission: PERMISSIONS.FIXED_ASSET_READ },
+      schema: {
+        tags: TAGS,
+        summary: '固定资产对账明细 CSV 导出（对账单信息 + 汇总 + 逐卡台账/财务口径与差异；复用 compute 口径；不存在 404）',
+        params: reconciliationIdParamSchema,
+        querystring: EMPTY_QUERY.querystring,
+        response: { 200: z.string(), ...errorResponses },
+      },
+    },
+    async (req, reply) => {
+      const out = await svc.exportReconciliationDetail(requirePrincipal(req), req.params.id);
+      for (const [k, v] of Object.entries(out.headers)) reply.header(k, v);
+      return reply.send(out.body);
     },
   );
 

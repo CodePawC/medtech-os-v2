@@ -78,3 +78,37 @@ export async function financeTotalsAsOf(
   const row = res.rows[0];
   return { count: row?.c ?? 0, total: row?.total ?? '0' };
 }
+
+export interface ReconciliationCardRow {
+  id: string;
+  card_no: string;
+  name: string;
+  category: string;
+  status: string;
+  start_date: string;
+  original_value: string;
+  accumulated_depreciation: string;
+  net_book_value: string;
+  /** 截至对账期间（period <= 对账期间）的累计折旧合计（无记录为 0）。 */
+  period_accumulated: string;
+}
+
+/**
+ * 对账按卡明细（复用 compute 口径：start_date <= 期末 且 status <> 'disposed' 纳入台账口径；
+ * 财务口径期末净值 = 原值 - 截至对账期间的累计折旧，单卡下限 0）。
+ * 返回全部卡片（含未纳入卡片，纳入标记由调用方按同一口径计算），按卡片编号升序。
+ */
+export async function reconciliationCardRowsAsOf(db: Db, period: string): Promise<ReconciliationCardRow[]> {
+  const res = await db.query<ReconciliationCardRow>(
+    `SELECT a.id, a.card_no, a.name, a.category, a.status, to_char(a.start_date, 'YYYY-MM-DD') AS start_date,
+            a.original_value::text AS original_value, a.accumulated_depreciation::text AS accumulated_depreciation,
+            a.net_book_value::text AS net_book_value, COALESCE(d.acc, 0)::text AS period_accumulated
+       FROM finance_fixed_assets a
+       LEFT JOIN (
+         SELECT asset_id, sum(amount) AS acc FROM finance_depreciation_entries WHERE period <= $1 GROUP BY asset_id
+       ) d ON d.asset_id = a.id
+      ORDER BY a.card_no ASC, a.id ASC`,
+    [period],
+  );
+  return res.rows;
+}
