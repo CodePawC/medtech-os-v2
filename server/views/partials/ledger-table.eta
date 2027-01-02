@@ -1,0 +1,45 @@
+<% if (it.table.caption) { %>
+<div class="table-wrap ledger-table-wrap" role="region" aria-label="<%= it.table.caption %>" tabindex="0">
+<% } else { %>
+<div class="table-wrap ledger-table-wrap">
+<% } %>
+  <table class="table ledger-table">
+<% if (it.table.caption) { %>
+    <caption class="ledger-caption"><%= it.table.caption %></caption>
+<% } %>
+    <thead>
+      <tr>
+<% if (it.table.selectable) { %>
+        <th scope="col" class="ledger-check-col"><span class="ledger-sr-only">选择</span></th>
+<% } %>
+<% for (const col of it.table.columns) { %>
+        <th scope="col" class="ledger-align-<%= col.align %>"<% if (col.sortable) { %> aria-sort="<%= col.ariaSort %>"<% } %>>
+<% if (col.sortable) { %>
+          <a class="ledger-sort<% if (col.sortActive) { %> ledger-sort-active<% } %>" href="<%= col.sortHref %>" aria-label="<%= col.sortAriaLabel %>"><%= col.label %><% if (col.sortIndicator) { %> <span class="ledger-sort-indicator" aria-hidden="true"><%= col.sortIndicator %></span><% } %></a>
+<% } else { %>
+          <%= col.label %>
+<% } %>
+        </th>
+<% } %>
+      </tr>
+    </thead>
+    <tbody>
+<% if (it.table.hasRows) { %>
+<% for (const row of it.table.rows) { %>
+      <tr class="ledger-row">
+<% if (it.table.selectable) { %>
+        <td class="ledger-check-col"><input type="checkbox" name="ids" value="<%= row.id %>" aria-label="选择 <%= row.id %>"<% if (row.checked) { %> checked<% } %>></td>
+<% } %>
+<% for (const cell of row.cells) { %>
+        <td class="ledger-align-<%= cell.align %>"><% if (cell.href) { %><a class="ledger-cell-link" href="<%= cell.href %>"><% if (cell.tone) { %><span class="badge badge-<%= cell.tone %>"><%= cell.text %></span><% } else { %><%= cell.text %><% } %></a><% } else if (cell.tone) { %><span class="badge badge-<%= cell.tone %>"><%= cell.text %></span><% } else { %><%= cell.text %><% } %></td>
+<% } %>
+      </tr>
+<% } %>
+<% } else { %>
+      <tr class="ledger-empty-row">
+        <td colspan="<%= it.table.colSpan %>" class="ledger-empty-cell"><%~ include("empty-state", { empty: it.table.empty }) %></td>
+      </tr>
+<% } %>
+    </tbody>
+  </table>
+</div>

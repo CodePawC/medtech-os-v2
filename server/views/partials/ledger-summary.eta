@@ -1,0 +1,11 @@
+<section class="ledger-summary" role="status" aria-label="<%= it.summary.ariaLabel %>">
+<% for (const item of it.summary.items) { %>
+  <div class="ledger-summary-item<%= item.tone ? ' ledger-summary-' + item.tone : '' %>">
+    <span class="ledger-summary-label"><%= item.label %></span>
+    <strong class="ledger-summary-value"><%= item.value %></strong>
+<% if (item.hint) { %>
+    <span class="ledger-summary-hint"><%= item.hint %></span>
+<% } %>
+  </div>
+<% } %>
+</section>

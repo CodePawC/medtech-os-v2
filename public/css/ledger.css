@@ -1,0 +1,116 @@
+/* 台账公共层样式（P8-1）：表格 / 排序 / 批量操作条 / 合计条 / 批量结果 / 勾选列。
+ * 仅四类台账（医械/非医设备/终端/固定资产）显式加载（base.eta 的 ledgerCss 槽，默认不加载，不进首屏预算）。
+ * 公共原语（.table-wrap / .badge / .empty / .button / .form-error）由 tokens.css 提供；本文件只写台账差异。
+ * 颜色仅用 var(--color-*) 与 rgb(16 42 51 / 0.x)；Chrome 109 兼容（禁 :has/color-mix/嵌套/动态视口单位）；触控热区 ≥44px。 */
+
+/* ---- 视觉隐藏（勾选列读屏标签，零尺寸裁剪，不撑破横向滚动容器） ---- */
+.ledger-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; font-size: 0; white-space: nowrap; border: 0; }
+
+/* ---- 表格外层：宽表在容器内横向滚动，页面本身不溢出；表格最小宽度保证列可读 ---- */
+.ledger-table-wrap { margin: 0 0 var(--space-3); }
+.ledger-table-wrap:focus-visible { outline: 2px solid var(--color-primary-deep); outline-offset: 2px; }
+.table-wrap table.ledger-table { min-width: 720px; font-size: 0.9375rem; }
+.ledger-table .ledger-caption { padding: var(--space-2) var(--space-3); color: var(--color-muted); font-size: 0.8125rem; font-weight: 600; text-align: left; }
+.ledger-table thead th { vertical-align: middle; white-space: nowrap; }
+.ledger-table td { vertical-align: middle; }
+
+/* ---- 对齐：VM 预计算 align → 列/单元格类 ---- */
+.ledger-table .ledger-align-left { text-align: left; }
+.ledger-table .ledger-align-center { text-align: center; }
+.ledger-table .ledger-align-right { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---- 排序链接：整格可点，热区 ≥44px，激活列用主色 + 箭头 ---- */
+.ledger-table .ledger-sort { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch-min); margin: calc(-1 * var(--space-2)) 0; color: inherit; font: inherit; letter-spacing: inherit; text-decoration: none; cursor: pointer; }
+.ledger-table .ledger-sort:hover { color: var(--color-primary-strong); text-decoration: underline; }
+.ledger-table .ledger-sort:focus-visible { outline: 2px solid var(--color-primary-deep); outline-offset: 2px; border-radius: var(--radius-sm); }
+.ledger-table .ledger-sort-active { color: var(--color-primary-strong); }
+.ledger-table .ledger-sort-indicator { font-size: 0.6875rem; line-height: 1; }
+
+/* ---- 勾选列：固定窄列，复选框热区 44px 容器 ---- */
+.ledger-table .ledger-check-col { width: 48px; min-width: 48px; padding-right: 0; text-align: center; }
+.ledger-table .ledger-check-col input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); cursor: pointer; }
+.ledger-table .ledger-check-col input[type="checkbox"]:focus-visible { outline: 2px solid var(--color-primary-deep); outline-offset: 2px; }
+
+/* ---- 单元格链接：主色 + 最小触控热区 ---- */
+.ledger-table .ledger-cell-link { display: inline-flex; align-items: center; min-height: var(--touch-min); color: var(--color-primary-strong); font-weight: 600; text-decoration: none; }
+.ledger-table .ledger-cell-link:hover { text-decoration: underline; }
+.ledger-table .ledger-cell-link:focus-visible { outline: 2px solid var(--color-primary-deep); outline-offset: 2px; border-radius: var(--radius-sm); }
+.ledger-table .ledger-cell-link .badge { color: inherit; }
+
+/* ---- 选中行/空态行 ---- */
+.ledger-table .ledger-row:focus-within td { background: var(--color-primary-tint); }
+.ledger-table .ledger-empty-cell { padding: var(--space-3); }
+.ledger-table .ledger-empty-cell .empty { margin: 0; }
+
+/* ---- 状态徽标 info（tokens.css 未定义，各模块 CSS 分散定义；台账公共层统一提供） ---- */
+.ledger-table .badge-info,
+.ledger-batch-result .badge-info { background: var(--color-primary-soft); color: var(--color-primary-strong); }
+
+/* ---- 批量操作条（外层由页面 <form method="post"> 包裹，本条自身不输出 form） ---- */
+.ledger-batch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-xs); }
+.ledger-batch-head { display: flex; flex: 1 1 240px; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.ledger-batch-count { margin: 0; color: var(--color-text); font-weight: 700; }
+.ledger-batch-scope { margin: 0; color: var(--color-muted); font-size: 0.8125rem; }
+.ledger-batch-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); }
+.ledger-batch-actions .button { min-height: var(--touch-min); }
+.ledger-batch-field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.ledger-batch-field label { color: var(--color-muted); font-size: 0.8125rem; font-weight: 600; }
+.ledger-batch-field select { min-height: var(--touch-min); padding: 0 var(--space-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font: inherit; }
+
+/* ---- 二次确认（<details> 渐进增强：无 JS 也可展开确认；确认文案说明将改变什么） ---- */
+.ledger-confirm { position: relative; display: inline-block; max-width: 100%; }
+.ledger-confirm > summary { list-style: none; cursor: pointer; }
+.ledger-confirm > summary::-webkit-details-marker { display: none; }
+.ledger-confirm[open] > summary { border-color: var(--color-primary-strong); background: var(--color-primary-soft); color: var(--color-primary-strong); }
+.ledger-confirm-body { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border-strong); border-left: 4px solid var(--color-warn); border-radius: var(--radius-md); background: var(--color-warn-soft); }
+.ledger-confirm-text { flex: 1 1 100%; margin: 0; color: var(--color-text); font-size: 0.875rem; font-weight: 600; }
+.ledger-confirm-body .button { min-height: var(--touch-min); }
+
+/* ---- 全选当前筛选结果：独占一行，与动作区分开 ---- */
+.ledger-select-all { flex: 1 1 100%; min-width: 0; padding-top: var(--space-2); border-top: 1px dashed var(--color-border); }
+.ledger-select-all-limit { margin: 0; color: var(--color-warn); font-size: 0.875rem; font-weight: 600; }
+.ledger-select-all-hint { flex: 1 1 100%; margin: 0; color: var(--color-muted); font-size: 0.8125rem; }
+.ledger-select-all-confirm[open] .ledger-confirm-body { border-left-color: var(--color-primary); background: var(--color-primary-tint); }
+
+/* ---- 合计条（role="status" 语义由模板输出）：横向换行，每项 label + 数值 ---- */
+.ledger-summary { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.ledger-summary-item { display: flex; flex: 1 1 160px; flex-direction: column; gap: 2px; min-width: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-left: 4px solid var(--color-primary); border-radius: var(--radius-md); background: var(--color-surface); }
+.ledger-summary-label { color: var(--color-muted); font-size: 0.8125rem; font-weight: 600; }
+.ledger-summary-value { color: var(--color-text); font-size: 1.125rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ledger-summary-hint { color: var(--color-muted); font-size: 0.75rem; }
+.ledger-summary-ok { border-left-color: var(--color-ok); background: var(--color-ok-soft); }
+.ledger-summary-warn { border-left-color: var(--color-warn); background: var(--color-warn-soft); }
+.ledger-summary-danger { border-left-color: var(--color-danger); background: var(--color-danger-soft); }
+.ledger-summary-info { border-left-color: var(--color-primary); background: var(--color-primary-tint); }
+.ledger-summary-muted { border-left-color: var(--color-border-strong); background: var(--color-surface-muted); }
+
+/* ---- 批量结果明细：汇总徽标 + 逐条成功/失败列表 ---- */
+.ledger-batch-result { margin: 0 0 var(--space-4); padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-xs); }
+.ledger-batch-result h2 { margin: 0 0 var(--space-2); font-size: 1.0625rem; font-weight: 700; }
+.ledger-batch-result-summary { margin: 0 0 var(--space-3); }
+.ledger-batch-result-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ledger-batch-result-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-left: 4px solid var(--color-ok); border-radius: var(--radius-sm); background: var(--color-surface); }
+.ledger-batch-result-danger { border-left-color: var(--color-danger); background: var(--color-danger-soft); }
+.ledger-batch-result-label { font-weight: 600; overflow-wrap: anywhere; }
+.ledger-batch-result-code { padding: 1px var(--space-2); border-radius: var(--radius-sm); background: var(--color-surface-muted); color: var(--color-muted); font-family: var(--font-mono); font-size: 0.8125rem; }
+.ledger-batch-result-message { color: var(--color-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+
+/* ---- 移动端 ≤768px：表格横向滚动（.table-wrap 已具备），批量条纵向堆叠，按钮占满整行 ---- */
+@media (max-width: 768px) {
+  .ledger-batch-bar { padding: var(--space-3); }
+  .ledger-batch-actions { flex: 1 1 100%; flex-direction: column; align-items: stretch; }
+  .ledger-batch-actions .button { width: 100%; }
+  .ledger-batch-field select { width: 100%; }
+  .ledger-confirm > summary { width: 100%; }
+  .ledger-confirm-body .button { width: 100%; }
+  .ledger-confirm { display: block; }
+  .ledger-summary-item { flex: 1 1 100%; }
+}
+
+/* ---- 打印：隐藏批量操作条与排序箭头（保持表格/合计条可读） ---- */
+@media print {
+  .ledger-batch-bar,
+  .ledger-sort-indicator { display: none; }
+
+  .ledger-table-wrap { overflow: visible; }
+}

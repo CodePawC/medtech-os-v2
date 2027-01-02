@@ -1,0 +1,22 @@
+<section class="ledger-batch-result" aria-labelledby="ledger-batch-result-title">
+  <h2 id="ledger-batch-result-title">批量操作结果</h2>
+  <p class="ledger-batch-result-summary" role="status"><span class="badge badge-<%= it.result.summaryTone %>"><%= it.result.summary %></span></p>
+<% if (it.result.hasItems) { %>
+  <ul class="ledger-batch-result-list">
+<% for (const item of it.result.items) { %>
+    <li class="ledger-batch-result-item ledger-batch-result-<%= item.tone %>">
+      <span class="badge badge-<%= item.tone %>"><%= item.statusLabel %></span>
+      <span class="ledger-batch-result-label"><%= item.label %></span>
+<% if (item.code) { %>
+      <code class="ledger-batch-result-code"><%= item.code %></code>
+<% } %>
+<% if (item.message) { %>
+      <span class="ledger-batch-result-message"><%= item.message %></span>
+<% } %>
+    </li>
+<% } %>
+  </ul>
+<% } else { %>
+  <p class="empty">没有可展示的批量处理明细。</p>
+<% } %>
+</section>

@@ -1,0 +1,54 @@
+<section class="ledger-batch-bar" aria-label="批量操作">
+  <div class="ledger-batch-head">
+    <p class="ledger-batch-count" role="status"><%= it.bar.selectedText %></p>
+    <p class="ledger-batch-scope">勾选仅对当前页生效；如需跨页处理请使用「全选当前筛选结果」并二次确认。</p>
+  </div>
+<% if (it.bar.hasActions) { %>
+  <div class="ledger-batch-actions">
+<% for (const act of it.bar.actions) { %>
+<% if (act.requiresValue) { %>
+    <div class="ledger-batch-field">
+      <label for="ledger-batch-<%= act.key %>"><%= act.valueLabel %></label>
+      <select id="ledger-batch-<%= act.key %>" name="<%= act.valueField %>">
+<% for (const opt of act.valueOptions) { %>
+        <option value="<%= opt.value %>"<%= opt.selected ? ' selected' : '' %>><%= opt.label %></option>
+<% } %>
+      </select>
+    </div>
+<% } %>
+<% if (act.confirmText) { %>
+    <details class="ledger-confirm">
+      <summary class="<%= act.buttonClass %>"><%= act.label %></summary>
+      <div class="ledger-confirm-body">
+        <p class="ledger-confirm-text"><%= act.confirmText %></p>
+        <button type="submit" class="<%= act.buttonClass %>" name="<%= it.bar.actionField %>" value="<%= act.key %>"<% if (act.disabled) { %> disabled aria-disabled="true"<% } %>><%= act.label %></button>
+      </div>
+    </details>
+<% } else { %>
+    <button type="submit" class="<%= act.buttonClass %>" name="<%= it.bar.actionField %>" value="<%= act.key %>"<% if (act.disabled) { %> disabled aria-disabled="true"<% } %>><%= act.label %></button>
+<% } %>
+<% } %>
+  </div>
+<% } %>
+<% if (it.bar.selectAll.visible) { %>
+  <div class="ledger-select-all">
+<% if (it.bar.selectAll.overLimit) { %>
+    <p class="ledger-select-all-limit" role="note"><%= it.bar.selectAll.label %></p>
+<% } else { %>
+    <details class="ledger-confirm ledger-select-all-confirm">
+      <summary class="button button-secondary"><%= it.bar.selectAll.label %></summary>
+      <div class="ledger-confirm-body">
+        <p class="ledger-confirm-text"><%= it.bar.selectAll.confirmText %></p>
+        <p class="ledger-select-all-hint"><%= it.bar.selectAll.hint %></p>
+        <input type="hidden" name="<%= it.bar.selectAll.confirmName %>" value="<%= it.bar.selectAll.value %>">
+        <div class="ledger-batch-actions">
+<% for (const act of it.bar.actions) { %>
+          <button type="submit" class="<%= act.buttonClass %>" name="<%= it.bar.selectAll.fieldName %>" value="<%= act.key %>"><%= act.label %></button>
+<% } %>
+        </div>
+      </div>
+    </details>
+<% } %>
+  </div>
+<% } %>
+</section>

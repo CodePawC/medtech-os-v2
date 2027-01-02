@@ -27,6 +27,9 @@
 <% if (it.assets.fixedAssetsCss) { %>
   <link rel="stylesheet" href="<%= it.assets.fixedAssetsCss %>">
 <% } %>
+<% if (it.assets.ledgerCss) { %>
+  <link rel="stylesheet" href="<%= it.assets.ledgerCss %>">
+<% } %>
 <% if (it.assets.noticesCss) { %>
   <link rel="stylesheet" href="<%= it.assets.noticesCss %>">
 <% } %>
