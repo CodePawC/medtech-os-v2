@@ -254,6 +254,7 @@ describe('equipment page-model 批次扩展：筛选项/分页/表单/详情链�
     const unlinked = toEquipmentView({ ...EQ_ROW, intake_batch_id: null, intake_batch_no: null });
     expect(unlinked).toMatchObject({ intakeBatchId: null, intakeBatchNo: null });
     expect(buildEquipmentDetailVm(unlinked, [], true, '').intakeBatchHref).toBeNull();
+    expect(buildEquipmentDetailVm(unlinked, [], false, '').labelHref).toBe(`/equipment/${EQ_ROW.id}/label`);
     expect(toEquipmentRowVm(v)).toMatchObject({ detailHref: `/equipment/${EQ_ROW.id}` });
   });
 });

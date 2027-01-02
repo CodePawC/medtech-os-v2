@@ -1,10 +1,11 @@
 <section class="hero equipment-hero" aria-labelledby="equipment-title">
   <div class="hero-main">
     <h1 id="equipment-title">设备台账</h1>
-    <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.total %></strong> 条</p>
+    <p class="lead">当前用户：<strong><%= it.principalName %></strong> · 共 <strong><%= it.summary.totalCount %></strong> 条 · 采购金额合计 <strong><%= it.summary.totalAmountLabel %></strong></p>
     <p class="muted">医械台账（医疗设备）：可新增/编辑/状态变更，每次变更同事务写入设备履历。</p>
   </div>
   <div class="hero-actions">
+    <a class="button button-secondary" href="<%= it.exportHref %>">导出 CSV</a>
     <a class="button button-secondary" href="/equipment/intake-batches">入库批次</a>
 <% if (it.canWrite) { %>
     <a class="button" href="/equipment/new">新增医疗设备</a>

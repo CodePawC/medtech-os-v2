@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MEDTECH OS v2 API",
-    "version": "0.19.0"
+    "version": "0.20.0"
   },
   "paths": {
     "/": {
@@ -487,6 +487,24 @@
           "equipment"
         ],
         "summary": "设备履历时间线（按时间正序；每版本一条）",
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "422",
+          "429"
+        ]
+      }
+    },
+    "/api/v2/equipment/export": {
+      "get": {
+        "tags": [
+          "equipment"
+        ],
+        "summary": "导出医械台账 CSV（筛选同列表；上限 10000 行，超出截断并返回 X-Export-Truncated: true）",
         "responses": [
           "200",
           "400",
@@ -6579,6 +6597,17 @@
           "pages"
         ],
         "summary": "SSR 编辑医疗设备表单",
+        "responses": [
+          "200"
+        ]
+      }
+    },
+    "/equipment/{id}/label": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "SSR 设备二维码标牌打印页",
         "responses": [
           "200"
         ]

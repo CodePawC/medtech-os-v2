@@ -22,6 +22,7 @@ import {
 import type { EquipmentService, RequestCtx } from './service.js';
 import type { EquipmentFormVm } from './page-model.js';
 import { registerEquipmentBatchPages } from './pages-batch.js';
+import { registerEquipmentLabelPages } from './pages-label.js';
 
 export interface EquipmentPagesDeps {
   readonly equipmentService: EquipmentService;
@@ -119,6 +120,8 @@ export async function registerEquipmentPages(app: AppInstance, deps: EquipmentPa
 
   // 入库批次页面先注册，避免 /equipment/:id 抢占 /equipment/intake-batches*。
   await registerEquipmentBatchPages(app, deps);
+  // 二维码标牌页 /equipment/:id/label 也须在 /equipment/:id 之前注册。
+  await registerEquipmentLabelPages(app, deps);
 
   app.get(
     '/equipment',

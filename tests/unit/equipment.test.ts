@@ -306,8 +306,10 @@ describe('equipment page-model：列表/详情/表单 VM 纯函数', () => {
     const v = toEquipmentView(ROW);
     const h = [toHistoryView(HISTORY_ROW)];
     const writable = buildEquipmentDetailVm(v, h, true, '¥120000.00');
-    expect(writable).toMatchObject({ editHref: '/equipment/EQ-ABCDEF123456/edit', purchaseAmountLabel: '¥120000.00', backHref: '/equipment' });
+    expect(writable).toMatchObject({ editHref: '/equipment/EQ-ABCDEF123456/edit', purchaseAmountLabel: '¥120000.00', backHref: '/equipment', labelHref: '/equipment/EQ-ABCDEF123456/label' });
     expect(writable).not.toHaveProperty('readOnlyNotice');
     expect(buildEquipmentDetailVm(v, h, false, '¥120000.00').editHref).toBeNull();
+    // 打印标牌链接不受 canWrite 限制（所有 EQUIPMENT_READ 用户可见）
+    expect(buildEquipmentDetailVm(v, h, false, '¥120000.00').labelHref).toBe('/equipment/EQ-ABCDEF123456/label');
   });
 });

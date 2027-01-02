@@ -1,0 +1,34 @@
+<section class="print-sheet" aria-labelledby="label-title">
+  <div class="approval-print-actions">
+    <a class="button button-neutral" href="<%= it.backHref %>">返回详情</a>
+    <button type="button" class="button" data-print-trigger>打印标牌</button>
+  </div>
+  <header class="print-header">
+    <p class="print-red">MEDTECH OS v2 · 设备资产标牌</p>
+    <h1 id="label-title"><%= it.labelTitle %></h1>
+    <p class="muted"><%= it.printHint %></p>
+  </header>
+
+  <div class="asset-label-grid">
+    <article class="asset-label-card">
+      <div class="asset-label-main">
+        <p class="asset-label-name"><%= it.equipment.name %></p>
+        <dl class="asset-label-kv">
+          <dt>资产编码</dt><dd><%= it.equipment.assetCode %></dd>
+          <dt>设备分类</dt><dd><%= it.equipment.categoryName %></dd>
+          <dt>使用科室</dt><dd><%= it.equipment.departmentName ? it.equipment.departmentName : '—' %></dd>
+          <dt>序列号</dt><dd><%= it.equipment.serialNo ? it.equipment.serialNo : '—' %></dd>
+          <dt>规格型号</dt><dd><%= it.equipment.model ? it.equipment.model : '—' %></dd>
+          <dt>存放位置</dt><dd><%= it.equipment.location ? it.equipment.location : '—' %></dd>
+          <dt>采购日期</dt><dd><%= it.equipment.purchasedAt ? it.equipment.purchasedAt : '—' %></dd>
+          <dt>保修截止</dt><dd><%= it.equipment.warrantyUntil ? it.equipment.warrantyUntil : '—' %></dd>
+        </dl>
+      </div>
+      <div class="asset-label-qr"><%~ it.qrSvg %></div>
+      <footer class="asset-label-foot">
+        <span>五莲县人民医院 · MEDTECH OS v2 资产标牌</span>
+        <span class="muted">打印时间：<%= it.printedAtLabel %></span>
+      </footer>
+    </article>
+  </div>
+</section>

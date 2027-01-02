@@ -17,6 +17,7 @@ import {
   buildEquipmentDetailVm,
   buildEquipmentForm,
   buildEquipmentPagination,
+  buildExportHref,
   buildFilterSelects,
   toEquipmentRowVm,
   type EquipmentDetailVm,
@@ -24,6 +25,10 @@ import {
   type EquipmentOptionsInput,
 } from './page-model.js';
 import * as batchRepo from './repository-batch.js';
+import { exportEquipmentCsv, equipmentSummaryVm, type EquipmentExportResult, type EquipmentSummaryVm } from './service-export.js';
+import { equipmentLabelPage } from './service-label.js';
+import type { EquipmentLabelVm } from './page-model-label.js';
+import type { ExportEquipmentQuery } from './schema-export.js';
 import { formatMoney, toEquipmentView, toHistoryView } from './view-model.js';
 import type { BroadcastFn, CommandDeps, RequestCtx } from './types.js';
 import type {
@@ -165,6 +170,16 @@ export class EquipmentService {
     return rows.map(toHistoryView);
   }
 
+  /** CSV 导出（筛选同列表；上限 10000 行，超出截断 truncated=true）。 */
+  exportEquipment(query: ExportEquipmentQuery): Promise<EquipmentExportResult> {
+    return exportEquipmentCsv(this.db(), query);
+  }
+
+  /** 二维码标牌页 VM（不存在抛 404；QR SVG 同步生成）。 */
+  labelPage(id: string): Promise<EquipmentLabelVm> {
+    return equipmentLabelPage(this.db(), id);
+  }
+
   // ---------- 写（全部 runCommand；实现见 commands.ts） ----------
 
   async create(principal: RequestPrincipal, body: CreateEquipmentBody, ctx: RequestCtx = {}): Promise<EquipmentWriteOutcome> {
@@ -199,7 +214,7 @@ export class EquipmentService {
       status: query.status,
       intakeBatchId: query.intakeBatchId,
     };
-    const [list, opts] = await Promise.all([
+    const [list, opts, summary] = await Promise.all([
       this.list({
         q: query.q,
         categoryId: query.categoryId,
@@ -210,10 +225,13 @@ export class EquipmentService {
         pageSize: query.pageSize,
       }),
       this.options(),
+      equipmentSummaryVm(this.db(), filter),
     ]);
     return {
       rows: list.items.map(toEquipmentRowVm),
       total: list.total,
+      summary,
+      exportHref: buildExportHref(filter),
       filters: {
         q: query.q ?? '',
         categoryId: query.categoryId ?? '',
@@ -298,4 +316,5 @@ export class EquipmentService {
   }
 }
 export type { EquipmentFormVm };
+export type { EquipmentSummaryVm, EquipmentExportResult };
 export type { BatchIntakeFormVm } from './page-model-batch.js';

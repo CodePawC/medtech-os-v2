@@ -8,11 +8,12 @@
       <span class="muted">资产编码 <%= it.equipment.assetCode %> · 版本 v<%= it.equipment.version %></span>
     </p>
   </div>
-<% if (it.editHref) { %>
   <div class="action-bar">
+    <a class="button button-secondary" href="<%= it.labelHref %>">打印标牌</a>
+<% if (it.editHref) { %>
     <a class="button button-secondary" href="<%= it.editHref %>">编辑设备</a>
-  </div>
 <% } %>
+  </div>
 </section>
 
 <div class="equipment-cols">
