@@ -13,6 +13,15 @@ import {
   terminalChangeDecideBodySchema,
   terminalDeviceFormSchema,
   terminalDeviceIdParamSchema,
+  terminalIntakeBatchBodySchema,
+  terminalIntakeRowSchema,
+  terminalBatchIntakeFormSchema,
+  parseIntakeRows,
+  validateIntakeRows,
+  TERMINAL_INTAKE_TEXT_COLUMNS,
+  TERMINAL_INTAKE_DEVICE_TYPE_MAP,
+  TERMINAL_INTAKE_MAX_ROWS,
+  normalizeIntakeDeviceType,
   terminalInventoryFormSchema,
   terminalInventoryItemFormSchema,
   terminalsListPageQuerySchema,
@@ -177,6 +186,85 @@ describe('terminals schema：.strict() 与字段校验', () => {
     expect(updateTerminalInventoryItemBodySchema.safeParse({ result: 'ok' }).success).toBe(false);
     expect(terminalInventoryFormSchema.parse({ title: '盘点', departmentId: '' })).toMatchObject({ title: '盘点', departmentId: '', remark: '' });
     expect(terminalInventoryItemFormSchema.parse({ result: 'missing', actualLocation: '仓库', remark: '' })).toMatchObject({ result: 'missing', actualLocation: '仓库' });
+  });
+
+  it('批量入库行契约：默认值、未知字段拒绝、保修日期顺序、行数上限与幂等键', () => {
+    const row = terminalIntakeRowSchema.parse({ assetCode: 'TRM-B-001', name: ' 批量终端 ', categoryId: 'term_desktop' });
+    expect(row).toMatchObject({ assetCode: 'TRM-B-001', name: '批量终端', deviceType: 'other', status: 'in_stock', hostname: '', ipAddress: '', macAddress: '', remark: '' });
+    expect(terminalIntakeRowSchema.safeParse({ assetCode: 'TRM-B-001', name: 'PC', categoryId: 'term_desktop', extra: 1 }).success).toBe(false);
+    expect(terminalIntakeRowSchema.safeParse({ assetCode: 'TRM-B-001', name: 'PC', categoryId: 'term_desktop', ipAddress: '999.1.1.1' }).success).toBe(false);
+    expect(terminalIntakeRowSchema.safeParse({ assetCode: 'TRM-B-001', name: 'PC', categoryId: 'term_desktop', macAddress: '00-1A-2B-3C-4D-5E' }).success).toBe(false);
+    expect(terminalIntakeRowSchema.safeParse({ assetCode: 'TRM-B-001', name: 'PC', categoryId: 'term_desktop', deviceType: 'server' }).success).toBe(false);
+    const order = terminalIntakeRowSchema.safeParse({ assetCode: 'TRM-B-001', name: 'PC', categoryId: 'term_desktop', purchasedAt: '2025-06-01', warrantyUntil: '2025-05-01' });
+    expect(order.success).toBe(false);
+    if (!order.success) expect(order.error.issues[0]).toMatchObject({ path: ['warrantyUntil'], message: '保修截止日期不能早于采购日期' });
+    const ok = terminalIntakeBatchBodySchema.parse({ rows: [{ assetCode: 'TRM-B-002', name: 'PC', categoryId: 'term_desktop' }], expectedVersion: 1, _idempotencyKey: 'k-intake' });
+    expect(ok.rows).toHaveLength(1);
+    expect(ok.rows[0]).toMatchObject({ deviceType: 'other', status: 'in_stock', hostname: '', macAddress: '' });
+    expect(terminalIntakeBatchBodySchema.safeParse({ rows: [], expectedVersion: 1 }).success).toBe(false);
+    expect(terminalIntakeBatchBodySchema.safeParse({ rows: [{ assetCode: 'TRM-B-002', name: 'PC', categoryId: 'term_desktop' }] }).success).toBe(false);
+    expect(terminalIntakeBatchBodySchema.safeParse({ rows: Array.from({ length: 201 }, () => ({ assetCode: 'TRM-B-002', name: 'PC', categoryId: 'term_desktop' })), expectedVersion: 1 }).success).toBe(false);
+    expect(terminalBatchIntakeFormSchema.parse({ rowsText: '', expectedVersion: 1 })).toEqual({ rowsText: '', expectedVersion: 1 });
+    expect(terminalBatchIntakeFormSchema.safeParse({ rowsText: 'x', expectedVersion: 0 }).success).toBe(false);
+    expect(TERMINAL_INTAKE_TEXT_COLUMNS).toHaveLength(17);
+    expect(TERMINAL_INTAKE_MAX_ROWS).toBe(200);
+  });
+
+  it('设备类型归一：空串→other；英文枚举大小写不敏感；中文标签映射；非法返回 null', () => {
+    expect(normalizeIntakeDeviceType('')).toBe('other');
+    expect(normalizeIntakeDeviceType('Desktop')).toBe('desktop');
+    expect(normalizeIntakeDeviceType('PDA')).toBe('pda');
+    expect(normalizeIntakeDeviceType('台式机')).toBe('desktop');
+    expect(normalizeIntakeDeviceType('笔记本')).toBe('laptop');
+    expect(normalizeIntakeDeviceType('打印机')).toBe('printer');
+    expect(normalizeIntakeDeviceType('网络设备')).toBe('network');
+    expect(normalizeIntakeDeviceType('其他')).toBe('other');
+    expect(normalizeIntakeDeviceType('服务器')).toBeNull();
+    expect(TERMINAL_INTAKE_DEVICE_TYPE_MAP['台式机']).toBe('desktop');
+  });
+
+  it('parseIntakeRows：中英文逗号、空行忽略、中文设备类型映射、行号错误、空文本与列数上限', () => {
+    const ok = parseIntakeRows(
+      '\nTRM-001, 工作站 A, term_desktop, 台式机, WS-01, 192.168.1.10, 00:1a:2b:3c:4d:5e, Windows 11, i7/16G, OptiPlex, SN-1, Dell, 5200.00, 2025-06-01, 2028-06-01, 影像科 1 室, 首次入库\nTRM-002，笔记本 B，term_laptop，笔记本，,,,,,,,,,,,,\n',
+    );
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.rows).toHaveLength(2);
+      expect(ok.rows[0]).toMatchObject({ assetCode: 'TRM-001', name: '工作站 A', categoryId: 'term_desktop', deviceType: 'desktop', hostname: 'ws-01', macAddress: '00:1A:2B:3C:4D:5E', purchaseAmount: '5200.00', location: '影像科 1 室' });
+      expect(ok.rows[1]).toMatchObject({ assetCode: 'TRM-002', name: '笔记本 B', categoryId: 'term_laptop', deviceType: 'laptop', status: 'in_stock', ipAddress: '', remark: '' });
+    }
+    const empty = parseIntakeRows('  \n \n');
+    expect(empty.ok).toBe(false);
+    if (!empty.ok) expect(empty.errors[0]).toMatchObject({ line: 0, field: 'rows' });
+    const bad = parseIntakeRows('TRM-003, PC, term_desktop, 服务器\nTRM-004, PC, term_desktop, 台式机, WS, 999.1.1.1\nTRM-005, PC, term_desktop, 服务器');
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) {
+      expect(bad.errors.map((e) => e.line)).toEqual([1, 2, 3]);
+      expect(bad.errors[0]).toMatchObject({ field: 'deviceType' });
+      expect(bad.errors[1]).toMatchObject({ line: 2, field: 'ipAddress' });
+      expect(bad.errors[1]!.message).toContain('IP 地址每段需在 0–255');
+      expect(bad.errors[2]).toMatchObject({ line: 3, field: 'deviceType' });
+    }
+    const order = parseIntakeRows('TRM-006, PC, term_desktop, , , , , , , , , , , 2025-06-01, 2025-05-01');
+    expect(order.ok).toBe(false);
+    if (!order.ok) expect(order.errors[0]).toMatchObject({ line: 1, field: 'warrantyUntil', message: '保修截止日期不能早于采购日期' });
+    const tooMany = parseIntakeRows('TRM-007, PC, term_desktop, , , , , , , , , , , , , , , extra');
+    expect(tooMany.ok).toBe(false);
+    if (!tooMany.ok) expect(tooMany.errors[0]).toMatchObject({ line: 1, field: 'line' });
+    const many = parseIntakeRows(Array.from({ length: 201 }, (_, i) => `TRM-M-${i}, PC, term_desktop`).join('\n'));
+    expect(many.ok).toBe(false);
+    if (!many.ok) expect(many.errors[0]).toMatchObject({ line: 201, field: 'rows' });
+  });
+
+  it('validateIntakeRows：逐行校验返回 {line, field, message}；合法返回空数组', () => {
+    expect(validateIntakeRows([{ assetCode: 'TRM-V-1', name: 'PC', categoryId: 'term_desktop' }])).toEqual([]);
+    const errs = validateIntakeRows([
+      { assetCode: 'x', name: 'PC', categoryId: 'term_desktop' },
+      { assetCode: 'TRM-V-2', name: 'PC', categoryId: 'term_desktop', purchasedAt: '2025-06-01', warrantyUntil: '2025-01-01' },
+    ]);
+    expect(errs).toHaveLength(2);
+    expect(errs[0]).toMatchObject({ line: 1, field: 'assetCode' });
+    expect(errs[1]).toMatchObject({ line: 2, field: 'warrantyUntil', message: '保修截止日期不能早于采购日期' });
   });
 });
 

@@ -98,6 +98,18 @@ const listFilterFields = {
 export const listTerminalsQuerySchema = z.object(listFilterFields).strict();
 export type ListTerminalsQuery = z.infer<typeof listTerminalsQuerySchema>;
 
+/** CSV 导出查询：与列表相同筛选口径（q/deviceType/categoryId/departmentId/status），不分页。 */
+export const exportTerminalsQuerySchema = z
+  .object({
+    q: z.string().trim().max(100).optional(),
+    deviceType: typeSchema.optional(),
+    categoryId: categoryIdSchema.optional(),
+    departmentId: idRefSchema('DEP', '科室编号').optional(),
+    status: statusSchema.optional(),
+  })
+  .strict();
+export type ExportTerminalsQuery = z.infer<typeof exportTerminalsQuerySchema>;
+
 export const terminalDeviceIdParamSchema = z.object({ id: deviceIdSchema }).strict();
 
 const deviceCreateFields = {

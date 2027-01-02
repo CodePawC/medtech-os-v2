@@ -1,6 +1,7 @@
 /**
  * terminals 设备台账 API 路由（薄入口：zod 校验 → service → 统一响应包；不写 SQL）：
  * - GET  /api/v2/terminals              终端台账列表（q / deviceType / categoryId / departmentId / status + 分页）
+ * - GET  /api/v2/terminals/export       导出 CSV（同列表筛选口径，不分页；shared/csv 清洗/转义/BOM/下载头）
  * - POST /api/v2/terminals              新增终端设备（同事务写履历 create v1 + 审计/outbox）
  * - GET  /api/v2/terminals/:id          终端设备详情
  * - PUT  /api/v2/terminals/:id          更新终端设备（expectedVersion 乐观锁；同事务写履历）
@@ -8,6 +9,7 @@
  * - GET  /api/v2/terminals/:id/history  设备履历时间线
  */
 import type { ZodTypeProvider } from '@fastify/type-provider-zod';
+import { z } from 'zod';
 import type { AppServer } from '../../shared/types.js';
 import { ok } from '../../shared/response.js';
 import { PERMISSIONS } from '../../shared/rbac.js';
@@ -18,6 +20,7 @@ import {
   createTerminalBodySchema,
   emptyQuerySchema,
   errorResponses,
+  exportTerminalsQuerySchema,
   listTerminalsQuerySchema,
   terminalDeviceIdParamSchema,
   terminalDeviceListResponseSchema,
@@ -54,6 +57,24 @@ export async function registerTerminalDeviceRoutes(app: AppServer, deps: Termina
       const q = req.query;
       const { items, total } = await svc.list(q);
       return ok({ items }, { page: q.page, pageSize: q.pageSize, total });
+    },
+  );
+
+  typed.get(
+    `${BASE}/export`,
+    {
+      config: { permission: PERMISSIONS.TERMINAL_READ },
+      schema: {
+        tags: TERMINALS_TAGS,
+        summary: '终端台账 CSV 导出（同列表筛选口径 q/类型/分类/科室/状态，不分页；UTF-8 BOM + 公式注入清洗 + attachment 下载头）',
+        querystring: exportTerminalsQuerySchema,
+        response: { 200: z.string(), ...errorResponses },
+      },
+    },
+    async (req, reply) => {
+      const out = await svc.exportTerminals(req.query);
+      for (const [k, v] of Object.entries(out.headers)) reply.header(k, v);
+      return reply.send(out.body);
     },
   );
 

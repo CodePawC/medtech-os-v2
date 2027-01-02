@@ -48,6 +48,12 @@
   </form>
 </section>
 
+<% if (it.summary) { %>
+<section class="panel terminals-summary-panel" aria-label="列表合计">
+  <p class="terminals-summary" data-testid="terminals-summary"><%= it.summary.text %><span class="muted"> · 非处置 <%= it.summary.activeCount %> 台</span></p>
+</section>
+<% } %>
+
 <section aria-label="<%= it.heading %>列表">
 <% if (it.cards.length === 0) { %>
   <p class="empty"><%= it.emptyText %></p>
