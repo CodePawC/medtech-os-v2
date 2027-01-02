@@ -17,6 +17,12 @@ import {
   type QrEcc,
   type QrMatrix,
 } from '../../server/shared/qr.js';
+import {
+  BLOCK_SPECS,
+  dataCapacityBytes,
+  dataCodewordCount,
+  interleaveWithEcc,
+} from '../../server/shared/qr-ecc.js';
 
 const ECCS: readonly QrEcc[] = ['L', 'M', 'Q', 'H'];
 const CN_LABEL = 'ID:EQ-00000000000000000000|SN:SN-001|DEPT:放射科';
@@ -213,6 +219,46 @@ describe('qr：版本选择、容量与确定性', () => {
     // 边界：M 级 v10 字节容量 213，213 可编码、214 抛错
     expect(encodeQr('k'.repeat(213)).version).toBe(10);
     expect(() => encodeQr('k'.repeat(214))).toThrow(Error);
+  });
+
+  it('全表不变量：v1–10 × L/M/Q/H 数据码字 + 纠错码字 = totalCodewords', () => {
+    for (let v = 1; v <= 10; v += 1) {
+      for (const ecc of ECCS) {
+        const spec = BLOCK_SPECS[v]![ecc];
+        let data = 0;
+        let blocks = 0;
+        for (const [count, size] of spec.groups) {
+          data += count * size;
+          blocks += count;
+        }
+        // 关键不变量：数据码字 + 每块纠错码字 × 块数 === 版本总码字数（抄错列会立即失败）
+        expect(data + spec.ecPerBlock * blocks, `v${v}-${ecc}`).toBe(spec.totalCodewords);
+        expect(dataCodewordCount(v, ecc)).toBe(data);
+        // 字节模式容量 = 数据码字 − ceil((4 位模式 + 8/16 位计数) / 8)
+        expect(dataCapacityBytes(v, ecc)).toBe(data - (v <= 9 ? 2 : 3));
+        // 交织后总码字数等于版本总码字数（防止数据被截断或超出矩阵数据区）
+        const interleaved = interleaveWithEcc(new Array<number>(data).fill(0), v, ecc);
+        expect(interleaved).toHaveLength(spec.totalCodewords);
+      }
+    }
+  });
+
+  it('L 级 v10 边界：容量 271 字节；230→v9、231→v10；272 抛错', () => {
+    expect(BLOCK_SPECS[10]!.L.groups).toEqual([[2, 68], [2, 69]]);
+    expect(dataCodewordCount(10, 'L')).toBe(274);
+    expect(dataCapacityBytes(10, 'L')).toBe(271);
+    const v271 = encodeQr('k'.repeat(271), { ecc: 'L' });
+    expect(v271.version).toBe(10);
+    expect(v271.size).toBe(57);
+    expect(() => encodeQr('k'.repeat(272), { ecc: 'L' })).toThrow(/二维码内容过长：272 字节/);
+    expect(encodeQr('k'.repeat(230), { ecc: 'L' }).version).toBe(9);
+    expect(encodeQr('k'.repeat(231), { ecc: 'L' }).version).toBe(10);
+    // 271 字节 L 级仍能正确写入格式信息（两份一致且为 L）
+    const f = readFormat(v271);
+    expect(f).toBe(readFormatCopy2(v271));
+    const candidates = ECCS.flatMap((e) => [0, 1, 2, 3, 4, 5, 6, 7].filter((k) => formatInfoBits(e, k) === f).map((k) => `${e}${k}`));
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]!.startsWith('L')).toBe(true);
   });
 
   it('非法纠错等级/非字符串输入抛错', () => {

@@ -11,7 +11,7 @@ export interface QrBlockSpec {
   readonly groups: readonly (readonly [number, number])[];
 }
 
-/** 版本 0–10 的分块参数（索引即版本号；v1 与 v0 占位同形但不使用 v0）。 */
+/** 分块参数表：索引 0 为占位，索引 1–10 对应版本号（与 `version` 一一对应）。 */
 export const BLOCK_SPECS: readonly Record<QrEcc, QrBlockSpec>[] = [
   { L: { totalCodewords: 26, ecPerBlock: 7, groups: [[1, 19]] }, M: { totalCodewords: 26, ecPerBlock: 10, groups: [[1, 16]] }, Q: { totalCodewords: 26, ecPerBlock: 13, groups: [[1, 13]] }, H: { totalCodewords: 26, ecPerBlock: 17, groups: [[1, 9]] } },
   { L: { totalCodewords: 26, ecPerBlock: 7, groups: [[1, 19]] }, M: { totalCodewords: 26, ecPerBlock: 10, groups: [[1, 16]] }, Q: { totalCodewords: 26, ecPerBlock: 13, groups: [[1, 13]] }, H: { totalCodewords: 26, ecPerBlock: 17, groups: [[1, 9]] } },
@@ -23,7 +23,7 @@ export const BLOCK_SPECS: readonly Record<QrEcc, QrBlockSpec>[] = [
   { L: { totalCodewords: 196, ecPerBlock: 20, groups: [[2, 78]] }, M: { totalCodewords: 196, ecPerBlock: 18, groups: [[4, 31]] }, Q: { totalCodewords: 196, ecPerBlock: 18, groups: [[2, 14], [4, 15]] }, H: { totalCodewords: 196, ecPerBlock: 26, groups: [[4, 13], [1, 14]] } },
   { L: { totalCodewords: 242, ecPerBlock: 24, groups: [[2, 97]] }, M: { totalCodewords: 242, ecPerBlock: 22, groups: [[2, 38], [2, 39]] }, Q: { totalCodewords: 242, ecPerBlock: 22, groups: [[4, 18], [2, 19]] }, H: { totalCodewords: 242, ecPerBlock: 26, groups: [[4, 14], [2, 15]] } },
   { L: { totalCodewords: 292, ecPerBlock: 30, groups: [[2, 116]] }, M: { totalCodewords: 292, ecPerBlock: 22, groups: [[3, 36], [2, 37]] }, Q: { totalCodewords: 292, ecPerBlock: 20, groups: [[4, 16], [4, 17]] }, H: { totalCodewords: 292, ecPerBlock: 24, groups: [[4, 12], [4, 13]] } },
-  { L: { totalCodewords: 346, ecPerBlock: 18, groups: [[2, 86], [2, 87]] }, M: { totalCodewords: 346, ecPerBlock: 26, groups: [[4, 43], [1, 44]] }, Q: { totalCodewords: 346, ecPerBlock: 24, groups: [[6, 19], [2, 20]] }, H: { totalCodewords: 346, ecPerBlock: 28, groups: [[6, 15], [2, 16]] } },
+  { L: { totalCodewords: 346, ecPerBlock: 18, groups: [[2, 68], [2, 69]] }, M: { totalCodewords: 346, ecPerBlock: 26, groups: [[4, 43], [1, 44]] }, Q: { totalCodewords: 346, ecPerBlock: 24, groups: [[6, 19], [2, 20]] }, H: { totalCodewords: 346, ecPerBlock: 28, groups: [[6, 15], [2, 16]] } },
 ];
 
 /** 数据码字总数（= totalCodewords − 纠错码字总数）。 */
