@@ -73,6 +73,7 @@ transport.proxyProtocolVersion = "v2"
 - **引导超级用户收口（M-4，2027-01-01）**：初始化阶段使用的超级用户 `medtech_v2_bootstrap` 在初始化完成后必须 `ALTER ROLE medtech_v2_bootstrap NOLOGIN;`（或 `DROP ROLE`），并移除部署机 `.env` 中 bootstrap 口令；已停用的旧超级用户（`medtech_v2_bootstrap_old`）保持 NOLOGIN/删除。核对 SQL：`SELECT rolname FROM pg_roles WHERE rolsuper AND rolcanlogin ORDER BY 1;` 除 `postgres` 外应为空（见 `init-roles.sql` 第 6 节）。
 - **pg_hba 收敛为 scram-sha-256（M-4，2027-01-01）**：官方镜像默认 `pg_hba.conf` 的 `local`/`127.0.0.1`/`::1` 为 `trust`，容器内任意进程可免密登录超级用户；收敛为仅 `local all postgres trust`，其余 `local`/`host` 行全部 `scram-sha-256`（完整行见 `init-roles.sql` 第 7 节），修改后 `SELECT pg_reload_conf();`。收敛后容器内 TCP 连接（含备份脚本）与 local 非 postgres 角色均需口令。
 - **`.env` 敏感项**：`DATABASE_URL_OWNER`（owner 口令）与 `DATABASE_URL` 含数据库口令，`REDIS_PASSWORD`/`REDIS_URL` 含 Redis 口令；部署机 `.env` 必须 600 权限，不入库、不入日志、不入 PR/截图。
+- **台账模块（2027-01-02 已上线）**：迁移 `0016_asset_ledgers.ts`（四类台账一账一表，20 张新表，权限点 58，`role_permissions` 154）与 `0019_fixed_asset_ops.ts`（对账取消 CHECK 补丁，可逆）；生产 `pgmigrations` 17 行（`0001–0016` + `0019`，`0017`/`0018` 跳号），`public` 表 107，权限矩阵 738，OpenAPI `0.17.0` 584 paths。部署机手工迁移仍为 `docker exec medtech-v2-postgres node_modules/.bin/node-pg-migrate up ...`（或按既有流程 `docker exec medtech-v2-migrate ...`）；预迁移备份 `medtech_v2_pre_ledgers_0016_20270101T150051Z.dump`、`medtech_v2_pre_fixed_assets_0019_20270101T211105Z.dump`。
 
 ## MinIO 对象存储（2026-12-31 上线，独立容器 `medtech-v2-minio`）
 
@@ -87,11 +88,12 @@ transport.proxyProtocolVersion = "v2"
 
 - **脚本**：部署机 `/opt/medtech-os-v2/deploy/scripts/backup-daily.sh`（仓库模板 `deploy/backup/backup.sh`，docker exec 版；宿主无 `pg_dump`/`mc`，统一经 `docker exec` 在容器内执行）。
 - **定时**：`/etc/cron.d/medtech-v2-daily-backup` 每日 **03:30 CST** 执行。
+  - **时区注意（2027-01-02 实测修正）**：.30 的 `/etc/cron.d` 守护进程按 **UTC** 排程（`/etc/localtime` 为 Asia/Shanghai 但 cron 进程启动时未切换），表达式写 `30 19 * * *`（19:30 UTC = 次日 03:30 CST）；原 `30 3 * * *` 实测在 11:30 CST 才触发，已改并留 `/etc/cron.d/medtech-v2-daily-backup.bak-20270102`，未重启 cron（不影响 v1）。修改 cron 文件后无需重启，cron 自动 RELOAD。
 - **产物**（`/opt/medtech-os-v2/backups/`，目录 700，`umask 077`）：
   - `medtech_v2_daily_<UTC时间戳>.dump`：PG 逻辑备份（`pg_dump --format=custom --no-owner --no-privileges`，文件 600，`pg_restore` 可还原）；
   - `minio-<UTC时间戳>/`：MinIO 对象快照（容器内 `mc mirror` → `docker cp` 到宿主机，目录 700）；
   - `config-<UTC时间戳>/`：`deploy/.env`（600）+ `docker-compose.yml` + nginx 配置快照。
 - **保留**：30 天（`RETENTION_DAYS` / `BACKUP_RETENTION_DAYS` 可覆盖），仅清理上述三类 v2 产物（`medtech_v2_*.dump` / `minio-*` / `config-*`），不触碰 v1。
-- **恢复演练**：已通过（从每日备份恢复后 87 表 / 52 权限 / 136 角色映射与生产一致）。
+- **恢复演练**：已通过（从每日备份恢复后 87 表 / 52 权限 / 136 角色映射与生产一致）；四类台账上线后 `pg_dump` 产物表数随 107 表增长，迁移前备份 `medtech_v2_pre_ledgers_0016_*`（444689 B）与 `medtech_v2_pre_fixed_assets_0019_*`（586259 B）均已留档。
 - **PG 认证（M-4，2027-01-01）**：`pg_hba.conf` 收敛为 `scram-sha-256` 后，备份的 `pg_dump` 改为口令认证：`backup.sh` 优先使用调用方传入的 `PGPASSWORD` 环境变量，否则从 `DATABASE_URL_OWNER` 环境变量或 `${DEPLOY_DIR}/.env` 的 `DATABASE_URL_OWNER` 行解析口令（支持 URL `%xx` 转义，不 source `.env`、不打印口令），经 `docker exec -e PGPASSWORD`（只传变量名不带值）继承进容器，`pg_dump -h 127.0.0.1 -U <owner> -d medtech_v2 ...`；口令不出现在命令行参数、日志与备份产物中。cron 无需额外配置（读取 `deploy/.env`）；也可在 cron 环境显式提供 `PGPASSWORD`（权限 600 的单独 env 文件）。
 - **本地/开发 compose**：`docker-compose.yml` 的 `minio` 服务带 healthcheck（`mc ready local`），`app` 通过 `depends_on minio: condition: service_healthy` 等待就绪，并注入上述 8 项 `MINIO_*` 变量（默认 `minio:9000`、bucket `medtech-v2`）。

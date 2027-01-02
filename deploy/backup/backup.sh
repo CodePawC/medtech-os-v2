@@ -2,7 +2,7 @@
 # MEDTECH OS v2 每日备份（10.200.0.30 专用；宿主无 pg_dump/mc，统一经 docker exec 执行）
 # 与仓库模板的关系：本文件即 .30 实际脚本 /opt/medtech-os-v2/deploy/scripts/backup-daily.sh 的仓库模板（由部署机同步而来）；
 #   部署机实际执行以 /opt/medtech-os-v2/deploy/scripts/backup-daily.sh 为准，仓库不保存任何真实密钥/口令。
-# 定时：部署机 /etc/cron.d/medtech-v2-daily-backup 每日 03:30 CST 执行（日志见 cron 输出）。
+# 定时：部署机 /etc/cron.d/medtech-v2-daily-backup 每日 03:30 CST 执行（cron 守护进程按 UTC 排程：表达式 `30 19 * * *` = 次日 03:30 CST；日志见 cron 输出）。
 # 产物（/opt/medtech-os-v2/backups，目录 700）：
 #   medtech_v2_daily_<UTC时间戳>.dump      PG 逻辑备份（custom 格式，pg_restore 可还原；文件 600）
 #   minio-<UTC时间戳>/                     MinIO 对象快照（容器内 mc mirror → docker cp；目录 700）
